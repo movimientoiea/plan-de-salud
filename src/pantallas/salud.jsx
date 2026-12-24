@@ -63,7 +63,7 @@ function Guia({ que, hay }) {
         <li><p>Añade estos campos, con el nombre tal cual{foto ? '' : ' y todos de tipo «Texto»'}:</p><Campos l={foto ? [['llave', 'de tipo «Texto», la llave que has copiado'], ['foto', 'de tipo «Archivo», la imagen convertida']] : CAMPOS} /><Boton tipo="borde" onClick={() => copia(k, 'Llave copiada')}>Copiar la llave</Boton></li>
         {foto ? <>
           <li><p>Añade <T>Mostrar resultado</T>, para ver las calorías.</p></li>
-          <li><p>Pruébalo con el botón de reproducir. Después, en <T>Ajustes › Accesibilidad › Tocar › Tocar atrás</T>, elige <T>Doble toque</T> y este atajo. Si tu iPhone tiene botón de acción, también vale: <T>Ajustes › Botón de acción</T>.</p></li></>
+          <li><p>Pruébalo con el botón de reproducir. Después, en <T>Ajustes › Accesibilidad › Tocar › Tocar atrás</T>, toca <T>Tocar dos veces</T> y elige este atajo. Si tu iPhone tiene botón de acción, también vale: <T>Ajustes › Botón de acción</T>.</p></li></>
           : <>
           <li><p>Pruébalo con el botón de reproducir y di que sí a los permisos de Salud. Al cerrar esta hoja te digo qué ha llegado.</p></li>
           <li><p>Para que vaya solo: en <T>Automatización</T>, toca el <T>+</T>, elige <T>App</T>, la de tu báscula y otra que abras cada noche, <T>Se cierra</T> y <T>Ejecutar inmediatamente</T>. Aplomo no vale para esto. Tiene que ser una app porque, con el iPhone bloqueado, Salud no deja leer nada.</p></li>
