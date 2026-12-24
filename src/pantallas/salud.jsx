@@ -36,10 +36,10 @@ export function Salud() {
 
 const T = ({ children }) => <b>{children}</b>
 const LEE = [
-  ['Pasos', <><p>En el buscador de abajo escribe «muestras» y toca la acción que empieza por <T>Buscar</T>: se llama <T>Buscar muestras médicas</T> o <T>Buscar muestras de Salud</T>.</p>
-    <p>La que empieza por <T>Registrar</T> no vale: escribe en Salud en vez de leer. Si la has puesto, quítala con su aspa.</p>
-    <p>En esa acción elige <T>Pasos</T>, un filtro con <T>Fecha de inicio</T> y <T>es hoy</T>, y agrúpalas por <T>Día</T>.</p></>],
-  ['Peso', <p>Añade otra igual, también de las de <T>Buscar</T>, con <T>Peso</T>, <T>Fecha de inicio</T>, <T>es hoy</T>, ordenada por la más reciente y con el límite en 1.</p>],
+  ['Pasos', <><p>En el buscador de abajo escribe «muestras» y toca <T>Buscar muestras médicas</T>. <T>Registrar muestra médica</T> y <T>Obtener detalles de muestra médica</T> no valen: si has puesto una, quítala con su aspa.</p>
+    <p>De tipo, elige los pasos: puede salir en inglés, <T>Steps</T>. Pon el filtro <T>Fecha de inicio</T>, <T>es hoy</T>, y en <T>Agrupar por</T>, <T>Día</T>. <T>Completar las que faltan</T> da igual cómo esté.</p></>],
+  ['Peso', <><p>Añade otra vez <T>Buscar muestras médicas</T>. Mira cómo empieza: si pone <T>Filtrar</T> en vez de <T>Buscar</T>, se ha enganchado a la primera. Toca el texto azul <T>Muestras médicas</T> y después <T>Borrar variable</T>.</p>
+    <p>De tipo, <T>Peso</T>, con el mismo filtro: <T>Fecha de inicio</T>, <T>es hoy</T>. En <T>Ordenar por</T>, <T>Fecha de inicio</T>; en <T>Orden</T>, <T>Más reciente primero</T>. Enciende <T>Límite</T> y déjalo en 1.</p></>],
 ]
 // Los nombres exactos de los campos: el servidor los busca así
 const CAMPOS = [['llave', 'la llave que has copiado'], ['pasos', <>déjalo vacío: se rellena en el paso siguiente</>], ['peso', <>vacío también</>]]
@@ -60,21 +60,22 @@ function Guia({ que, hay }) {
           <li><p>Añade <T>Redimensionar imagen</T> y pon 1600 de ancho.</p></li>
           <li><p>Añade <T>Convertir imagen</T> y elige <T>JPEG</T>.</p></li></>
           : LEE.map(([n, t]) => <li key={n}>{t}</li>)}
-        <li><p>{foto ? 'Añade' : 'Debajo de las dos, añade'} <T>Obtener contenido de URL</T> y pega la dirección.</p><Boton tipo="borde" onClick={() => copia(DIRECCION, 'Dirección copiada')}>Copiar la dirección</Boton></li>
+        <li><p>{foto ? 'Añade' : 'La última de todas: añade'} <T>Obtener contenido de URL</T> y pega la dirección.</p><Boton tipo="borde" onClick={() => copia(DIRECCION, 'Dirección copiada')}>Copiar la dirección</Boton></li>
         <li><p>Ábrela con su flecha. Pon el método <T>POST</T> y, en el cuerpo de la solicitud, <T>{foto ? 'Formulario' : 'JSON'}</T>.</p></li>
         <li><p>Añade estos campos, con el nombre tal cual{foto ? '' : ' y todos de tipo «Texto»'}:</p><Campos l={foto ? [['llave', 'de tipo «Texto», la llave que has copiado'], ['foto', 'de tipo «Archivo», la variable de la imagen convertida: se elige, no se escribe']] : CAMPOS} /><Boton tipo="borde" onClick={() => copia(k, 'Llave copiada')}>Copiar la llave</Boton></li>
         {!foto && <li><p>Ahora, los dos vacíos. Aquí no se escribe nada: se elige.</p>
-          <p>Toca el hueco de <T>pasos</T> y, encima del teclado, <T>Seleccionar variable</T>. Sube y toca la etiqueta azul que sale debajo de la búsqueda de <T>Pasos</T>.</p>
-          <p>Haz lo mismo en <T>peso</T>, con la etiqueta de la búsqueda de <T>Peso</T>.</p>
-          <p>Está bien si en cada hueco se ve una etiqueta de color, y no letras sueltas. Si no te salen las etiquetas, falta alguna búsqueda o está debajo de <T>Obtener contenido de URL</T>: mantén el dedo encima y arrástrala hasta arriba.</p></li>}
+          <p>En <T>pasos</T>, toca <T>Texto</T> y, encima del teclado, <T>Seleccionar variable</T>. Sube hasta el primer bloque, el de los pasos, y toca la etiqueta <T>Muestras médicas</T> que tiene debajo.</p>
+          <p>Ojo: las dos etiquetas se llaman igual y la primera que se ve es la del peso.</p>
+          <p>En <T>peso</T>, lo mismo, con la etiqueta de debajo del bloque del peso. Si se abre una ficha, déjala en <T>Valor</T>.</p>
+          <p>Está bien si en cada hueco se ve una etiqueta de color, y no letras sueltas. Si no te salen las etiquetas, <T>Obtener contenido de URL</T> está por encima: mantén el dedo en ella y arrástrala al final.</p></li>}
         {foto ? <>
           <li><p>Añade <T>Mostrar resultado</T>, para ver las calorías.</p></li>
           <li><p>Pruébalo con el botón de reproducir. Después, en <T>Ajustes › Accesibilidad › Tocar › Tocar atrás</T>, toca <T>Tocar dos veces</T> y elige este atajo. Si tu iPhone tiene botón de acción, también vale: <T>Ajustes › Botón de acción</T>.</p></li></>
           : <>
-          <li><p>Pruébalo con el botón de reproducir y di que sí a los permisos de Salud. Si dice que el acceso está desactivado, abre la app <T>Salud</T>, toca tu perfil, <T>Apps</T> y <T>Atajos</T>, y enciende <T>Pasos</T> y <T>Peso</T>. Al cerrar esta hoja te digo qué ha llegado.</p></li>
+          <li><p>Pruébalo con el botón de reproducir y di que sí a los permisos de Salud. Si contesta que Salud no ha dado nada y hoy ya has andado o te has pesado, falta el permiso: abre la app <T>Salud</T>, toca tu perfil, <T>Apps</T> y <T>Atajos</T>, y enciende <T>Pasos</T> y <T>Peso</T>. Recién pasada la medianoche es normal: aún no hay nada de hoy. Al cerrar esta hoja te digo qué ha llegado.</p></li>
           <li><p>Para que vaya solo: en <T>Automatización</T>, toca el <T>+</T>, elige <T>App</T>, la de tu báscula y otra que abras cada noche, <T>Se cierra</T> y <T>Ejecutar inmediatamente</T>. Aplomo no vale para esto. Tiene que ser una app porque, con el iPhone bloqueado, Salud no deja leer nada.</p></li>
           <li><p>Si algún día no salta, abre <T>Atajos</T> y tócalo tú: no pasa nada por mandarlo dos veces.</p></li></>}
       </ol>
-      {!foto && <details class="mas"><summary>Si duermes con reloj o anillo</summary><p>Sin ellos, el iPhone no sabe cuánto duermes. Después del peso, añade otra acción de <T>Buscar</T> muestras con <T>Sueño</T>, el filtro <T>Fecha de fin</T>, <T>es hoy</T>, y sin agrupar. Luego añade también estos campos, eligiéndolos con <T>Seleccionar variable</T>. Para cambiar entre el valor y las fechas, toca la etiqueta ya puesta:</p><Campos l={DEL_SUENO} /></details>}</>}
+      {!foto && <details class="mas"><summary>Si duermes con reloj o anillo</summary><p>Sin ellos, el iPhone no sabe cuánto duermes. Después del peso, añade otra acción <T>Buscar muestras médicas</T> con <T>Sueño</T>, el filtro <T>Fecha de fin</T>, <T>es hoy</T>, y sin agrupar. Luego añade también estos campos, eligiéndolos con <T>Seleccionar variable</T>. Para cambiar entre el valor y las fechas, toca la etiqueta ya puesta:</p><Campos l={DEL_SUENO} /></details>}</>}
     {mal && <p class="mal" role="alert">{mal}</p>}</>)
 }
