@@ -33,15 +33,15 @@ async def main():
         # 3. Foto -> lectura
         await pg.locator('.acciones input[type=file]').first.set_input_files('pruebas/pizarra.jpg'); await pg.wait_for_selector('text=Leyendo tu tabla'); await S('04-leyendo')
         await pg.wait_for_selector('text=Press banca',timeout=15000); await pg.wait_for_timeout(500); await S('05-tabla')
-        ve('título de la lectura', (await pg.locator('h1').inner_text())=='Pecho y hombro'); ve('6 ejercicios', await pg.locator('.pizarra li').count()==6)
-        await pg.get_by_label('Kilos de Press banca').fill('62,5'); await pg.keyboard.press('Tab')
-        await pg.get_by_role('button',name='Corregir Plancha 40 s').click(); await pg.wait_for_timeout(300); await S('06-corregir')
+        ve('título de la lectura', (await pg.locator('h1').inner_text())=='Pecho y hombro'); ve('6 ejercicios', await pg.locator('.tabla .fila-e,.tabla .actual').count()==6)
+        await pg.get_by_role('textbox',name='Kilos de Press banca').fill('62,5'); await pg.keyboard.press('Tab')
+        await pg.get_by_role('button',name='Corregir la tabla').click(); await pg.wait_for_timeout(300); await pg.locator('.hoja[open]').get_by_role('button',name='Plancha').click(); await pg.wait_for_timeout(300); await S('06-corregir')
         await pg.get_by_label('Series').fill('3'); await pg.locator('.hoja').get_by_role('button',name='Guardar').click(); await pg.wait_for_timeout(300)
-        ve('corregido', await T('3×40 s').is_visible()); ve('quita la duda', await pg.locator('.duda').count()==0)
+        ve('corregido', await T('3×40 s').is_visible()); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300); ve('quita la duda', await pg.locator('.duda').count()==0)
         # 4. Cronómetro y cierre
         await pg.get_by_role('button',name='Empiezo a calentar').click(); await pg.wait_for_timeout(1200); await S('07-calentando'); await pg.get_by_role('button',name='Empiezo la tabla').click(); await pg.wait_for_timeout(300); await pg.get_by_role('button',name='He terminado').click()
-        await pg.wait_for_selector('.esfuerzo'); await pg.get_by_role('button',name='Guardar entreno').click(); ve('pide esfuerzo', await T('Falta el esfuerzo').is_visible())
-        bx=await pg.locator('.esfuerzo').bounding_box(); await pg.touchscreen.tap(bx['x']+bx['width']*.75,bx['y']+60); await pg.wait_for_timeout(200)
+        await pg.wait_for_selector('.esfuerzo'); ve('pide esfuerzo', await pg.get_by_role('button',name='Elige el esfuerzo').is_disabled())
+        bx=await pg.locator('.esfuerzo').bounding_box(); await pg.touchscreen.tap(bx['x']+bx['width']*.89,bx['y']+bx['height']*.44); await pg.wait_for_timeout(200)
         ve('esfuerzo 8', await pg.locator('.esfuerzo').get_attribute('aria-valuenow')=='8')
         await pg.get_by_role('textbox',name='Minutos de calentamiento').fill('10'); await pg.get_by_role('textbox',name='Minutos de tabla').fill('50'); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(200); await S('08-cierre')
         k=await pg.locator('.pie .crono b').inner_text(); print('kcal en pantalla',k); ve('kcal = 343', k.startswith('343'))
@@ -83,9 +83,9 @@ async def main():
             await pg.get_by_role('button',name='Quitar este entreno').click(); await pg.wait_for_timeout(500)
         pide('/_modo',{'clave':True,'ia':'bien'})
         # 10. Repetir, borrar
-        await pg.goto(U+'#/entrenos'); await pg.wait_for_timeout(300); await pg.locator('.filas a').nth(2).click(); await pg.wait_for_timeout(400); await pg.get_by_role('button',name='Repetir esta tabla hoy').click(); await pg.wait_for_timeout(500); ve('repetida', await pg.get_by_role('button',name='Empiezo a calentar').is_visible())
+        await pg.goto(U+'#/entrenos'); await pg.wait_for_timeout(300); await pg.locator('.filas a').nth(2).click(); await pg.wait_for_timeout(400); await pg.get_by_role('button',name='Repetir hoy').click(); await pg.wait_for_timeout(500); ve('repetida', await pg.get_by_role('button',name='Empiezo a calentar').is_visible())
         # 11. Salir y volver
-        await pg.goto(U+'#/yo'); await pg.wait_for_timeout(1500); await pg.get_by_role('button',name='Cerrar sesión').click(); await pg.wait_for_timeout(300); await S('19-salir'); await pg.locator('.hoja .boton').click(); await pg.wait_for_selector('text=Entra con tu correo'); await S('20-entrar')
+        await pg.goto(U+'#/yo'); await pg.wait_for_timeout(1500); await pg.get_by_role('button',name='Cerrar sesión').click(); await pg.wait_for_timeout(300); await S('19-salir'); await pg.locator('.hoja .boton').click(); await pg.wait_for_selector('.puerta'); await S('20-entrar')
         await pg.locator('input[name=password]').fill('otra'); await pg.get_by_role('button',name='Entrar').click(); await pg.wait_for_selector('text=no coinciden'); ve('clave mala avisa',True)
         await pg.locator('input[name=password]').fill('una-clave-larga-1'); await pg.get_by_role('button',name='Entrar').click(); await pg.wait_for_selector('.menu',timeout=10000); await pg.wait_for_timeout(1200); ve('vuelve todo', await pg.locator('.filas').count()>0)
         # 12. Invitación usada

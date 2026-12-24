@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { signal } from '@preact/signals'
-import { banda, ESFUERZO } from '../lib/calculo.js'
 
 // ---------- Rutas ----------
 export const ruta = signal(location.hash.slice(1) || '/hoy')
@@ -10,74 +9,55 @@ export const volver = (r = '/hoy') => { if (history.length > 1) history.back(); 
 
 // ---------- Iconos ----------
 const I = {
-  barra: 'M2 12h20M6 7v10M9 5v14M15 5v14M18 7v10',
-  lista: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
-  progreso: 'M4 20V11M10 20V6M16 20v-6M21 20H3',
-  yo: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c.6-4 3.8-6 8-6s7.400 2 8 6',
-  camara: 'M4 8h3l1.500-2.500h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7Z',
+  hoy: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M12 3v5',
+  barra: 'M3 12h18M7 7v10M17 7v10', plato: 'M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4', progreso: 'M4 19l5-6 4 3 7-9M20 7v5M20 7h-5', yo: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4.500 20.500c1-4.500 4-6 7.500-6s6.500 1.500 7.500 6',
+  camara: 'M3 8h4l2-3h6l2 3h4v11H3zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0',
   atras: 'M15 5l-7 7 7 7', sigue: 'M9 5l7 7-7 7', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', bien: 'M5 12.500l4.500 4.500L19 7.500',
-  ojo: 'M12 8v5M12 16.500h.01M12 3.500 2.500 20h19L12 3.500Z', lapiz: 'M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4', papelera: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
-  repetir: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', fototeca: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9.500h.01', nube: 'M7 18h10a4 4 0 0 0 .6-7.950A6 6 0 0 0 6.200 9.300 4.500 4.500 0 0 0 7 18ZM4 4l16 17',
-  carta: 'M6 3h12v18H6zM9.500 8h5M9.500 12h5M9.500 16h3', mover: 'M9 7l-5 5 5 5M15 7l5 5-5 5', cambio: 'M4 8h14l-3-3M20 16H6l3 3', carro: 'M3 4h2l2.500 11h10L20 7H6M9 20h.01M17 20h.01', reloj: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4.500l3 1.500M9.500 2h5', plato: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7Z', compartir: 'M12 15V4M8 7.500 12 3.500l4 4M6 11H5v9h14v-9h-1', bascula: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM8 9a6 6 0 0 1 8 0l-2.500 3h-3L8 9Z', luna: 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z', campana: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15L6 17ZM10 21.500h4', candado: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
+  ojo: 'M12 9v4M12 16.500h.01M12 3.500L2.500 20h19z', lapiz: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', papelera: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  repetir: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', fototeca: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9.500h.01', nube: 'M7 18h10a4 4 0 0 0 .6-7.950A6 6 0 0 0 6.200 9.300 4.500 4.500 0 0 0 7 18z',
+  carta: 'M6 3h12v18H6zM9.500 8h5M9.500 12h5M9.500 16h3', nevera: 'M7 3h10v18H7zM7 10h10M10 6v1.500M10 13v3', mover: 'M9 7l-5 5 5 5M15 7l5 5-5 5', cambio: 'M4 8h14l-3-3M20 16H6l3 3', carro: 'M3 4h2l2.500 11h10L20 7H6M9 20h.01M17 20h.01', reloj: 'M4 13a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 9v4l3 2M9 2h6',
+  compartir: 'M12 15V4M8 7.500 12 3.500l4 4M6 11H5v9h14v-9h-1', bajar: 'M12 4v11M7 11l5 5 5-5M5 20h14', bascula: 'M4 4h16v16H4zM8 9a6 6 0 0 1 8 0l-2.500 3h-3z', luna: 'M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10z', campana: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21.500h4', candado: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', enviar: 'M12 19V5M6 11l6-6 6 6',
+  dulce: 'M7.5 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M7.500 12L2.500 8.500v7zM16.500 12l5-3.500v7zM10 13.500l4-3', salado: 'M4 9c4-5 12-5 16 0-1 7-4 11-8 11S5 16 4 9zM8 11h.01M12 14h.01M15 10h.01', aburrido: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 15.500h8M8.500 9.500h1M14.500 9.500h1', fiesta: 'M5 20L9 8l7 7zM14 4v3M19 9h-3M18.500 4.500L16 7', salir: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 }
-export const Icono = ({ n, t = 24 }) => <svg class="ico" width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={I[n]} /></svg>
-
-// ---------- La semana, como una barra cargada ----------
-const NOMBRES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
-export function BarraSemana({ dias, estrena }) {
-  return (
-    <ol class="barra">
-      {dias.map((d, i) => {
-        const alto = d.n ? Math.min(1, 0.46 + d.min / 60 * 0.42) : 0
-        const dice = d.n ? `${NOMBRES[i]}: ${d.min} minutos, esfuerzo ${d.esfuerzo} de 10` : `${NOMBRES[i]}: ${d.futuro ? 'por llegar' : d.hoy ? 'hoy, sin entreno todavía' : 'sin entreno'}`
-        return (
-          <li key={d.fecha} class={`${d.hoy ? 'hoy' : ''}`}>
-            <span class="hueco" aria-hidden="true">{d.n ? <i class={`disco d-${banda(d.esfuerzo)} ${estrena === d.fecha ? 'estrena' : ''}`} style={{ height: `${alto * 100}%` }} /> : <i class={d.hoy ? 'disco vacio' : 'tope'} />}</span>
-            <span class="letra" aria-hidden="true">{d.letra}</span>
-            <span class="solo-voz">{dice}</span>
-          </li>)
-      })}
-    </ol>)
-}
-
-// ---------- Cargar la barra con el esfuerzo ----------
-export function BarraEsfuerzo({ valor, alCambiar }) {
-  const ref = useRef(), tira = useRef(false)
-  const desde = (ev) => { const r = ref.current.getBoundingClientRect(); alCambiar(Math.max(1, Math.min(10, Math.floor((ev.clientX - r.left) / r.width * 10) + 1))) }
-  const tecla = (ev) => { const v = valor || 5, n = { ArrowRight: v + 1, ArrowUp: v + 1, ArrowLeft: v - 1, ArrowDown: v - 1, Home: 1, End: 10 }[ev.key]; if (n) { ev.preventDefault(); alCambiar(Math.max(1, Math.min(10, n))) } }
-  return (
-    <div class="esfuerzo" ref={ref} role="slider" tabIndex={0} aria-label="Esfuerzo del 1 al 10" aria-valuemin={1} aria-valuemax={10} aria-valuenow={valor || undefined} aria-valuetext={valor ? `${valor}. ${ESFUERZO[valor]}` : 'Sin elegir'}
-      onKeyDown={tecla}
-      onPointerDown={(e) => { tira.current = true; ref.current.setPointerCapture?.(e.pointerId); desde(e) }}
-      onPointerMove={(e) => tira.current && desde(e)} onPointerUp={() => { tira.current = false }} onPointerCancel={() => { tira.current = false }}>
-      {Array.from({ length: 10 }, (_, i) => <span key={i} class={i < valor ? 'puesto' : ''}><i class={`disco d-${banda(i + 1)}`} style={{ height: `${34 + i * 7.3}%` }} /><b>{i + 1}</b></span>)}
-    </div>)
-}
+export const Icono = ({ n, t = 24, w = 2 }) => <svg class="ico" width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={w} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={I[n]} />{n === 'hoy' && <path d="M12 8c2 0 3.200 1.200 3.200 2.800 0 1.500-1.800 4-3.200 6.200-1.400-2.200-3.200-4.700-3.200-6.200 0-1.600 1.200-2.800 3.200-2.800z" fill="currentColor" stroke="none" />}</svg>
 
 // ---------- Piezas sueltas ----------
+// «lleno» es el botón rojo, uno por pantalla; «tinta» es lleno sin ser lo que toca; «borde», el segundo; «texto», el que no pesa
 export const Boton = ({ tipo = 'lleno', icono, children, ...p }) => <button type="button" class={`boton ${tipo}`} {...p}>{icono && <Icono n={icono} />}<span>{children}</span></button>
-export function BotonFoto({ children, tipo = 'lleno rojo', icono = 'camara', camara, varias, alElegir }) {
+export function BotonFoto({ children, tipo = 'lleno', icono = 'camara', camara, varias, alElegir, grande }) {
   return (
     <label class={`boton ${tipo}`}>
-      {icono && <Icono n={icono} />}<span>{children}</span>
+      {icono && <Icono n={icono} t={grande ? 40 : 24} />}<span>{children}</span>
       <input type="file" accept="image/*" capture={camara ? 'environment' : undefined} multiple={varias} onChange={(e) => { const f = [...(e.currentTarget.files || [])]; e.currentTarget.value = ''; if (f.length) alElegir(varias ? f : f[0]) }} />
     </label>)
 }
-export const Cabecera = ({ titulo, atras, children }) => (
-  <header class="cabecera">
+export const Cabecera = ({ titulo, atras, dato, children }) => (
+  <header class={`cabecera ${atras ? 'con-atras' : ''}`}>
     {atras && <button type="button" class="redondo" aria-label="Volver" onClick={() => typeof atras === 'function' ? atras() : volver(atras)}><Icono n="atras" /></button>}
-    <h1>{titulo}</h1>{children}
+    <h1>{titulo}</h1>{dato && <span class="dato-cab">{dato}</span>}{children}
   </header>)
 export const Aviso = ({ tono = 'info', icono, children, accion, hacer }) => (
   <div class={`aviso ${tono}`}>{icono && <Icono n={icono} />}<div><p>{children}</p>{accion && <button type="button" class="enlace" onClick={hacer}>{accion}</button>}</div></div>)
+// Lo que hay que decirte: lo primero, desplegado; lo demás, en filas que se abren al tocarlas
+export function Avisos({ l }) {
+  const [cual, set] = useState(null), a = l.find((x) => x.k === cual) ?? l[0]; if (!a) return null
+  return <>{a.v}{l.length > 1 && <ul class="filas">{l.filter((x) => x !== a).map((x) => <Fila key={x.k} t={x.t} d={x.d} hacer={() => set(x.k)} />)}</ul>}</>
+}
+// Una línea de una lista: qué es, de qué va y su dato. Con «href» o «hacer», se toca
+export function Fila({ t, d, b, s, icono, antes, href, hacer, signo = 'sigue', etiqueta, ...p }) {
+  const dentro = <>{icono ? <Icono n={icono} /> : antes}<span class="que"><b>{t}</b>{d && <small>{d}</small>}</span>{(b || s) && <span class="dato">{b}{s && <small>{s}</small>}</span>}{(href || hacer) && signo && <span class="signo"><Icono n={signo} t={20} /></span>}</>
+  return <li>{href ? <a href={href} aria-label={etiqueta} onClick={hacer} {...p}>{dentro}</a> : hacer ? <button type="button" aria-label={etiqueta} onClick={hacer} {...p}>{dentro}</button> : <div {...p}>{dentro}</div>}</li>
+}
+export const Interruptor = ({ si, etiqueta, hacer, ...p }) => <button type="button" role="switch" aria-checked={!!si} aria-label={etiqueta} class="interruptor" onClick={hacer} {...p}><i><b>{si && <Icono n="bien" t={16} w={3} />}</b></i></button>
+export const Paginas = ({ t, atras, sigue, dAtras = 'Anterior', dSigue = 'Siguiente' }) => <div class="paginas"><button type="button" class="redondo" aria-label={dAtras} disabled={!atras} onClick={atras || undefined}><Icono n="atras" /></button><span>{t}</span><button type="button" class="redondo" aria-label={dSigue} disabled={!sigue} onClick={sigue || undefined}><Icono n="sigue" /></button></div>
 export function Contador({ etiqueta, valor, alCambiar, paso = 5, min = 0, max = 240 }) {
   const pon = (n) => alCambiar(Math.max(min, Math.min(max, n)))
   return (
     <div class="contador">
       <span class="etiqueta">{etiqueta}</span>
-      <button type="button" class="redondo borde" aria-label={`Quitar ${paso} minutos de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.floor(valor / paso) * paso : valor - paso)}><Icono n="menos" /></button>
-      <label class="cifra"><input inputMode="numeric" aria-label={`Minutos de ${etiqueta.toLowerCase()}`} value={valor} onFocus={(e) => e.currentTarget.select()} onInput={(e) => { const n = parseInt(e.currentTarget.value, 10); if (Number.isFinite(n)) pon(n) }} onBlur={(e) => { e.currentTarget.value = valor }} /> min</label>
-      <button type="button" class="redondo borde" aria-label={`Añadir ${paso} minutos de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.ceil(valor / paso) * paso : valor + paso)}><Icono n="mas" /></button>
+      <button type="button" class="redondo borde" aria-label={`Quitar ${paso} minutos de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.floor(valor / paso) * paso : valor - paso)}><Icono n="menos" w={2.5} /></button>
+      <label class="cifra"><input inputMode="numeric" aria-label={`Minutos de ${etiqueta.toLowerCase()}`} value={valor} style={{ width: `${Math.max(2, String(valor).length) * 17 + 2}px` }} onFocus={(e) => e.currentTarget.select()} onInput={(e) => { const n = parseInt(e.currentTarget.value, 10); if (Number.isFinite(n)) pon(n) }} onBlur={(e) => { e.currentTarget.value = valor }} /> min</label>
+      <button type="button" class="redondo borde" aria-label={`Añadir ${paso} minutos de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.ceil(valor / paso) * paso : valor + paso)}><Icono n="mas" w={2.5} /></button>
     </div>)
 }
 export const Fichas = ({ opciones, valor, alCambiar, varias, etiqueta, clase = '' }) => (

@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Abrir una copia de Plan de salud</title>
+<html lang="es"><head><meta charset="utf-8"><title>Abrir una copia de Aplomo</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <style>
-:root{color-scheme:light dark;--papel:light-dark(#fff,#15171c);--tinta:light-dark(#14161b,#f2f3f5);--gris:light-dark(#535862,#b3b8c3);--borde:light-dark(#7b808a,#7f8592);--azul:light-dark(#1b45c4,#a3b7ff);--rojo:light-dark(#c42015,#ff9a91)}
-*{box-sizing:border-box}body{margin:0;background:var(--papel);color:var(--tinta);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{color-scheme:light dark;--papel:light-dark(#f7f9f9,#1e2325);--fondo:light-dark(#e6eaea,#111415);--tinta:light-dark(#15181a,#f0f3f3);--gris:light-dark(#50575b,#aeb6b9);--borde:light-dark(#50575b,#aeb6b9);--rojo:light-dark(#d3231b,#c22a20)}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font:400 17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:560px;margin:auto;padding:40px 18px 60px;display:grid;gap:20px}h1{font-size:32px;line-height:1.1;margin:0;text-wrap:balance}p{margin:0}form{display:grid;gap:18px}
-label.archivo{position:relative;display:grid;place-items:center;min-height:56px;padding:10px 16px;border:2px solid var(--azul);border-radius:12px;color:var(--azul);font-weight:600;text-align:center;overflow-wrap:anywhere;cursor:pointer}.archivo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.archivo:focus-within,:focus-visible{outline:3px solid light-dark(#1b45c4,#f2b705);outline-offset:2px}.campo{display:grid;gap:6px;font-weight:600}
+label.archivo{position:relative;display:grid;place-items:center;min-height:56px;padding:10px 16px;border:2px solid var(--gris);border-radius:28px;font-weight:600;text-align:center;overflow-wrap:anywhere;cursor:pointer}.archivo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.archivo:focus-within,:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}.campo{display:grid;gap:6px;font-weight:600}
 textarea{font:400 18px/1.4 ui-monospace,Menlo,Consolas,monospace;color:inherit;background:var(--papel);border:2px solid var(--borde);border-radius:12px;padding:12px;width:100%;resize:vertical}
-button{min-height:54px;border:0;border-radius:12px;background:light-dark(#1b45c4,#2c55d8);color:#fff;font:inherit;font-weight:700;font-size:18px;cursor:pointer}
-.mal{color:var(--rojo);font-weight:600}ul{margin:0;padding:0;list-style:none;display:grid;gap:14px}li a{color:var(--azul);font-weight:700;display:inline-block;padding:10px 0;overflow-wrap:anywhere}li,.nota{color:var(--gris)}
+button{min-height:54px;border:0;border-radius:28px;background:var(--rojo);color:#fff;font:inherit;font-weight:700;font-size:18px;cursor:pointer}
+.mal{color:var(--tinta);font-weight:600}ul{margin:0;padding:0;list-style:none;display:grid;gap:14px}li a{color:var(--tinta);font-weight:700;display:inline-block;padding:10px 0;overflow-wrap:anywhere}li,.nota{color:var(--gris)}
 </style></head><body><main>
-<h1>Abrir una copia de Plan de salud</h1>
+<h1>Abrir una copia de Aplomo</h1>
 <p>Sirve aunque la app ya no exista. Todo se hace en este aparato: esta página no se conecta a internet.</p>
 <form><label class="archivo"><span id="cual">Elegir la copia</span><input type="file" multiple></label>
 <label class="campo">Tu llave<textarea rows="3" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required></textarea></label>
 <button type="submit">Abrirla</button></form>
 <p id="dice" role="status"></p><ul id="sale"></ul>
-<p class="nota">La llave es la que guardaste en tu gestor de contraseñas como «Plan de salud, copia». Si creaste otra después, cada copia se abre con la que tenías ese día.</p>
+<p class="nota">La llave es la que guardaste en tu gestor de contraseñas como «Aplomo, copia» o «Plan de salud, copia». Si creaste otra después, cada copia se abre con la que tenías ese día.</p>
 </main><script>/*CODIGO*/</script></body></html>

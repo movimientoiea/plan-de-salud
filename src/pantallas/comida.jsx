@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'preact/hooks'
-import { Aviso, Boton, BotonFoto, Cabecera, Campo, Fichas, Hoja, Icono, ir, useReloj } from '../piezas/basicas.jsx'
+import { Aviso, Avisos, Boton, BotonFoto, Cabecera, Campo, Fichas, Fila, Hoja, Icono, Paginas, ir, useReloj } from '../piezas/basicas.jsx'
+import { Esfera, Espera, Marca, Plomada } from '../piezas/marca.jsx'
 import { CLASES, EXTRAS, busca, deAlimento, encuentra, equivalentes, nutre, suma } from '../lib/alimentos.js'
 import { activarDieta, avisar, cola, dias, dieta, dietas, guardar, guardarDia, leerDieta, medidas, nuevaDieta, pensando } from '../lib/datos.js'
-import { di, dias as entre, hoy, leerNum, mayus, num, suma as suma_ } from '../lib/fechas.js'
+import { di, dias as entre, enLetra, hoy, leerNum, lista, mayus, minus, num, suma as suma_ } from '../lib/fechas.js'
 import { prepararFoto } from '../lib/foto.js'
 import { comidasDe, enFiestas, fiestaDe } from '../lib/fiestas.js'
 import { DiaDeFiesta, Tira } from './fiestas.jsx'
 import { BotonQueComo } from './quecomo.jsx'
-import { InvitaCamara, ParaAfinar } from './camara.jsx'
-import { BotonPlato, OtraCosa, PlatosAMedias, Repetir, nombrePlatos } from './plato.jsx'
+import { ParaAfinar, invitaCamara } from './camara.jsx'
+import { BotonPlato, OtraCosa, Repetir, hayRepetidos, nombrePlatos, palabra, platosAMedias } from './plato.jsx'
 
 const SEMANA = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']]
 const diaSem = (f) => new Date(f + 'T12:00').getDay()
@@ -42,52 +43,68 @@ const propias = (al, o) => { const a = suma(...al.map(deAlimento)), b = suma(...
 // Las cuentas de una comida se guardan al marcarla: así el histórico no cambia si cambia la dieta
 const foto = (n) => ({ kcal: Math.round(n.kcal), p: Math.round(n.p), h: Math.round(n.h), g: Math.round(n.g), falta: Math.round(n.falta ?? 0) })
 
+export const conArticulo = (c) => /^(snack|desayuno|almuerzo|postre|t[eé]ntempi)/i.test(c) ? `el ${minus(c)}` : `la ${minus(c)}`
+const corta = (n) => n.length < 5 ? n : n.slice(0, 3)
 export function Comida() {
-  const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [compra, setCompra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [atras, setAtras] = useState(0), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f)
+  const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [compra, setCompra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [repite, setRepite] = useState(false), [ve, setVe] = useState(null), [atras, setAtras] = useState(0), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f), antojo = useAntojo()
   if (!d || !menu) return <SinDieta />
-  const quedan = comidas.filter((c) => !c.hecha && !c.fiesta), pon = (n, c) => guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } })
-  const titulo = fi ? fi.nombre : atras ? `${num(lleva.kcal)} de ${num(meta.kcal)} kcal` : !quedan.length ? 'Todas las comidas hechas' : quedan.length === comidas.length && !dia.extras?.length ? `Hoy tocan ${num(meta.kcal)} kcal` : Math.abs(lleva.kcal + falta.kcal - meta.kcal) > 80 ? `${quedan.length === 1 ? 'Queda 1 comida' : `Quedan ${quedan.length} comidas`}: ${num(falta.kcal)} kcal` : `Te quedan ${num(falta.kcal)} kcal`
+  const quedan = comidas.filter((c) => !c.hecha && !c.fiesta), hechas = comidas.filter((c) => c.hecha), sig = quedan[0], pon = (n, c) => guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }), abierta = ve && comidas.find((c) => c.nombre === ve)
+  const titulo = fi ? fi.nombre : atras && quedan.length ? `${num(lleva.kcal)} de ${num(meta.kcal)} kcal` : !quedan.length ? 'Todo comido' : quedan.length === 1 ? `Falta ${conArticulo(sig.nombre)}` : quedan.length === comidas.length && !dia.extras?.length ? `Hoy tocan ${num(meta.kcal)} kcal` : `Faltan ${enLetra(quedan.length, true)} comidas`
+  const elige = (c, op) => { if (op !== c.op || (c.r.op == null && c.opciones.length > 1)) pon(c.nombre, { op, alimentos: op === c.op ? c.r.alimentos ?? null : null, base: null }); setVe(c.nombre) }, quitaExtra = (i) => { const antes = dia.extras; guardarDia(f, { extras: antes.filter((_, j) => j !== i) }); avisar('Quitado', 'Deshacer', () => guardarDia(f, { extras: antes })) }
+  const quePlato = (o) => { const l = o.alimentos.filter((x) => !/^(aceite|agua|sal\b|especias)/i.test(x.n)).slice(0, 3).map((x) => limpio(x.n).toLowerCase()); return mayus(lista(l)) || 'Sin leer' }
   return (
     <main class="pantalla">
-      <div class="dia"><button type="button" class="redondo" aria-label="Día anterior" disabled={atras >= 13} onClick={() => setAtras(atras + 1)}><Icono n="atras" /></button><span aria-live="polite">{atras === 0 ? 'Hoy, ' : atras === 1 ? 'Ayer, ' : ''}{atras > 1 ? mayus(di(f)) : di(f)}</span><button type="button" class="redondo" aria-label="Día siguiente" disabled={!atras} onClick={() => setAtras(atras - 1)}><Icono n="sigue" /></button></div>
-      <Cabecera titulo={titulo}><span class="pastillas">{!atras && <BotonQueComo tipo="borde pastilla" icono="carta" />}<BotonPlato f={f} tipo="lleno rojo pastilla">Foto</BotonPlato></span></Cabecera>
-      {fi ? <><Tira c={enFiestas(f)} f={f} /><DiaDeFiesta f={f} fi={fi} key={f} /></> : <BarraDia lleva={lleva} meta={meta} />}
-      {!atras && <EnMarcha />}
-      <PlatosAMedias f={f} />
-      {!atras && !fi && <InvitaCamara />}
+      <Paginas t={`${atras === 0 ? 'Hoy, ' : atras === 1 ? 'Ayer, ' : ''}${atras > 1 ? mayus(di(f)) : di(f, 'dia')}`} dAtras="Día anterior" dSigue="Día siguiente" atras={atras < 13 && (() => setAtras(atras + 1))} sigue={atras > 0 && (() => setAtras(atras - 1))} />
+      <Cabecera titulo={titulo} />
+      {fi ? <><Tira c={enFiestas(f)} f={f} /><DiaDeFiesta f={f} fi={fi} key={f} sinEsfera /></> : <>
+        <Esfera puntos={comidas.slice(0, 7).map((c) => corta(c.nombre))} hechos={comidas.map((c, i) => c.hecha ? i : -1).filter((i) => i >= 0)} toca={atras || !sig ? -1 : comidas.indexOf(sig)} n={num(quedan.length && !atras ? falta.kcal : lleva.kcal)} de="kcal" letra={(quedan.length && !atras ? falta.kcal : lleva.kcal) >= 1000 ? 44 : 56}
+          dice={quedan.length && !atras ? `Te quedan ${num(falta.kcal)} kcal y llevas ${num(lleva.kcal)} de ${num(meta.kcal)}. Falta: ${lista(quedan.map((c) => c.nombre.toLowerCase()))}` : `Has comido ${num(lleva.kcal)} kcal de ${num(meta.kcal)}`} />
+        <Macros lleva={lleva} meta={meta} /></>}
+      <div class="dos ancha-2"><BotonPlato f={f} tipo={fi && !atras && (!fi.listo || !sig) ? 'borde' : 'lleno'}>Foto</BotonPlato>{atras ? <Boton tipo="borde igual" onClick={() => setExtra(true)}>Me salí del plan</Boton> : <BotonQueComo tipo="borde igual" icono="carta" />}</div>
+      <Avisos l={[!atras && antojo, ...platosAMedias(f), !atras && !fi && invitaCamara()].filter(Boolean)} />
       {d.menus.length > 1 && <Fichas etiqueta={atras ? 'Qué menú tocaba' : 'Qué menú toca hoy'} opciones={d.menus.map((m) => [m.nombre, m.nombre])} valor={menu.nombre} alCambiar={(m) => guardarDia(f, { menu: m })} />}
-      {comidas.filter((c) => !c.hecha).map((c) => c.fiesta ? <LaDeFiesta key={c.nombre} c={c} fi={fi} /> : <Plato key={c.nombre} c={c} pon={pon} alCambiar={(i) => setCambia({ c, i })} alOtra={() => setOtra(c.nombre)} afina={!atras} />)}
-      {atras ? <Boton tipo="borde" onClick={() => setExtra(true)}>Apuntar algo fuera del plan</Boton> : <div class="dos"><Boton tipo="lleno rojo" onClick={() => setGanas(true)}>Tengo antojo</Boton><Boton tipo="borde" onClick={() => setExtra(true)}>Me he salido</Boton></div>}
-      {comidas.some((c) => c.hecha) && <section><h2>{atras ? 'Hecho' : 'Hecho hoy'}</h2><ul class="filas">{comidas.filter((c) => c.hecha).map((c) => c.platos ? <li key={c.nombre}><a href={`#/comida/plato/${c.platos.at(-1)}`}><span><b>{c.nombre}</b><small>{nombrePlatos(c.platos)}</small></span><span class="dato">{num(c.n.kcal)} kcal<small class="enlace">Ver el plato</small></span></a></li> : <li key={c.nombre}><button type="button" onClick={() => pon(c.nombre, { hecha: false, libre: false, n: null })}><span><b>{c.nombre}</b><small>{c.libre ? 'Comida libre' : c.al.map((x) => limpio(x.n)).join(', ')}</small></span><span class="dato">{c.libre ? 'Libre' : `${num(c.n.kcal)} kcal`}<small class="enlace">Deshacer</small></span></button></li>)}</ul></section>}
-      {dia.extras?.length > 0 && <section><h2>Fuera del plan</h2><ul class="filas">{dia.extras.map((x, i) => x.plato ? <li key={i}><a href={`#/comida/plato/${x.plato}`}><span><b>{x.n}</b><small>{x.cuanto}</small></span><span class="dato">{num(x.kcal)} kcal<small class="enlace">Ver el plato</small></span></a></li> : <li key={i}><button type="button" onClick={() => { const antes = dia.extras; guardarDia(f, { extras: antes.filter((_, j) => j !== i) }); avisar('Quitado', 'Deshacer', () => guardarDia(f, { extras: antes })) }}><span><b>{x.n}</b><small>{x.cuanto}</small></span><span class="dato">{num(x.kcal)} kcal<small class="enlace">Quitar</small></span></button></li>)}</ul></section>}
+      {comidas.filter((c) => !c.hecha && c.fiesta).map((c) => <LaDeFiesta key={c.nombre} c={c} fi={fi} />)}
+      {sig && <section class="a-elegir"><h2>{mayus(conArticulo(sig.nombre))}{sig.opciones.length > 1 ? ', a elegir' : ''}</h2>
+        <ul class="filas">{sig.opciones.map((o, i) => { const n = i === sig.op ? sig.n : nutre(o); return <Fila key={i} hacer={() => elige(sig, i)} t={i === sig.op && sig.r.alimentos ? quePlato({ alimentos: sig.al }) : quePlato(o)} d={`${num(n.p)} g de proteína${sig.opciones.length > 1 && sig.r.op === i ? ', la de hoy' : ''}`} b={num(n.kcal)} /> })}</ul></section>}
+      {quedan.length > 1 && <section><h2>Lo que viene después</h2><ul class="filas">{quedan.slice(1).map((c) => <Fila key={c.nombre} hacer={() => setVe(c.nombre)} t={c.hora ? `${c.nombre}, ${c.hora}` : c.nombre} d={quePlato({ alimentos: c.al })} b={num(c.n.kcal)} />)}</ul></section>}
+      {(hechas.length > 0 || dia.extras?.length > 0) && <section><h2>Lo que {atras ? 'comiste' : 'ya has comido'}</h2><ul class="filas">
+        {hechas.map((c) => <Fila key={c.nombre} antes={<Marca />} t={c.nombre} d={c.platos ? nombrePlatos(c.platos) : c.libre ? 'Comida libre' : quePlato({ alimentos: c.al })} b={c.libre ? 'Libre' : num(c.n.kcal)} {...(c.platos ? { href: `#/comida/plato/${c.platos.at(-1)}` } : { hacer: () => setVe(c.nombre) })} />)}
+        {dia.extras?.map((x, i) => <Fila key={i} antes={<Marca />} t={x.n} d={`Fuera del plan, ${minus(x.cuanto)}`} b={num(x.kcal)} {...(x.plato ? { href: `#/comida/plato/${x.plato}` } : { hacer: () => quitaExtra(i), signo: 'cerrar', etiqueta: `Quitar ${x.n}, ${num(x.kcal)} kcal` })} />)}</ul></section>}
+      {!atras && <div class="dos"><Boton tipo="borde" onClick={() => setGanas(true)}>Tengo antojo</Boton><Boton tipo="borde" onClick={() => setExtra(true)}>Me he salido</Boton></div>}
       {d.suplementos?.length > 0 && <Suplementos l={d.suplementos} dia={dia} f={f} />}
-      <ul class="filas"><li><button type="button" onClick={() => setCompra(true)}><span><b>Lista de la compra</b><small>Di cuántas veces comerás cada opción y sumo las cantidades</small></span><Icono n="carro" /></button></li>
-        <li><a href="#/comida/dietas"><span><b>Tus dietas</b><small>{d.nombre || 'La de ahora'}{dietas.value.length > 1 ? ` y ${dietas.value.length - 1} más` : ''}</small></span><Icono n="lista" /></a></li></ul>
+      <ul class="filas"><Fila icono="carro" hacer={() => setCompra(true)} t="Lista de la compra" d="Lo que falta para esta semana" />
+        {hayRepetidos() && <Fila icono="repetir" hacer={() => setRepite(true)} t="Repetir un plato" d="Sin foto, de un toque" />}
+        <Fila icono="carta" href="#/comida/dietas" t="Tu dieta" d={d.desde ? `Desde el ${di(d.desde, 'suelta')}` : d.nombre || 'La de ahora'} /></ul>
       <p class="nota">Las calorías de cada opción son las de tu nutricionista. La proteína, los hidratos y la grasa los estimo yo con tablas de alimentos.</p>
+      <Hoja titulo={abierta ? mayus(conArticulo(abierta.nombre)) : ''} abierta={!!abierta} alCerrar={() => setVe(null)}>{abierta && <Plato c={abierta} pon={pon} alCerrar={() => setVe(null)} alCambiar={(i) => setCambia({ c: abierta, i })} alOtra={() => { setOtra(abierta.nombre); setVe(null) }} afina={!atras} />}</Hoja>
       <Hoja titulo="Cambiar alimento" abierta={!!cambia} alCerrar={() => setCambia(null)}>{cambia && <Cambio {...cambia} alAcabar={(al) => { pon(cambia.c.nombre, { op: cambia.c.op, alimentos: al }); setCambia(null) }} />}</Hoja>
       <Hoja titulo="He comido otra cosa" abierta={!!otra} alCerrar={() => setOtra(null)}>{otra && <OtraCosa f={f} comida={otra} alAcabar={() => setOtra(null)} />}</Hoja>
+      <Hoja titulo="Repetir un plato" abierta={repite} alCerrar={() => setRepite(false)}>{repite && <Repetir f={f} sinTitulo comida={sig?.nombre ?? null} alAcabar={() => setRepite(false)} />}</Hoja>
       <Hoja titulo="Me he salido del plan" abierta={extra} alCerrar={() => setExtra(false)}>{extra && <Extra f={f} pon={pon} alAcabar={() => setExtra(false)} />}</Hoja>
       <Hoja titulo="¿Qué te pide el cuerpo?" abierta={ganas} alCerrar={() => setGanas(false)}>{ganas && <Antojo alAcabar={() => setGanas(false)} alComer={() => { setGanas(false); setExtra(true) }} />}</Hoja>
       <Hoja titulo="Lista de la compra" abierta={compra} alCerrar={() => setCompra(false)}>{compra && <Compra d={d} />}</Hoja>
     </main>)
 }
 export const limpio = (n) => n.replace(/\s+-\s+.*$/, '').replace(/ %/g, '\u00a0%')
-const LADOS = [['kcal', 'Calorías', 'rojo', ''], ['p', 'Proteína', 'azul', ' g'], ['h', 'Hidratos', 'ambar', ' g'], ['g', 'Grasa', 'verde', ' g']]
-export const BarraDia = ({ lleva, meta }) => (
-  <ul class="barra-dia">{LADOS.map(([k, t, b, u]) => { const v = meta[k] ? lleva[k] / meta[k] : 0; return <li key={k}><span class="hueco" aria-hidden="true"><i class={`disco lleno-${b}`} style={{ '--v': Math.min(100, v * 100) }} /></span><b>{num(lleva[k])}</b><small>de {num(meta[k])}{u}</small><span class="letra">{t}</span></li> })}</ul>)
+const LADOS = [['p', 'Proteína'], ['h', 'Hidratos'], ['g', 'Grasa']]
+export const Macros = ({ lleva, meta }) => <ul class="macros3">{LADOS.map(([k, t]) => <li key={k} class="macro"><span>{t}</span><b>{num(lleva[k])}</b><span>de {num(meta[k])} g</span><span class="barrita" aria-hidden="true"><i style={{ width: `${Math.min(100, meta[k] ? lleva[k] / meta[k] * 100 : 0)}%` }} /></span></li>)}</ul>
 const LaDeFiesta = ({ c, fi }) => <section class="plato"><header><h2>{c.nombre}{c.hora && <small> {c.hora}</small>}</h2><span class="dato">Fiesta</span></header><p>Lo que haya, con tus dos caprichos{fi.caprichos.length === 2 ? `: ${fi.caprichos.join(' y ').toLowerCase()}` : ''}. No se cuenta nada.</p></section>
-function Plato({ c, pon, alCambiar, alOtra, afina }) {
-  return (
-    <section class="plato"><header><h2>{c.nombre}{c.hora && <small> {c.hora}</small>}</h2><span class="dato">{num(c.n.kcal)} kcal</span></header>
-      {c.nota && <p class="nota">{c.nota}</p>}
-      {c.opciones.length > 1 && <Fichas clase="opciones" etiqueta={`Opciones de ${c.nombre}`} opciones={c.opciones.map((o, i) => [i, String(i + 1)])} valor={c.op} alCambiar={(op) => pon(c.nombre, { op, alimentos: null, base: null })} />}
-      <ul class="alimentos">{c.al.map((x, i) => { const puede = busca(x.n) && equivalentes(x).length > 0; return <li key={i}><span class="g">{num(x.gr)} g</span><span>{limpio(x.n)}{x.por && <small> en vez de {limpio(x.por).toLowerCase()}</small>}</span>{puede && <button type="button" class="redondo" aria-label={`Cambiar ${limpio(x.n)} por otro alimento`} onClick={() => alCambiar(i)}><Icono n="cambio" t={22} /></button>}</li> })}</ul>
-      {c.n.falta > 0 && <p class="nota">Aquí faltan unas {num(Math.round(c.n.falta / 10) * 10)} kcal: en la captura había algún alimento más.</p>}
-      <p class="macros">{num(c.n.p)} g de proteína, {num(c.n.h)} de hidratos y {num(c.n.g)} de grasa</p>
-      <div class="dos"><Boton icono="bien" onClick={() => pon(c.nombre, { hecha: true, libre: false, op: c.op, n: foto(c.n) })}>Hecha</Boton><Boton tipo="borde" onClick={() => pon(c.nombre, { hecha: true, libre: true, op: c.op })}>Comida libre</Boton></div>
-      <div class="enlaces"><button type="button" class="enlace" onClick={alOtra}>He comido otra cosa</button>{afina && <ParaAfinar c={c} />}</div>
-      {c.r.alimentos && <button type="button" class="enlace" onClick={() => pon(c.nombre, { alimentos: null })}>Volver a la opción del plan</button>}
-    </section>)
+// Una comida abierta: sus opciones, sus gramos y lo que se puede hacer con ella
+function Plato({ c, pon, alCerrar, alCambiar, alOtra, afina }) {
+  const hecha = c.hecha
+  return (<div class="junto plato-hoja">
+    <p class="cifra-grande"><b style={{ fontSize: '64px' }}>{c.libre ? 'Libre' : num(c.n.kcal)}</b>{!c.libre && <span>kcal, con {num(c.n.p)} g<br />de proteína</span>}</p>
+    {c.nota && <p class="nota">{c.nota}</p>}
+    {!hecha && c.opciones.length > 1 && <Fichas clase="opciones" etiqueta={`Opciones de ${c.nombre}`} opciones={c.opciones.map((o, i) => [i, String(i + 1)])} valor={c.op} alCambiar={(op) => pon(c.nombre, { op, alimentos: null, base: null })} />}
+    {!c.libre && <ul class="alimentos">{c.al.map((x, i) => { const puede = !hecha && busca(x.n) && equivalentes(x).length > 0; return <li key={i}><span class="g">{num(x.gr)} g</span><span>{limpio(x.n)}{x.por && <small> en vez de {limpio(x.por).toLowerCase()}</small>}</span>{puede && <button type="button" class="redondo" aria-label={`Cambiar ${limpio(x.n)} por otro alimento`} onClick={() => alCambiar(i)}><Icono n="cambio" t={22} /></button>}</li> })}</ul>}
+    {!c.libre && c.n.falta > 0 && <p class="nota">Aquí faltan unas {num(Math.round(c.n.falta / 10) * 10)} kcal: en la captura había algún alimento más.</p>}
+    {!c.libre && <p class="nota">También lleva {num(c.n.h)} g de hidratos y {num(c.n.g)} de grasa.</p>}
+    {hecha ? <Boton tipo="borde" icono="repetir" onClick={() => { pon(c.nombre, { hecha: false, libre: false, n: null }); alCerrar() }}>Al final no me la he comido</Boton> : <>
+      <Boton icono="bien" onClick={() => { pon(c.nombre, { hecha: true, libre: false, op: c.op, n: foto(c.n) }); alCerrar() }}>Hecha</Boton>
+      <div class="dos"><Boton tipo="borde" onClick={() => { pon(c.nombre, { hecha: true, libre: true, op: c.op }); alCerrar() }}>Comida libre</Boton><Boton tipo="borde" onClick={alOtra}>Otra cosa</Boton></div>
+      {afina && <ParaAfinar c={c} />}
+      {c.r.alimentos && <Boton tipo="texto" onClick={() => pon(c.nombre, { alimentos: null })}>Volver a la opción del plan</Boton>}</>}
+  </div>)
 }
 function Cambio({ c, i, alAcabar }) {
   const x = c.al[i], [t, set] = useState(''), eq = useMemo(() => equivalentes(x), [x]), q = t.trim() ? new Set(encuentra(t, 40).map((a) => a.n)) : null, l = q ? eq.filter((e) => q.has(e.n)) : eq.slice(0, 8)
@@ -108,10 +125,15 @@ export function reparto(kcal, comidas, meta) {
   for (const y of partes) { const paso = y.x.gr < 20 ? 1 : 5, gr = Math.max(paso, Math.round(y.x.gr * (1 - f) / paso) * paso); if (gr < y.x.gr) quita.push({ comida: y.c.nombre, i: y.i, n: y.x.n, de: y.x.gr, a: gr, k: y.k * (1 - gr / y.x.gr) }) }
   return { quita, ahorra: Math.round(quita.reduce((s, q) => s + q.k, 0)) }
 }
+const GRUPOS = [['Dulce', 0, 7], ['Salado', 7, 16], ['Bebida', 16, 20]]
+// «3 onzas (30 g)»: se cuenta de una en una, desde la ración de siempre
+const racion = (x) => { const [, n, de, g] = x.r.match(/^(\d+) ([^(]+?)(?: \((\d+) g\))?$/); return { n: +n, de, g: g ? +g : null } }
+const enCantidad = (x, q) => { const r = racion(x), k = q / r.n, m = (n) => Math.round(n * k * 10) / 10; return { n: x.n, q, x, cuanto: `${num(q)} ${palabra(q, r.de)}${r.g ? ` (${num(r.g * k)} g)` : ''}`, kcal: Math.round(x.kcal * k), p: m(x.p), h: m(x.h), g: m(x.g) } }
 function Extra({ f, pon, alAcabar }) {
-  const [l, setL] = useState([]), [t, set] = useState(''), [gr, setGr] = useState(''), [sel, setSel] = useState(null), [paso, setPaso] = useState(1), { dia, comidas, meta, fi } = cuentas(f)
-  const mas = (x) => setL([...l, x]), total = suma(...l), r = f === hoy() && !fi ? reparto(total.kcal, comidas, meta) : { quita: [] }, hall = encuentra(t, 6)
-  const guarda = async () => { await guardarDia(f, { extras: [...(dia.extras ?? []), ...l] }); if (r.quita.length) setPaso(2); else { alAcabar(); avisar(f === hoy() ? 'Apuntado. Sigue con tu plan: un día no cambia nada.' : 'Apuntado') } }
+  const [l, setL] = useState([]), [cual, setCual] = useState(0), [t, set] = useState(''), [gr, setGr] = useState(''), [sel, setSel] = useState(null), [paso, setPaso] = useState(1), { dia, comidas, meta, fi } = cuentas(f)
+  const mas = (x) => setL([...l, x]), total = suma(...l), r = f === hoy() && !fi ? reparto(total.kcal, comidas, meta) : { quita: [] }, hall = encuentra(t, 6), ult = l.at(-1), luego = comidas.find((c) => !c.hecha && !c.fiesta)
+  const toca = (x) => setL(l.some((y) => y.x === x) ? l.filter((y) => y.x !== x) : [...l, enCantidad(x, racion(x).n)]), mueve = (d) => { const q = ult.q + d; setL(q < 1 ? l.slice(0, -1) : [...l.slice(0, -1), enCantidad(ult.x, Math.min(30, q))]) }
+  const guarda = async () => { await guardarDia(f, { extras: [...(dia.extras ?? []), ...l.map(({ n, cuanto, kcal, p, h, g }) => ({ n, cuanto, kcal, p, h, g }))] }); if (r.quita.length) setPaso(2); else { alAcabar(); avisar(f === hoy() ? 'Apuntado. Sigue con tu plan: un día no cambia nada.' : 'Apuntado') } }
   const ajusta = async () => {
     const c = { ...(dias.value[f]?.comidas ?? {}) }
     for (const q of r.quita) { const m = comidas.find((x) => x.nombre === q.comida), base = c[q.comida]?.alimentos ?? m.al; c[q.comida] = { ...(c[q.comida] ?? {}), op: m.op, alimentos: base.map((x, i) => i === q.i ? { ...x, gr: q.a } : x) } }
@@ -121,31 +143,33 @@ function Extra({ f, pon, alAcabar }) {
     <ul class="filas">{r.quita.map((q, i) => <li key={i}><div><span><b>{limpio(q.n)}</b><small>{q.comida}</small></span><span class="dato">{num(q.a)} g<small>eran {num(q.de)} g</small></span></div></li>)}</ul>
     <p class="nota">Son unas {num(r.ahorra)} kcal menos. La proteína y la verdura no se tocan, y ninguna comida se salta.</p>
     <Boton onClick={ajusta}>Ajustar lo que queda</Boton><Boton tipo="borde" onClick={() => { alAcabar(); avisar('Tu plan sigue igual') }}>Dejar mi plan como está</Boton></>)
-  return (<>
-    <p>Apúntalo sin darle vueltas: me sirve para que tus cuentas cuadren.</p>
-    {!l.length && <BotonPlato f={f} comida={null} tipo="borde">Hacerle una foto</BotonPlato>}
-    <div class="fichas extras">{EXTRAS.map((x) => <button type="button" key={x.n} onClick={() => mas({ n: x.n, cuanto: x.r, kcal: x.kcal, p: x.p, h: x.h, g: x.g })}>{x.n}</button>)}</div>
-    <Campo t="¿Otra cosa?"><input value={sel ? sel.n : t} onInput={(e) => { setSel(null); set(e.currentTarget.value) }} autocomplete="off" /></Campo>
+  return (<div class="alta">
+    <p>Apúntalo y ya está. Me sirve para que tus cuentas cuadren.</p>
+    <div class="selector" role="tablist" aria-label="Qué ha sido">{GRUPOS.map(([g], i) => <button type="button" role="tab" key={g} aria-selected={cual === i} onClick={() => setCual(i)}>{g}</button>)}</div>
+    <div class="fichas extras">{EXTRAS.slice(GRUPOS[cual][1], GRUPOS[cual][2]).map((x) => { const si = l.some((y) => y.x === x); return <button type="button" key={x.n} class={si ? 'si' : ''} aria-pressed={si} onClick={() => toca(x)}>{x.n}</button> })}</div>
+    <Campo t="¿Otra cosa?"><input value={sel ? sel.n : t} onInput={(e) => { setSel(null); set(e.currentTarget.value) }} autocomplete="off" placeholder="Escríbelo o díctalo" /></Campo>
     {!sel && hall.length > 0 && <div class="fichas">{hall.map((a) => <button type="button" key={a.n} onClick={() => setSel(a)}>{a.n}</button>)}</div>}
-    {sel && <div class="dos"><Campo t="Gramos"><input inputMode="numeric" value={gr} onInput={(e) => setGr(e.currentTarget.value)} /></Campo><Boton tipo="borde" onClick={() => { const g = leerNum(gr); if (!g || g > 3000) return avisar('Pon los gramos'); mas({ n: sel.n, cuanto: `${num(g)} g`, ...deAlimento({ n: sel.n, gr: g }) }); setSel(null); set(''); setGr('') }}>Añadir</Boton></div>}
-    {!sel && t.trim().length > 2 && !hall.length && <div class="dos"><Campo t="Calorías, si las sabes"><input inputMode="numeric" value={gr} onInput={(e) => setGr(e.currentTarget.value)} /></Campo><Boton tipo="borde" onClick={() => { const k = leerNum(gr); if (!k || k > 5000) return avisar('Pon unas calorías aproximadas'); mas({ n: mayus(t.trim()), cuanto: 'A ojo', kcal: Math.round(k), p: 0, h: 0, g: 0 }); set(''); setGr('') }}>Añadir</Boton></div>}
-    {l.length > 0 && <ul class="filas">{l.map((x, i) => <li key={i}><button type="button" onClick={() => setL(l.filter((_, j) => j !== i))}><span><b>{x.n}</b><small>{x.cuanto}</small></span><span class="dato">{num(x.kcal)} kcal<small class="enlace">Quitar</small></span></button></li>)}</ul>}
-    <Boton disabled={!l.length} onClick={guarda}>{l.length ? `Apuntar ${num(total.kcal)} kcal` : 'Elige qué ha sido'}</Boton>
-    {!l.length && <Repetir f={f} alAcabar={alAcabar} />}</>)
+    {sel && <div class="con-enviar"><Campo t="Gramos"><input inputMode="numeric" value={gr} onInput={(e) => setGr(e.currentTarget.value)} /></Campo><Boton tipo="borde" onClick={() => { const g = leerNum(gr); if (!g || g > 3000) return avisar('Pon los gramos'); mas({ n: sel.n, cuanto: `${num(g)} g`, ...deAlimento({ n: sel.n, gr: g }) }); setSel(null); set(''); setGr('') }}>Añadir</Boton></div>}
+    {!sel && t.trim().length > 2 && !hall.length && <div class="con-enviar"><Campo t="Calorías, si las sabes"><input inputMode="numeric" value={gr} onInput={(e) => setGr(e.currentTarget.value)} /></Campo><Boton tipo="borde" onClick={() => { const k = leerNum(gr); if (!k || k > 5000) return avisar('Pon unas calorías aproximadas'); mas({ n: mayus(t.trim()), cuanto: 'A ojo', kcal: Math.round(k), p: 0, h: 0, g: 0 }); set(''); setGr('') }}>Añadir</Boton></div>}
+    {ult?.x && <div class="cantidad"><button type="button" class="redondo borde" aria-label="Quitar uno" onClick={() => mueve(-1)}><Icono n="menos" w={2.5} /></button><span aria-live="polite"><b>{ult.cuanto.replace(/ \(.*/, '')}</b><small>{[minus(ult.n), ult.cuanto.match(/\((.*)\)/)?.[1]].filter(Boolean).join(', ')}</small></span><button type="button" class="redondo borde" aria-label="Añadir uno" onClick={() => mueve(1)}><Icono n="mas" w={2.5} /></button></div>}
+    {(l.length > 1 || (l.length > 0 && !ult.x)) && <ul class="filas">{l.map((x, i) => <Fila key={i} hacer={() => setL(l.filter((_, j) => j !== i))} signo="cerrar" etiqueta={`Quitar ${x.n}`} t={x.n} d={x.cuanto} b={`${num(x.kcal)} kcal`} />)}</ul>}
+    <div class="fin"><Boton disabled={!l.length} onClick={guarda}>{l.length ? `Apuntar ${num(total.kcal)} kcal` : 'Elige qué ha sido'}</Boton>
+      {l.length > 0 && f === hoy() && luego && <p class="gris centrado">{mayus(conArticulo(luego.nombre))} sigue igual.</p>}</div>
+    {!l.length && <><BotonPlato f={f} comida={null} tipo="borde">Hacerle una foto</BotonPlato><Repetir f={f} alAcabar={alAcabar} /></>}</div>)
 }
 
 // ---------- El antojo ----------
-const GANAS = [['dulce', 'Dulce'], ['patatas', 'Patatas'], ['aburrido', 'Me aburro'], ['cansado', 'Estoy cansado']], ESPERA = 15
+const GANAS = [['dulce', 'Dulce', 'dulce'], ['patatas', 'Salado', 'salado'], ['aburrido', 'Me aburro', 'aburrido'], ['cansado', 'Cansancio', 'luna']], ESPERA = 15
 const ahora = () => new Date().toTimeString().slice(0, 5)
 const enMin = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b }
-const nombres = (al) => al.filter((x) => !/^(caf|eritritol|edulcor)/i.test(x.n)).map((x) => limpio(x.n).toLowerCase()).join(', ')
+const nombres = (al) => lista(al.filter((x) => !/^(caf|eritritol|edulcor)/i.test(x.n)).map((x) => limpio(x.n).toLowerCase()))
 // Una sola salida, y mejor si ya está en tu plan de hoy: así no suma nada
 function salida(que) {
   const { comidas } = cuentas(), pend = comidas.filter((c) => !c.hecha && !c.fiesta), clase = (o, k) => o.alimentos.filter((x) => k.includes(busca(x.n)?.c)).length
   const mejor = (l, f) => l.flatMap((c) => c.opciones.map((o, i) => ({ c, o, i, v: f(o) }))).filter((x) => x.v > 0).sort((a, b) => b.v - a.v)[0]
   if (que === 'dulce') {
     const m = mejor(pend.filter((c) => /snack|merienda|media/i.test(c.nombre)), (o) => clase(o, ['fruta']) * 2 + clase(o, ['lacteo']))
-    if (m) return { t: `Adelanta tu ${m.c.nombre.toLowerCase()}`, d: `${mayus(nombres(m.o.alimentos))}. Está en tu plan: no suma nada.`, plan: m }
+    if (m) return { t: `Adelanta ${conArticulo(m.c.nombre)}`, d: `${mayus(nombres(m.o.alimentos))}: ${num(m.i === m.c.op ? m.c.n.kcal : nutre(m.o).kcal)} kcal. Ya está en tu plan, así que no suma nada.`, plan: m }
     return { t: 'Yogur +proteínas con canela', d: '120 g. Dulce, frío y se come despacio.', extra: { n: 'Yogur +proteínas de sabor', gr: 120 } }
   }
   if (que === 'patatas') {
@@ -154,7 +178,7 @@ function salida(que) {
     return { t: '200 g de patata en freidora de aire', d: 'Con pimentón y sin aceite: unas 160 kcal. Una bolsa grande de patatas ronda las 800.', extra: { n: 'Patata', gr: 200 } }
   }
   const cena = pend.at(-1)
-  if (que === 'cansado') return cena ? { t: 'El cansancio da hambre', d: `Adelanta la ${cena.nombre.toLowerCase()} y acuéstate antes. Mañana el cuerpo te pedirá menos.` } : { t: 'El cansancio da hambre', d: 'Ya lo has comido todo. Una infusión y a la cama: mañana el cuerpo te pedirá menos.' }
+  if (que === 'cansado') return cena ? { t: 'El cansancio da hambre', d: `Adelanta ${conArticulo(cena.nombre)} y acuéstate antes. Mañana el cuerpo te pedirá menos.` } : { t: 'El cansancio da hambre', d: 'Ya lo has comido todo. Una infusión y a la cama: mañana el cuerpo te pedirá menos.' }
   return { t: 'Esto no es hambre', d: 'Un cuarto de hora fuera de la cocina: un paseo tranquilo o esa llamada que tienes pendiente. Luego decides.' }
 }
 const cierra = (i, fin) => { const a = dias.value[hoy()]?.antojos ?? []; return guardarDia(hoy(), { antojos: a.map((x, j) => j === i ? { ...x, fin } : x) }) }
@@ -166,13 +190,14 @@ function Antojo({ alAcabar, alComer }) {
     else { const g = s.extra; await guardarDia(hoy(), { extras: [...(dias.value[hoy()]?.extras ?? []), { n: g.n, cuanto: `${g.gr} g`, ...deAlimento(g) }] }); await apunta('plan'); avisar(`Apuntado: ${num(deAlimento(g).kcal)} kcal`) }
     alAcabar()
   }
-  return (<>
-    <Fichas clase="dos" etiqueta="Qué te pide el cuerpo" opciones={GANAS} valor={que} alCambiar={setQue} />
-    {s && <><div class="salida" aria-live="polite"><h3>{s.t}</h3><p>{s.d}</p></div>
-      {(s.plan || s.extra) && <Boton icono="bien" onClick={come}>{s.plan ? 'Me lo tomo ahora' : `Me lo tomo: ${num(deAlimento(s.extra).kcal)} kcal`}</Boton>}
+  return (<div class="alta">
+    <div><div class="con-icono" role="group" aria-label="Qué te pide el cuerpo">{GANAS.map(([k, t, i]) => <button type="button" key={k} class={que === k ? 'si' : ''} aria-pressed={que === k} onClick={() => setQue(k)}><span>{t}</span><i><Icono n={i} t={32} /></i></button>)}</div>
+      {s && <div class="cuelga"><span class="hilo" style={{ '--n': GANAS.findIndex((g) => g[0] === que) }}><Plomada alto={84} ancho={20} /></span><div class="salida" aria-live="polite"><h3>{s.t}</h3><p>{s.d}</p></div></div>}</div>
+    {s ? <div class="fin">
+      {(s.plan || s.extra) && <Boton onClick={come}>{s.plan ? `Me ${conArticulo(s.plan.c.nombre).startsWith('la') ? 'la' : 'lo'} tomo ahora` : `Me lo tomo: ${num(deAlimento(s.extra).kcal)} kcal`}</Boton>}
       <Boton tipo={s.plan || s.extra ? 'borde' : 'lleno'} icono="reloj" onClick={async () => { await apunta(null); alAcabar(); avisar(`Van ${ESPERA} minutos. Fuera de la cocina.`) }}>Dame {ESPERA} minutos</Boton>
-      <Boton tipo="texto" onClick={async () => { await apunta('comi'); alComer() }}>Ya he comido algo</Boton></>}
-    {!s && (r.n >= 3 ? <p class="nota">En los últimos 30 días has podido con {r.bien} de {r.n} antojos.{r.hora != null && ` Tu hora mala: entre las ${r.hora} y las ${r.hora + 2}.`}</p> : <p class="nota">Dilo antes de abrir el armario. Te doy una sola salida y apunto la hora, para ir por delante la próxima vez.</p>)}</>)
+      <Boton tipo="texto" onClick={async () => { await apunta('comi'); alComer() }}>Ya he comido algo</Boton></div>
+    : <p class="gris">{r.n >= 3 ? <>En los últimos 30 días has podido con {r.bien} de {r.n} antojos.{r.hora != null && ` Tu hora mala: entre las ${r.hora} y las ${r.hora + 2}.`}</> : 'Dilo antes de abrir el armario. Te doy una sola salida y apunto la hora, para ir por delante la próxima vez.'}</p>}</div>)
 }
 export function resumenAntojos() {
   const l = Object.values(dias.value).filter((d) => entre(d.fecha, hoy()) < 30).flatMap((d) => d.antojos ?? []), n = l.filter((x) => x.fin).length, bien = l.filter((x) => x.fin && x.fin !== 'comi').length, c = {}
@@ -181,12 +206,12 @@ export function resumenAntojos() {
   return { n, bien, hora: l.length >= 4 && m[1] >= 2.9 ? +m[0] : null }
 }
 // Mientras corre el cuarto de hora y, después, la pregunta
-export function EnMarcha() {
+export function useAntojo() {
   useReloj(10_000)
   const l = dias.value[hoy()]?.antojos ?? [], i = l.findLastIndex((x) => x.fin == null); if (i < 0) return null
   const van = enMin(ahora()) - enMin(l[i].h); if (van < 0 || van > 240) return null
-  if (van < ESPERA) return <div class="leyendo" role="status"><Icono n="reloj" t={30} /><p><b>{ESPERA - van === 1 ? 'Queda 1 minuto' : `Quedan ${ESPERA - van} minutos`}.</b> Las ganas suben y bajan solas. Fuera de la cocina.</p></div>
-  return <div class="aviso info"><Icono n="reloj" /><div><p><b>¿Se te han pasado las ganas?</b></p><div class="dos"><Boton tipo="borde" onClick={async () => { await cierra(i, 'paso'); avisar('Uno menos. Bien hecho.') }}>Sí</Boton><Boton tipo="borde" onClick={async () => { await cierra(i, 'comi'); avisar('Apuntado, sin drama') }}>He comido algo</Boton></div></div></div>
+  if (van < ESPERA) return { k: 'antojo', t: 'El antojo se está pasando', d: `Quedan ${ESPERA - van} min`, v: <Espera><b>{ESPERA - van === 1 ? 'Queda 1 minuto' : `Quedan ${ESPERA - van} minutos`}.</b>Las ganas suben y bajan solas. Fuera de la cocina.</Espera> }
+  return { k: 'antojo', t: '¿Se te han pasado las ganas?', d: 'Dime cómo acabó el antojo', v: <div class="aviso info"><Icono n="reloj" /><div><p><b>¿Se te han pasado las ganas?</b></p><div class="dos"><Boton tipo="borde" onClick={async () => { await cierra(i, 'paso'); avisar('Uno menos. Bien hecho.') }}>Sí</Boton><Boton tipo="borde" onClick={async () => { await cierra(i, 'comi'); avisar('Apuntado, sin drama') }}>He comido algo</Boton></div></div></div> }
 }
 
 // ---------- Suplementos y compra ----------
@@ -213,7 +238,7 @@ const SinDieta = () => <main class="pantalla"><Cabecera titulo="Tu dieta" /><p>H
 function AnadirDieta({ grande }) {
   const [fs, setFs] = useState(null), [desde, setDesde] = useState(hoy()), [nombre, setNombre] = useState(''), [va, setVa] = useState(false)
   const guarda = async (e) => { e.preventDefault(); setVa(true); try { const c = []; for (const f of fs.slice(0, 20)) c.push(await prepararFoto(f, 1700)); const id = await nuevaDieta({ nombre: nombre.trim() || `Dieta del ${di(desde, 'corta')}`, desde, capturas: c }); setFs(null); ir(`/comida/dieta/${id}`) } catch { avisar('Alguna captura no se puede abrir') } setVa(false) }
-  return (<><BotonFoto varias icono="fototeca" tipo={grande ? 'lleno rojo' : 'lleno'} alElegir={setFs}>Añadir una dieta con capturas</BotonFoto>
+  return (<><BotonFoto varias icono="fototeca" tipo={grande ? 'lleno' : 'tinta'} alElegir={setFs}>Añadir una dieta con capturas</BotonFoto>
     <Hoja titulo="Nueva dieta" abierta={!!fs} alCerrar={() => setFs(null)}>{fs && <form onSubmit={guarda}><p>{fs.length === 1 ? '1 captura elegida' : `${fs.length} capturas elegidas`}.{fs.length > 20 && ' Leo 20 como mucho cada vez.'}</p><Campo t="¿Desde qué día la sigues?"><input type="date" value={desde} onInput={(e) => setDesde(e.currentTarget.value || hoy())} /></Campo><Campo t="Nombre, si quieres"><input value={nombre} maxLength={80} placeholder={`Dieta del ${di(desde, 'corta')}`} onInput={(e) => setNombre(e.currentTarget.value)} /></Campo><Boton type="submit" disabled={va}>{va ? 'Preparando…' : 'Leer mi dieta'}</Boton></form>}</Hoja></>)
 }
 const media = (l) => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0
@@ -244,7 +269,7 @@ export function Dieta({ id }) {
   const guardaOp = (o) => { menu({ comidas: m.comidas.map((c, j) => j === ed.c ? { ...c, opciones: ed.o == null ? [...c.opciones, o] : c.opciones.map((y, k) => k === ed.o ? o : y).filter(Boolean) } : c) }); setEd(null) }
   const quitar = async () => { await pon({ borrado: true, activa: false }); ir('/comida/dietas', true); avisar('Dieta quitada', 'Deshacer', () => pon({ borrado: false, activa: d.activa })) }
   return (<main class="pantalla"><Cabecera titulo={d.nombre || 'Dieta'} atras={() => ir('/comida/dietas')} />
-    {leyendo ? (navigator.onLine || !cola.value.has(`dieta:${id}`) ? <div class="leyendo" role="status"><span class="carga" aria-hidden="true"><i class="disco d-verde" /><i class="disco d-ambar" /><i class="disco d-azul" /><i class="disco d-rojo" /></span><p><b>Leyendo tu dieta…</b> Son {d.capturas} capturas: tarda alrededor de un minuto.</p></div> : <Aviso icono="nube">Sin cobertura. La leo en cuanto vuelva.</Aviso>)
+    {leyendo ? (navigator.onLine || !cola.value.has(`dieta:${id}`) ? <Espera><b>Leyendo tu dieta…</b>Son {d.capturas} capturas: tarda alrededor de un minuto.</Espera> : <Aviso icono="nube">Sin cobertura. La leo en cuanto vuelva.</Aviso>)
       : (dejada || d.lectura_estado === 'error') && !d.menus?.length ? <Aviso tono="ojo" icono="ojo" accion="Leer otra vez" hacer={() => leerDieta(id)}>{dejada ? 'Se quedó a medias.' : FALLOS[d.lectura_error] ?? 'Algo ha fallado al leerla.'}{d.lectura_error === 'no_se_lee' && d.lectura?.dudas ? ` ${d.lectura.dudas}` : ''}</Aviso> : null}
     {!leyendo && m && d.lectura?.dudas && d.nota !== 'visto' && <Aviso icono="ojo" accion="Ya lo he mirado" hacer={() => pon({ nota: 'visto' })}>{d.lectura.dudas}</Aviso>}
     {m && <>
@@ -254,7 +279,7 @@ export function Dieta({ id }) {
       <section><h2>{d.menus.length > 1 ? '¿Qué días toca este menú?' : '¿Qué días la sigues?'}</h2><div class="fichas siete" role="group" aria-label="Días de este menú">{SEMANA.map(([n, l]) => { const si = m.dias?.includes(n); return <button type="button" key={n} class={si ? 'si' : ''} aria-pressed={si} onClick={() => pon({ menus: d.menus.map((x, j) => ({ ...x, dias: j === i ? (si ? x.dias.filter((y) => y !== n) : [...(x.dias ?? []), n]) : (x.dias ?? []).filter((y) => y !== n) })) })}>{l}</button> })}</div></section>
       {m.comidas.map((c, ci) => <section key={ci}><h2>{c.nombre}</h2>{c.nota && <p class="nota">{c.nota}</p>}<ul class="filas">{c.opciones.map((o, oi) => { const n = nutre(o); return <li key={oi}><button type="button" onClick={() => setEd({ c: ci, o: oi, v: o })}><span><b>Opción {oi + 1}</b><small>{o.alimentos.map((x) => `${num(x.gr)} g ${limpio(x.n).toLowerCase()}`).join(', ')}</small>{n.falta > 0 && <small class="falta">Faltan unas {num(n.falta)} kcal: míralo</small>}</span><span class="dato">{num(n.kcal)}<small>kcal</small></span></button></li> })}</ul><Boton tipo="texto" icono="mas" onClick={() => setEd({ c: ci, o: null, v: { kcal: null, alimentos: [] } })}>Añadir opción</Boton></section>)}</>}
     {d.suplementos?.length > 0 && <section><h2>Suplementos</h2><ul class="filas">{d.suplementos.map((s, j) => <li key={j}><div><span><b>{s.cosas.join(', ')}</b><small>{s.cuando}{s.nota ? `. ${s.nota}` : ''}</small></span></div></li>)}</ul></section>}
-    <div class="acciones"><Boton tipo="borde" icono="lapiz" onClick={() => setNom(true)}>Cambiar nombre y fecha</Boton><Boton tipo="texto rojo" icono="papelera" onClick={quitar}>Quitar esta dieta</Boton></div>
+    <div class="acciones"><Boton tipo="borde" icono="lapiz" onClick={() => setNom(true)}>Cambiar nombre y fecha</Boton><Boton tipo="texto" icono="papelera" onClick={quitar}>Quitar esta dieta</Boton></div>
     <Hoja titulo={ed ? `${m.comidas[ed.c].nombre}${ed.o == null ? ', nueva opción' : `, opción ${ed.o + 1}`}` : ''} abierta={!!ed} alCerrar={() => setEd(null)}>{ed && <EditaOpcion v={ed.v} alGuardar={guardaOp} alQuitar={ed.o == null ? null : () => guardaOp(null)} />}</Hoja>
     <Hoja titulo="Nombre y fecha" abierta={nom} alCerrar={() => setNom(false)}>{nom && <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); pon({ nombre: String(f.get('n')).trim().slice(0, 80), desde: f.get('d') || null, ...(m ? { menus: d.menus.map((x, j) => ({ ...x, nombre: String(f.get('m' + j) || x.nombre).trim().slice(0, 40) || x.nombre })) } : {}) }); setNom(false) }}><Campo t="Nombre"><input name="n" defaultValue={d.nombre} maxLength={80} /></Campo><Campo t="Desde"><input type="date" name="d" defaultValue={d.desde ?? ''} /></Campo>{d.menus?.length > 1 && d.menus.map((x, j) => <Campo key={j} t={`Menú ${j + 1}`}><input name={'m' + j} defaultValue={x.nombre} maxLength={40} /></Campo>)}<Boton type="submit">Guardar</Boton></form>}</Hoja>
   </main>)
@@ -265,5 +290,5 @@ function EditaOpcion({ v, alGuardar, alQuitar }) {
   return (<form onSubmit={(e) => { e.preventDefault(); const al = l.filter((x) => x.n.trim() && leerNum(x.gr)).map((x) => ({ n: x.n.trim().slice(0, 80), gr: leerNum(x.gr) })); if (!al.length) return avisar('Pon al menos un alimento'); alGuardar({ ...v, kcal: leerNum(k) ? Math.round(leerNum(k)) : null, alimentos: al }) }}>
     <ul class="edita">{l.map((x, i) => <li key={i}><input inputMode="numeric" aria-label={`Gramos del alimento ${i + 1}`} placeholder="g" value={x.gr} onInput={(e) => p(i, { gr: e.currentTarget.value })} /><input aria-label={`Alimento ${i + 1}`} placeholder={i === l.length - 1 ? 'Añadir alimento' : ''} value={x.n} autocomplete="off" onInput={(e) => p(i, { n: e.currentTarget.value })} />{x.n && <button type="button" class="redondo" aria-label={`Quitar ${x.n}`} onClick={() => setL(l.filter((_, j) => j !== i))}><Icono n="cerrar" t={20} /></button>}</li>)}</ul>
     <Campo t="Calorías que pone tu nutricionista" ayuda={`Lo que has escrito suma unas ${num(s.kcal)} kcal.`}><input inputMode="numeric" value={k} onInput={(e) => setK(e.currentTarget.value)} /></Campo>
-    <Boton type="submit">Guardar</Boton>{alQuitar && <Boton tipo="texto rojo" icono="papelera" onClick={alQuitar}>Quitar esta opción</Boton>}</form>)
+    <Boton type="submit">Guardar</Boton>{alQuitar && <Boton tipo="texto" icono="papelera" onClick={alQuitar}>Quitar esta opción</Boton>}</form>)
 }

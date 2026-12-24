@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
-import { Aviso, Boton, Cabecera, Campo, Contador, Fichas, Hoja, Icono, ir } from '../piezas/basicas.jsx'
+import { Aviso, Boton, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, Interruptor, ir } from '../piezas/basicas.jsx'
+import { Disco, Palabra } from '../piezas/marca.jsx'
 import { alta, avisar, cola, copiaDeDatos, correo, dieta, entrar, estadoIA, guardarPerfil, ia, medidas, perfil, salir, sinc, sincronizar } from '../lib/datos.js'
-import { leerNum, mayus, num } from '../lib/fechas.js'
+import { enLetra, leerNum, mayus, num } from '../lib/fechas.js'
 import { aqui, olvidar, repasarAvisos } from '../lib/avisos.js'
 import { conf, enFiestas, navidad } from '../lib/fiestas.js'
 import { META, config, lista, medida } from '../lib/camara.js'
@@ -44,28 +45,32 @@ export const Bienvenida = () => <main class="pantalla"><Cabecera titulo="Unos da
 export function Yo() {
   const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(false), [fi, setFi] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
   useEffect(() => { estadoIA(); repasarAvisos(); repasarCopias() }, [])
-  const bajar = async () => bajarArchivo(await copiaDeDatos(), `Plan de salud ${new Date().toISOString().slice(0, 10)}.json`)
+  const bajar = async () => bajarArchivo(await copiaDeDatos(), `Aplomo ${new Date().toISOString().slice(0, 10)}.json`)
+  const avisos = p.avisos?.si && aqui.value, fiestas = enFiestas(navidad()?.desde), copia = laLlave(), dd = p.dias_semana ?? 3, parte = i ? Math.min(100, i.gastado / (i.tope || 1) * 100) : 0
+  // Una línea con su interruptor: el texto abre los detalles y el interruptor enciende o apaga
+  const Con = ({ ic, t, d, si, hacer, cambia }) => <li class="con-interruptor"><div><button type="button" class="abre" onClick={hacer}><Icono n={ic} /><span><b>{t}</b><small>{d}</small></span></button><Interruptor si={si} etiqueta={t} hacer={cambia ?? hacer} /></div></li>
   return (
-    <main class="pantalla">
-      <Cabecera titulo={p.nombre || 'Tus datos'} />
-      <ul class="filas">
-        <li><button type="button" onClick={() => setEdita(true)}><span><b>Tus datos y tu objetivo</b><small>{[p.peso_kg && `${num(p.peso_kg, 1)} kg`, p.altura_cm && `${num(p.altura_cm)} cm`, `${p.dias_semana ?? 3} días por semana`].filter(Boolean).join(', ')}</small></span><span class="dato"><small class="enlace">Cambiar</small></span></button></li>
-        <li><button type="button" onClick={() => setAv(true)}><span><b>Avisos</b><small>{p.avisos?.si && aqui.value ? mayus(['antojo', 'noche', 'medirse'].filter((k) => p.avisos[k]?.si).map((k) => k === 'medirse' ? 'medirte' : `${k === 'antojo' ? 'hora mala' : 'cierre'} a las ${p.avisos[k].h}`).join(', ')) || 'Ninguno puesto' : 'Antes de tu hora mala, para cerrar el día y para medirte'}</small></span><span class="dato"><small class="enlace">{p.avisos?.si && aqui.value ? 'Cambiar' : 'Encender'}</small></span></button></li>
-        {(navidad() || enFiestas()) && <li><button type="button" onClick={() => setFi(true)}><span><b>Modo Navidad</b><small>{enFiestas(navidad()?.desde) ? `Puesto, con ${Object.keys(conf().dias).length} días de fiesta` : 'Hasta Reyes, la meta es no coger peso'}</small></span><span class="dato"><small class="enlace">{enFiestas(navidad()?.desde) ? 'Cambiar' : 'Ponerlo'}</small></span></button></li>}
-        {dieta.value && <li><a href="#/comida/camara"><span><b>Tu cámara</b><small>{!lista() ? medida.value.hechas ? `${medida.value.hechas} de ${META} fotos para afinarla` : 'Afínala con los platos que ya pesas' : config().sin ? 'Afinada, pero sin corregir' : cuanto() ? `Corrige ${cuanto()} de lo que ve` : 'Contigo acierta'}</small></span><span class="dato"><small class="enlace">{medida.value.hechas ? 'Ver' : 'Afinarla'}</small></span></a></li>}
-        <li><div><span><b>La IA</b><small>{!i ? 'Mirando cómo está…' : i.clave ? 'Lista para leer y analizar' : 'Falta poner su clave'}</small></span>{i && <span class="dato">{num(i.gastado, 2)} $<small>de {num(i.tope)} $ este mes</small></span>}</div></li>
-        <li><button type="button" onClick={() => sincronizar()}><span><b>Tu nube</b><small>{sinc.value === 'subiendo' ? 'Subiendo…' : n ? `${n === 1 ? 'Falta 1 cosa' : `Faltan ${n} cosas`} por subir` : 'Todo guardado'}</small></span><span class="dato"><small class="enlace">Repasar</small></span></button></li>
-        <li><a href="#/yo/copia"><span><b>Copia de seguridad</b><small>{diceCopia()}</small></span><span class="dato"><small class="enlace">{laLlave() ? 'Ver' : 'Encender'}</small></span></a></li>
-        <li><button type="button" onClick={bajar}><span><b>Descargar mis datos</b><small>Un archivo con todo lo que has apuntado</small></span><span class="dato"><small class="enlace">Descargar</small></span></button></li>
-      </ul>
-      {sinc.value === 'error' && <Aviso tono="ojo" icono="ojo" accion="Volver a intentarlo" hacer={() => sincronizar()}>Algo no se ha podido subir. Sigue guardado en este móvil.</Aviso>}
-      <p class="nota">Las calorías son una estimación: se calculan con tu peso, los minutos y el esfuerzo (Compendio de Actividad Física, 2024). Lo que dice la IA es orientación, no un consejo médico.</p>
-      <Boton tipo="texto rojo" onClick={() => setFuera(true)}>Cerrar sesión</Boton>
+    <main class="pantalla aire">
+      <div class="yo-cab"><Disco /><div><h1>{p.nombre || 'Tus datos'}</h1><p>{dd === 1 ? 'Un día' : `${mayus(enLetra(dd))} días`}<br />por semana</p></div></div>
+      <section><h2>Tu plan</h2><ul class="filas">
+        <Fila icono="yo" hacer={() => setEdita(true)} t="Tus datos y tu objetivo" d="Peso, altura y lo que buscas" />
+        <Con ic="campana" t="Avisos" si={avisos} hacer={() => setAv(true)} d={avisos ? mayus(['antojo', 'noche', 'medirse'].filter((k) => p.avisos[k]?.si).map((k) => k === 'medirse' ? 'medirte' : `${k === 'antojo' ? 'hora mala' : 'cierre'} a las ${p.avisos[k].h}`).join(', ')) || 'Ninguno puesto' : 'Tu hora mala, el cierre y medirte'} />
+        {(navidad() || enFiestas()) && <Con ic="fiesta" t="Modo Navidad" si={fiestas} hacer={() => setFi(true)} d={fiestas ? `Puesto, con ${Object.keys(conf().dias).length} días de fiesta` : 'Hasta Reyes, la meta es mantenerte'} />}</ul></section>
+      <section><h2>Tus datos</h2><ul class="filas">
+        <Fila icono="nube" hacer={() => sincronizar()} t="Tu nube" d={sinc.value === 'subiendo' ? 'Subiendo…' : n ? `${n === 1 ? 'Falta 1 cosa' : `Faltan ${n} cosas`} por subir` : 'Todo guardado'} />
+        <Con ic="candado" t="Copia de seguridad" si={copia} hacer={() => ir('/yo/copia')} d={copia ? diceCopia() : 'Cada domingo, cifrada, en tu Drive'} />
+        <Fila icono="bajar" hacer={bajar} t="Descargar mis datos" d="Un archivo con todo" /></ul>
+        {sinc.value === 'error' && <Aviso tono="ojo" icono="ojo" accion="Volver a intentarlo" hacer={() => sincronizar()}>Algo no se ha podido subir. Sigue guardado en este móvil.</Aviso>}</section>
+      <section><h2>La app</h2><div><ul class="filas">
+        {dieta.value && <Fila icono="camara" href="#/comida/camara" t="Tu cámara" d={!lista() ? medida.value.hechas ? `${medida.value.hechas} de ${META} fotos para afinarla` : 'Afínala con los platos que ya pesas' : config().sin ? 'Afinada, pero sin corregir' : cuanto() ? `Corrige ${cuanto()} de lo que ve` : 'Contigo acierta'} />}</ul>
+        <div class="la-ia"><div><b>La IA</b><span>{i ? <><b>{i.gastado ? i.gastado.toFixed(2).replace('.', ',') : 0} $</b> de {num(i.tope)} este mes</> : 'Mirando cómo está…'}</span></div><span class="barrita" aria-hidden="true"><i style={{ width: `${parte}%` }} /></span>{i && !i.clave && <small>Falta poner su clave</small>}</div></div></section>
+      <p class="nota">Las calorías son una estimación. Lo que dice la IA orienta, no es un consejo médico.</p>
+      <Boton tipo="borde" icono="salir" onClick={() => setFuera(true)}>Cerrar sesión</Boton>
       <p class="nota">{correo.value}<br /><Version /></p>
       <Hoja titulo="Avisos en este móvil" abierta={av} alCerrar={() => setAv(false)}><Avisos alAcabar={() => setAv(false)} /></Hoja>
       <Hoja titulo="Modo Navidad" abierta={fi} alCerrar={() => setFi(false)}>{fi && <AjustesFiestas alAcabar={() => setFi(false)} />}</Hoja>
       <Hoja titulo="Tus datos" abierta={edita} alCerrar={() => setEdita(false)}><Datos alAcabar={() => setEdita(false)} /></Hoja>
-      <Hoja titulo="¿Cerrar sesión en este aparato?" abierta={fuera} alCerrar={() => setFuera(false)}><p>{n ? 'Hay cosas sin subir a la nube: si cierras ahora, se pierden. Busca cobertura y espera a que ponga «Todo guardado».' : 'Tus entrenos siguen en la nube. Para volver, entra con tu correo y tu contraseña.'}</p><Boton tipo="lleno rojo" onClick={async () => { setFuera(false); await olvidar(); await salir(); ir('/hoy', true) }}>{n ? 'Cerrar y perderlo' : 'Cerrar sesión'}</Boton></Hoja>
+      <Hoja titulo="¿Cerrar sesión en este aparato?" abierta={fuera} alCerrar={() => setFuera(false)}><p>{n ? 'Hay cosas sin subir a la nube: si cierras ahora, se pierden. Busca cobertura y espera a que ponga «Todo guardado».' : 'Tus entrenos siguen en la nube. Para volver, entra con tu correo y tu contraseña.'}</p><Boton tipo={n ? 'tinta' : 'lleno'} onClick={async () => { setFuera(false); await olvidar(); await salir(); ir('/hoy', true) }}>{n ? 'Cerrar y perderlo' : 'Cerrar sesión'}</Boton></Hoja>
     </main>)
 }
 
@@ -73,13 +78,13 @@ export function Yo() {
 function Version() {
   const [sin, set] = useState(false)
   useEffect(() => { navigator.serviceWorker?.getRegistration().then((r) => set(!!r?.active)).catch(() => {}) }, [])
-  return <>Versión {__VERSION__}{sin && ', lista para abrirse sin cobertura'}</>
+  return <>Aplomo {__VERSION__.replace(/\.0$/, '')}{sin && ', lista para abrirse sin cobertura'}</>
 }
 
 // ---------- La puerta ----------
 const MAL = { invitacion: 'Este enlace ya se ha usado o ha caducado. Pide otro en el chat.', correo: 'Ese correo no parece correcto.', clave: 'La contraseña necesita 10 caracteres o más.', clave_debil: 'Esa contraseña es fácil de adivinar. Prueba con otra más larga.', red: 'No hay conexión. Prueba otra vez en un momento.', fallo: 'Algo ha fallado. Prueba otra vez en un momento.' }
 export function Puerta({ codigo }) {
-  const [e, setE] = useState(correo.value), [c, setC] = useState(''), [ve, setVe] = useState(false), [mal, setMal] = useState(''), [va, setVa] = useState(false)
+  const [e, setE] = useState(correo.value), [c, setC] = useState(''), [ve, setVe] = useState(false), [mal, setMal] = useState(''), [va, setVa] = useState(false), [olvido, setOlvido] = useState(false)
   const envia = async (ev) => {
     ev.preventDefault(); setMal('')
     if (codigo && c.length < 10) return setMal(MAL.clave)
@@ -88,17 +93,15 @@ export function Puerta({ codigo }) {
     setVa(false)
   }
   return (
-    <main class="puerta"><div>
-      <ol class="barra" aria-hidden="true">{[['verde', 52], ['ambar', 68], ['azul', 84], ['rojo', 100], ['azul', 84], ['ambar', 68], ['verde', 52]].map(([b, h], i) => <li key={i}><span class="hueco"><i class={`disco d-${b}`} style={{ height: h + '%' }} /></span></li>)}</ol>
-      <h1>{codigo ? 'Crea tu acceso' : 'Plan de salud'}</h1>
-      <p>{codigo ? 'Solo tú vas a poder entrar. Deja que el iPhone guarde la contraseña y no tendrás que escribirla más.' : 'Entra con tu correo y tu contraseña.'}</p>
+    <main class="puerta"><div class="techo" aria-hidden="true"><Disco /></div><div class="dentro-p">
+      {codigo ? <div class="junto poco"><h1>Crea tu acceso</h1><p>Solo tú vas a poder entrar. Deja que el iPhone guarde la contraseña y no tendrás que escribirla más.</p></div> : <div class="junto poco"><h1><Palabra t={54} /></h1><p class="lema">Sabes qué toca ahora.</p></div>}
       <form onSubmit={envia}>
-        <Campo t="Correo"><input type="email" name="email" value={e} onInput={(x) => setE(x.currentTarget.value)} autocomplete="username" autocapitalize="none" spellcheck={false} required /></Campo>
-        <Campo t="Contraseña" ayuda={codigo ? '10 caracteres o más.' : ''}><span class="con-boton"><input type={ve ? 'text' : 'password'} name="password" value={c} onInput={(x) => setC(x.currentTarget.value)} autocomplete={codigo ? 'new-password' : 'current-password'} required /><button type="button" onClick={() => setVe(!ve)}>{ve ? 'Ocultar' : 'Ver'}</button></span></Campo>
+        <Campo t="Correo"><input type="email" name="email" value={e} onInput={(x) => setE(x.currentTarget.value)} autocomplete="username" autocapitalize="none" spellcheck={false} placeholder="tu@correo.es" required /></Campo>
+        <Campo t="Contraseña" ayuda={codigo ? '10 caracteres o más.' : ''}><span class="con-boton"><input type={ve ? 'text' : 'password'} name="password" value={c} onInput={(x) => setC(x.currentTarget.value)} autocomplete={codigo ? 'new-password' : 'current-password'} placeholder="Tu contraseña" required /><button type="button" onClick={() => setVe(!ve)}>{ve ? 'Ocultar' : 'Ver'}</button></span></Campo>
         {mal && <p class="mal" role="alert"><Icono n="ojo" t={18} /> {mal}</p>}
         <Boton type="submit" disabled={va}>{va ? 'Un momento…' : codigo ? 'Crear mi acceso' : 'Entrar'}</Boton>
       </form>
-      {!codigo && <p class="nota">¿No recuerdas la contraseña? Pide un enlace nuevo en el chat donde hicimos la app.</p>}
-      <p class="nota"><Version /></p>
+      {!codigo && (olvido ? <p class="nota">Pide un enlace nuevo en el chat donde hicimos la app: con él pones otra y no pierdes nada.</p> : <Boton tipo="texto" onClick={() => setOlvido(true)}>No recuerdo la contraseña</Boton>)}
+      <p class="nota centrado"><Version /></p>
     </div></main>)
 }

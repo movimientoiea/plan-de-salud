@@ -1,12 +1,13 @@
-# Plan de salud
+# Aplomo
 
-App web personal (PWA) de entreno, comida y progreso, pensada para abrirse desde el icono del iPhone. En este repositorio solo están las pantallas y sus pruebas, con datos inventados. Los datos, las fotos, las claves y el código del servidor viven en Supabase y no se guardan aquí.
+Aplomo (antes «Plan de salud») es una app web personal (PWA) de entreno, comida y progreso, pensada para abrirse desde el icono del iPhone. En este repositorio solo están las pantallas y sus pruebas, con datos inventados. Los datos, las fotos, las claves y el código del servidor viven en Supabase y no se guardan aquí.
 
 ## Cómo está hecha
 
 - **Pantallas:** Preact y señales, sin servidor propio. `src/main.jsx` elige la pantalla según la dirección (`#/hoy`, `#/entrenos`, `#/comida`, `#/progreso/<parte>`, `#/yo`).
+- **Marca:** `src/app.css` (colores de día y de noche con `light-dark()`, tamaños y espacios) y `src/piezas/marca.jsx` (la esfera, la plomada, el disco, la regla). La regla del color: el rojo es solo para lo que toca ahora; lo hecho va en grafito. La letra es Archivo, con licencia SIL OFL 1.1 (`publico/letra/OFL.txt`), y se sirve desde la propia app. `src/lib/imagen.js` dibuja la semana para «Guardar como imagen»: sin peso ni medidas.
 - **Datos:** `src/lib/datos.js`. Todo se guarda primero en el móvil (IndexedDB) y se sube cuando hay cobertura, con una cola. Lo que se toca queda marcado al instante como pendiente, para que lo que esté bajando no lo pise. Cada persona solo lee y escribe lo suyo (reglas RLS).
-- **Cuentas:** `calculo.js` (calorías y marcas), `alimentos.js` (tabla propia de alimentos), `semana.js` (la semana y lo que recibe la IA), `fiestas.js` (los días de fiesta: esa comida no se cuenta y la meta es no coger peso), `camara.js` (compara lo que ve la IA con platos ya pesados y corrige el tamaño a partir de 10 fotos).
+- **Cuentas:** `calculo.js` (calorías y marcas; el gasto se estima con los MET del Compendio de Actividad Física de 2024), `alimentos.js` (tabla propia de alimentos), `semana.js` (la semana y lo que recibe la IA), `fiestas.js` (los días de fiesta: esa comida no se cuenta y la meta es no coger peso), `camara.js` (compara lo que ve la IA con platos ya pesados y corrige el tamaño a partir de 10 fotos).
 - **Copia de seguridad:** `llave.js` (la llave y cómo se abre una copia) y `copia.js` (encenderla, ver la última y devolver lo que falte). La llave se crea en el móvil y se enseña una vez; a la nube solo va su mitad pública, que sirve para cerrar.
 - **Servidor (Supabase):** tablas `perfil`, `entrenos`, `medidas`, `retratos`, `dietas`, `dias`, `platos`, `semanas`, `avisos`, `copias`; cajón privado `fotos`; y cuatro funciones:
   - `alta`: crea el acceso con una invitación de un solo uso.
@@ -40,6 +41,8 @@ Las pruebas arrancan las funciones de verdad con Deno, así que hacen falta en `
 ## Publicar
 
 La web sale de la rama `gh-pages`, que es una copia de `docs/`. Antes de subir: cambia `version` en `package.json`, pasa las pruebas y comprueba que no va nada personal ni ninguna clave. Al abrir la app, el móvil avisa de que hay una versión nueva.
+
+La dirección, la cabecera `PLANDESALUD` de las copias y los nombres de la base del móvil (`plan-de-salud`, `plan-*`) son los de antes a propósito: si cambian, se pierde lo guardado.
 
 ## Lo que no cambia
 

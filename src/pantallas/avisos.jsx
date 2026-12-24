@@ -12,7 +12,7 @@ export function Avisos({ alAcabar }) {
   const pon = (k, c) => guardarPerfil({ avisos: { ...p, [k]: { ...p[k], ...c } } })
   const enciende = async () => {
     setVa(true); setMal('')
-    try { const r = await encender(hora); avisar(r?.bien ? 'Encendidos. Te acabo de mandar uno.' : 'Encendidos') } catch (e) { setMal(e.message === 'permiso' ? 'El iPhone no tiene permiso para avisarte. Ábrelo en Ajustes, Notificaciones, Plan de salud.' : 'No he podido encenderlos. Prueba otra vez con cobertura.') }
+    try { const r = await encender(hora); avisar(r?.bien ? 'Encendidos. Te acabo de mandar uno.' : 'Encendidos') } catch (e) { setMal(e.message === 'permiso' ? 'El iPhone no tiene permiso para avisarte. Ábrelo en Ajustes, Notificaciones, Aplomo.' : 'No he podido encenderlos. Prueba otra vez con cobertura.') }
     setVa(false)
   }
   if (esIphone && !instalada()) return <Aviso icono="compartir"><b>Primero, el icono.</b> El iPhone solo deja avisar a las apps de tu pantalla de inicio. En Safari, toca Compartir y «Añadir a pantalla de inicio», abre la app desde ahí y vuelve aquí.</Aviso>
@@ -28,5 +28,5 @@ export function Avisos({ alAcabar }) {
         {k === 'antojo' && si && buena && buena !== c.h && <button type="button" class="enlace" onClick={() => pon(k, { h: buena })}>Tus antojos empiezan sobre las {hora}: avisarme a las {buena}</button>}</li>) })}</ul>
     <p class="nota">Pueden llegar hasta 5 minutos después de la hora.</p>
     <Boton tipo="borde" onClick={async () => { try { const r = await probar(); avisar(r.bien ? 'Enviado' : 'No ha salido: apágalos y vuelve a encenderlos') } catch { avisar('Sin cobertura') } }}>Mandarme uno de prueba</Boton>
-    <Boton tipo="texto rojo" onClick={async () => { await apagar(); alAcabar?.(); avisar('Avisos apagados') }}>Apagar los avisos</Boton></>)
+    <Boton tipo="texto" onClick={async () => { await apagar(); alAcabar?.(); avisar('Avisos apagados') }}>Apagar los avisos</Boton></>)
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Aviso, Boton, BotonFoto, Cabecera, Campo, Fichas, Hoja, Icono, ir } from '../piezas/basicas.jsx'
+import { Chispa, Cifra, Espera } from '../piezas/marca.jsx'
 import { avisar, guardar, guardarMedida, guardarRetrato, medidas, perfil, retratoDe, retratos } from '../lib/datos.js'
-import { di, dias, hace, hoy, iso, leerNum, mayus, num } from '../lib/fechas.js'
+import { di, dias, enLetra, hace, hoy, iso, leerNum, mayus, num } from '../lib/fechas.js'
 import { encoger, fechaDe } from '../lib/foto.js'
 
 // ---------- Qué se mide ----------
@@ -23,9 +24,9 @@ export function grasaCinta(m, altura, sexo) {
 const contornos = () => medidas.value.map((m) => ({ id: m.id, fecha: m.fecha, v: grasaCinta({ cintura: Number(m.cintura), cuello: Number(m.cuello), cadera: Number(m.cadera) }, Number(perfil.value?.altura_cm), perfil.value?.sexo) })).filter((x) => x.v > 2 && x.v < 60).map((x) => ({ ...x, v: Math.round(x.v * 10) / 10 })).reverse()
 
 // ---------- Apuntar ----------
-export function Medirse({ alAcabar, corta }) {
+export function Medirse({ alAcabar, corta, completa }) {
   const ultimaRevision = medidas.value.find((m) => m.pecho || m.muslo_i || m.cuello), toca = !ultimaRevision || dias(ultimaRevision.fecha, hoy()) >= 25
-  const [v, set] = useState({ fecha: hoy() }), [rev, setRev] = useState(!corta && toca), [mas, setMas] = useState(false), [mal, setMal] = useState('')
+  const [v, set] = useState({ fecha: hoy() }), [rev, setRev] = useState(completa || (!corta && toca)), [mas, setMas] = useState(false), [mal, setMal] = useState('')
   const p = (k) => (e) => { setMal(''); set({ ...v, [k]: e.currentTarget.value }) }
   const envia = async (e) => {
     e.preventDefault()
@@ -40,8 +41,8 @@ export function Medirse({ alAcabar, corta }) {
     <form onSubmit={envia}>
       <Campo t="Día"><input type="date" max={hoy()} value={v.fecha} onInput={p('fecha')} /></Campo>
       <div class="dos">{MEDIDAS.filter((m) => m[3] === 's').map(campo)}</div>
-      {rev ? <><p class="nota">La revisión de cada 4 semanas. En gris, lo último que apuntaste.</p><div class="dos">{MEDIDAS.filter((m) => m[3] === 'r').map(campo)}</div></> : <button type="button" class="enlace" onClick={() => setRev(true)}>Hacer la revisión completa</button>}
-      {rev && (mas ? <div class="dos">{MEDIDAS.filter((m) => m[3] === 'o').map(campo)}</div> : <button type="button" class="enlace" onClick={() => setMas(true)}>Más medidas</button>)}
+      {rev ? <><p class="nota">La revisión de cada cuatro semanas. En gris, lo último que apuntaste.</p><div class="dos">{MEDIDAS.filter((m) => m[3] === 'r').map(campo)}</div></> : <Boton tipo="texto" onClick={() => setRev(true)}>Hacer la revisión completa</Boton>}
+      {rev && (mas ? <div class="dos">{MEDIDAS.filter((m) => m[3] === 'o').map(campo)}</div> : <Boton tipo="texto" onClick={() => setMas(true)}>Más medidas</Boton>)}
       {mal && <p class="mal" role="alert">{mal}</p>}
       <Boton type="submit">Guardar</Boton>
     </form>)
@@ -51,22 +52,22 @@ const ultimo = (k) => { const m = medidas.value.find((x) => x[k] != null); retur
 // ---------- Cuerpo ----------
 const signo = (n, u, d = 1) => n === 0 ? 'Igual' : `${n > 0 ? '+' : '−'}${num(Math.abs(n), d)}${u === '%' ? ' %' : ` ${u}`}`
 export function Cuerpo() {
-  const [abre, setAbre] = useState(false), [ve, setVe] = useState(null), m = medidas.value, p = perfil.value || {}
+  const [abre, setAbre] = useState(null), [ve, setVe] = useState(null), m = medidas.value, p = perfil.value || {}
   const filas = [...MEDIDAS, ['contornos', 'Grasa con la cinta', '%', 'c']].map(([k, t, u, g]) => ({ k, t, u, g, s: serie(k) })).filter((x) => x.s.length)
-  const kg = filas.find((x) => x.k === 'kg')?.s ?? [], cin = filas.find((x) => x.k === 'cintura')?.s ?? [], dif = (s) => s.length > 1 ? Math.round((s.at(-1).v - s[0].v) * 10) / 10 : null
-  const dk = dif(kg), dc = dif(cin), cinta = filas.find((x) => x.k === 'contornos'), bas = filas.find((x) => x.k === 'grasa')
-  const grupos = [['Cada semana', 's'], ['Grasa con la cinta', 'c'], ['Cada 4 semanas', 'r'], ['Lo demás', 'o']]
+  const kg = filas.find((x) => x.k === 'kg')?.s ?? [], dia = p.avisos?.medirse?.si ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][p.avisos.medirse.d] : null, dif = (s) => s.length > 1 ? Math.round((s.at(-1).v - s[0].v) * 10) / 10 : null
+  const dk = dif(kg), sem = kg.length > 1 ? Math.round(dias(kg[0].fecha, kg.at(-1).fecha) / 7) : 0, bas = filas.find((x) => x.k === 'grasa')
+  const grupos = [[dia ? `Cada ${dia}` : 'Cada semana', 's'], ['Cada cuatro semanas', 'r'], ['Grasa con la cinta', 'c'], ['Lo demás', 'o']]
   return (<>
-    <Cabecera titulo={dk === null ? 'Tus medidas' : dk < 0 ? `Has bajado ${num(-dk, 1)} kg` : dk > 0 ? `Has subido ${num(dk, 1)} kg` : 'Pesas lo mismo'} />
-    {!m.length ? <p>Pésate siempre igual: en ayunas y el mismo día de la semana. Con dos medidas te dibujo la línea.</p>
-      : dk !== null && <p>Desde el {di(kg[0].fecha, 'corta')}, en {Math.round(dias(kg[0].fecha, kg.at(-1).fecha) / 7)} semanas{dc !== null && dc !== 0 ? `. La cintura, ${num(Math.abs(dc), 1)} cm ${dc < 0 ? 'menos' : 'más'}` : ''}.</p>}
+    {kg.length ? <><h1 class="solo-voz">Tu cuerpo</h1><Cifra n={num(kg.at(-1).v, 1)}>kg{dk !== null && <><br />{dk === 0 ? 'Igual que hace' : `${num(Math.abs(dk), 1)} ${dk < 0 ? 'menos' : 'más'} en`}<br />{sem <= 1 ? 'una semana' : `${enLetra(sem, true)} semanas`}</>}</Cifra></> : <Cabecera titulo="Tus medidas" />}
+    {!m.length && <p>Pésate siempre igual: en ayunas y el mismo día de la semana. Con dos medidas te dibujo la línea.</p>}
     {kg.length > 1 && <Curva s={kg} u="kg" />}
-    <Boton icono="bascula" onClick={() => setAbre(true)}>Apuntar medidas</Boton>
+    <Boton tipo={m.length ? 'borde' : 'lleno'} icono="bascula" onClick={() => setAbre('corta')}>Apuntar peso y cintura</Boton>
     {grupos.map(([t, g]) => { const l = filas.filter((x) => x.g === g); return l.length > 0 && <section key={g}><h2>{t}</h2>
       {g === 'c' && <p class="nota">Sale de tu cintura, tu cuello y tu altura.{bas ? ' Las básculas miden mal la grasa: fíate más de esta línea que del número de la tuya.' : ''}</p>}
-      <ul class="filas">{l.map((x) => { const d = dif(x.s); return <li key={x.k}><button type="button" onClick={() => setVe(x.k)}><span><b>{x.t}</b><small>{x.s.length > 1 ? `De ${num(x.s[0].v, 1)} a ${num(x.s.at(-1).v, 1)}` : mayus(hace(dias(x.s[0].fecha, hoy())))}</small></span><Mini s={x.s} /><span class="dato">{num(x.s.at(-1).v, 1)} {x.u}{d !== null && <small>{signo(d, x.u)}</small>}</span></button></li> })}</ul></section> })}
+      <ul class="filas">{l.map((x) => { const d = dif(x.s); return <li key={x.k}><button type="button" class="con-linea" onClick={() => setVe(x.k)}><span><b>{x.t}</b><small>{x.s.length > 1 ? `De ${num(x.s[0].v, 1)} a ${num(x.s.at(-1).v, 1)}` : mayus(hace(dias(x.s[0].fecha, hoy())))}</small></span><Chispa v={x.s.slice(-20).map((y) => y.v)} /><span class="dato">{num(x.s.at(-1).v, 1)} {x.u}{d !== null && <small>{d === 0 ? 'Igual' : `${d > 0 ? '+' : '−'}${num(Math.abs(d), 1)}`}</small>}</span></button></li> })}</ul></section> })}
     {!p.altura_cm && m.some((x) => x.cuello && x.cintura) && <Aviso icono="bascula" accion="Poner mi altura" hacer={() => ir('/yo')}>Con tu altura te calculo la grasa con la cinta, que es más de fiar que la de la báscula.</Aviso>}
-    <Hoja titulo="Tus medidas de hoy" abierta={abre} alCerrar={() => setAbre(false)}><Medirse alAcabar={() => setAbre(false)} /></Hoja>
+    <Boton tipo="borde" onClick={() => setAbre('completa')}>Hacer la revisión completa</Boton>
+    <Hoja titulo={abre === 'corta' ? 'Peso y cintura' : 'Tus medidas de hoy'} abierta={!!abre} alCerrar={() => setAbre(null)}>{abre && <Medirse corta={abre === 'corta'} completa={abre === 'completa'} alAcabar={() => setAbre(null)} />}</Hoja>
     <Hoja titulo={ve ? filas.find((x) => x.k === ve)?.t ?? '' : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <Detalle k={ve} />}</Hoja>
   </>)
 }
@@ -78,22 +79,16 @@ function Detalle({ k }) {
     <ul class="filas">{(todo ? l : l.slice(0, 8)).map((x, i, a) => { const ant = l[i + 1]; return <li key={x.id}><div><span><b>{mayus(di(x.fecha, 'corta'))}</b></span><span class="dato">{num(x.v, 1)} {u}{ant && <small>{signo(Math.round((x.v - ant.v) * 10) / 10, u)}</small>}</span>{k !== 'contornos' && <button type="button" class="redondo" aria-label={`Quitar el dato del ${di(x.fecha, 'corta')}`} onClick={() => quita(x)}><Icono n="papelera" t={20} /></button>}</div></li> })}</ul>
     {l.length > 8 && !todo && <Boton tipo="texto" onClick={() => setTodo(true)}>Ver los {l.length}</Boton>}</>)
 }
-function Mini({ s }) {
-  if (s.length < 2) return <span />
-  const v = s.slice(-20).map((x) => x.v), a = Math.min(...v), b = Math.max(...v), W = 64, H = 26, xy = v.map((n, i) => [3 + i * (W - 6) / (v.length - 1), H - 4 - (b === a ? 0.5 : (n - a) / (b - a)) * (H - 8)])
-  return <svg class="linea" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={'M' + xy.map((q) => q.map((z) => z.toFixed(1)).join(' ')).join('L')} /><circle cx={xy.at(-1)[0]} cy={xy.at(-1)[1]} r="3" /></svg>
-}
+// La línea del peso, con sus guías, y la tendencia en puntos: del primer día al último
 export function Curva({ s, u }) {
-  const W = 340, H = 172, v = s.map((x) => x.v), a = Math.min(...v), b = Math.max(...v), m = (b - a || 1) * 0.12, t = (f) => new Date(f).getTime(), t0 = t(s[0].fecha), t1 = t(s.at(-1).fecha) || t0 + 1
-  const X = (x) => 8 + (t(x.fecha) - t0) / (t1 - t0 || 1) * (W - 16), Y = (n) => 22 + (b + m - n) / (b - a + 2 * m || 1) * (H - 72), p = s.map((x) => [X(x), Y(x.v)]), f = p.at(-1), i = p[0]
-  // La última cifra va donde no pise la línea: por encima de los puntos que tiene al lado o, si no cabe, por debajo
-  const lado = p.filter((q) => q[0] > W - 88).map((q) => q[1]), alto = Math.min(...lado) - 11, yf = alto > 16 ? alto : Math.max(...lado) + 24
+  const W = 350, H = 210, v = s.map((x) => x.v), a = Math.min(...v), b = Math.max(...v), t = (f) => new Date(f).getTime(), t0 = t(s[0].fecha), t1 = t(s.at(-1).fecha)
+  const paso = [.5, 1, 2, 5, 10, 20, 50].find((n) => (b - a) / n <= 3) ?? 100, guias = []; for (let n = Math.ceil((a - paso * .2) / paso) * paso; guias.length < 2 || guias.at(-1) <= b; n += paso) guias.push(n)
+  const lo = Math.min(a, guias[0] ?? a) - (b - a || 1) * .12, hi = guias.at(-1), X = (x) => 12 + (t(x.fecha) - t0) / (t1 - t0 || 1) * (W - 70), Y = (n) => 20 + (hi - n) / (hi - lo) * (H - 50), p = s.map((x) => [X(x), Y(x.v)]), f = p.at(-1)
   return (
-    <svg class="curva" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`De ${num(v[0], 1)} a ${num(v.at(-1), 1)} ${u}, del ${di(s[0].fecha, 'corta')} al ${di(s.at(-1).fecha, 'corta')}`}>
-      <path class="eje" d={`M8 ${H - 22}H${W - 8}`} /><path class="trazo" d={'M' + p.map((q) => q.map((z) => z.toFixed(1)).join(' ')).join('L')} />
-      {p.map((q, n) => <circle key={n} cx={q[0]} cy={q[1]} r={n === p.length - 1 ? 5 : p.length > 24 ? 1.8 : 3} />)}
-      <text x={i[0]} y={Math.max(14, i[1] - 10)} text-anchor="start">{num(v[0], 1)}</text><text class="ult" x={W - 8} y={yf} text-anchor="end">{num(v.at(-1), 1)} {u}</text>
-      <text x="8" y={H - 5}>{di(s[0].fecha, 'corta')}</text><text x={W - 8} y={H - 5} text-anchor="end">{di(s.at(-1).fecha, 'corta')}</text>
+    <svg class="curva" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={`De ${num(v[0], 1)} a ${num(v.at(-1), 1)} ${u}, del ${di(s[0].fecha, 'corta')} al ${di(s.at(-1).fecha, 'corta')}`}>
+      {guias.map((n) => <g key={n}><path d={`M0 ${Y(n).toFixed(1)}H${W - 44}`} class="s-acero" stroke-width="1.5" /><text x={W} y={Y(n) + 6} text-anchor="end" font-size="16" class="f-gris">{num(n, 1)}</text></g>)}
+      <path d={`M${p[0].map((n) => n.toFixed(1)).join(' ')}L${f.map((n) => n.toFixed(1)).join(' ')}`} class="s-gris" stroke-width="2" stroke-dasharray="2 6" /><path class="trazo s-tinta" d={'M' + p.map((q) => q.map((z) => z.toFixed(1)).join(' ')).join('L')} stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+      <circle cx={f[0]} cy={f[1]} r="9" class="f-tinta s-fondo" stroke-width="4" /><text x="12" y={H + 10} font-size="16" class="f-gris">{di(s[0].fecha, 'corta')}</text><text x={W - 58} y={H + 10} text-anchor="end" font-size="16" class="f-gris">{di(s.at(-1).fecha, 'corta')}</text>
     </svg>)
 }
 
@@ -109,14 +104,14 @@ export function Fotos() {
   const r = retratos.value, [sube, setSube] = useState(null), [ve, setVe] = useState(null), dd = [...new Set(r.map((x) => x.fecha))]
   const quita = async (x) => { setVe(null); await guardar('retratos', { id: x.id, borrado: true }); avisar('Foto quitada', 'Deshacer', () => guardar('retratos', { id: x.id, borrado: false })) }
   return (<>
-    <Cabecera titulo={dd.length > 1 ? `${dd.length} semanas en fotos` : 'Tus fotos'} />
+    <Cabecera titulo={dd.length > 1 ? `${mayus(enLetra(dd.length, true))} semanas en fotos` : 'Tus fotos'} />
     {!r.length && <p>Elige de una vez todas las que ya tienes: las ordeno por la fecha en que las hiciste. Después, 3 cada semana: frente, perfil y espalda.</p>}
     {dd.length > 1 && <Comparar r={r} />}
-    <BotonFoto varias tipo={r.length ? 'lleno' : 'lleno rojo'} icono="fototeca" alElegir={setSube}>Añadir fotos</BotonFoto>
+    <BotonFoto varias tipo={r.length ? 'borde' : 'lleno'} icono="fototeca" alElegir={setSube}>Añadir fotos</BotonFoto>
     <p class="nota"><Icono n="candado" t={16} /> Solo las ves tú: están en tu espacio privado y no pasan por la IA.</p>
     {dd.map((f) => <section key={f} class="semana-fotos"><h3>{mayus(di(f, 'corta'))} <small>{junto(f)}</small></h3><div class="tres-fotos">{POSES.map(([p, t]) => { const x = r.filter((y) => y.fecha === f && y.pose === p); return x.length ? x.map((y) => <button type="button" key={y.id} onClick={() => setVe(y)}><Img id={y.id} mini alt={`${t}, ${di(f, 'corta')}`} /></button>) : <span key={p} class="sin-foto">{t}</span> })}</div></section>)}
     <Hoja titulo={sube ? 'Revisa y guarda' : ''} abierta={!!sube} alCerrar={() => setSube(null)}>{sube && <Importar archivos={sube} alAcabar={() => setSube(null)} />}</Hoja>
-    <Hoja titulo={ve ? `${mayus(ve.pose)}, ${di(ve.fecha, 'corta')}` : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <><Img id={ve.id} alt={`${ve.pose}, ${di(ve.fecha, 'corta')}`} clase="entera" /><p class="nota">{junto(ve.fecha)}</p><Boton tipo="texto rojo" icono="papelera" onClick={() => quita(ve)}>Quitar esta foto</Boton></>}</Hoja>
+    <Hoja titulo={ve ? `${mayus(ve.pose)}, ${di(ve.fecha, 'corta')}` : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <><Img id={ve.id} alt={`${ve.pose}, ${di(ve.fecha, 'corta')}`} clase="entera" /><p class="nota">{junto(ve.fecha)}</p><Boton tipo="texto" icono="papelera" onClick={() => quita(ve)}>Quitar esta foto</Boton></>}</Hoja>
   </>)
 }
 function Comparar({ r }) {
@@ -156,11 +151,11 @@ function Importar({ archivos, alAcabar }) {
     for (const x of si) { try { const g = await encoger(x.f, 1600, 0.82); await guardarRetrato({ fecha: x.fecha, pose: x.pose, foto: g.foto, mini: x.mini, ancho: g.ancho, alto: g.alto }) } catch { setMal((m) => m + 1) } setVan(++n + 1) }
     alAcabar(); avisar(`${n === 1 ? '1 foto guardada' : `${n} fotos guardadas`}`)
   }
-  if (van) return <div class="leyendo" role="status"><p><b>Guardando {Math.min(van, si.length)} de {si.length}…</b> No cierres la app.</p></div>
+  if (van) return <Espera><b>Guardando {Math.min(van, si.length)} de {si.length}…</b>No cierres la app.</Espera>
   return (<>
     <p>{!listo ? `Mirando ${l.length + mal} de ${archivos.length}…` : 'Toca una foto para cambiar su postura o dejarla fuera.'}</p>
     {mal > 0 && <p class="mal">{mal === 1 ? 'Una foto no se ha podido abrir.' : `${mal} fotos no se han podido abrir.`}</p>}
     {gs.map((g) => <section key={g} class="semana-fotos"><Campo t={g === '?' ? 'Estas no llevan fecha: ponla tú' : 'Fecha'}><input type="date" max={hoy()} value={g === '?' ? '' : g} onChange={(e) => { const f = e.currentTarget.value; if (f) setL(l.map((x) => (x.fecha ?? '?') === g ? { ...x, fecha: f } : x)) }} /></Campo>
       <div class="tres-fotos">{l.map((x, i) => (x.fecha ?? '?') === g && <button type="button" key={x.url} class={x.pose === 'no' ? 'fuera' : ''} onClick={() => setL(l.map((y, j) => j === i ? { ...y, pose: GIRO[y.pose] } : y))}><img src={x.url} alt="" /><b>{ROTULO[x.pose]}</b></button>)}</div></section>)}
-    <Boton tipo="lleno rojo" disabled={!listo || !si.length || !!sin} onClick={guarda}>{sin ? 'Falta la fecha de algunas' : `Guardar ${si.length === 1 ? '1 foto' : `${si.length} fotos`}`}</Boton></>)
+    <Boton tipo="lleno" disabled={!listo || !si.length || !!sin} onClick={guarda}>{sin ? 'Falta la fecha de algunas' : `Guardar ${si.length === 1 ? '1 foto' : `${si.length} fotos`}`}</Boton></>)
 }

@@ -2,6 +2,7 @@ import { render } from 'preact'
 import { useEffect } from 'preact/hooks'
 import { signal } from '@preact/signals'
 import { Icono, ir, ruta } from './piezas/basicas.jsx'
+import { Espera } from './piezas/marca.jsx'
 import { arrancar, listo, perfil, primeraBajada, quien, sinc, toast } from './lib/datos.js'
 import { Hoy } from './pantallas/hoy.jsx'
 import { Cerrar, Entreno } from './pantallas/entreno.jsx'
@@ -16,7 +17,7 @@ import { repasarAvisos } from './lib/avisos.js'
 import { repasarCopias } from './lib/copia.js'
 
 const nueva = signal(null)
-const MENU = [['/hoy', 'barra', 'Hoy'], ['/entrenos', 'lista', 'Entrenos'], ['/comida', 'plato', 'Comida'], ['/progreso', 'progreso', 'Progreso'], ['/yo', 'yo', 'Yo']]
+const MENU = [['/hoy', 'hoy', 'Hoy'], ['/entrenos', 'barra', 'Entrenos'], ['/comida', 'plato', 'Comida'], ['/progreso', 'progreso', 'Progreso'], ['/yo', 'yo', 'Yo']]
 
 function App() {
   const r = ruta.value, [, a, b, c] = r.split('/')
@@ -25,7 +26,7 @@ function App() {
   if (a === 'alta' && b) return <Puerta codigo={b} key="alta" />
   if (!quien.value) return <Puerta key="entrar" />
   if (!perfil.value?.peso_kg) {
-    if (!primeraBajada.value && sinc.value !== 'sinred' && sinc.value !== 'error') return <main class="pantalla"><p class="nota" role="status">Trayendo tus datos…</p></main>
+    if (!primeraBajada.value && sinc.value !== 'sinred' && sinc.value !== 'error') return <main class="pantalla"><Espera><b>Trayendo tus datos…</b></Espera></main>
     return <><Bienvenida /><Toast /></>
   }
   const dentro = a === 'entreno'
@@ -43,7 +44,7 @@ function Toast({ dentro }) {
   </div>)
 }
 addEventListener('error', (e) => console.error('app', e.message))
-arrancar().then(() => Promise.all([repasarAvisos(), repasarCopias()])).catch((e) => { console.error('arranque', e); document.getElementById('app').innerHTML = '<main class="puerta"><div><h1>No he podido abrir tus datos</h1><p>Cierra la app del todo y vuelve a abrirla. Si sigue igual, dímelo en el chat.</p></div></main>' })
+arrancar().then(() => Promise.all([repasarAvisos(), repasarCopias()])).catch((e) => { console.error('arranque', e); document.getElementById('app').innerHTML = '<main class="pantalla"><div class="junto"><h1>No he podido abrir tus datos</h1><p>Cierra la app del todo y vuelve a abrirla. Si sigue igual, dímelo en el chat.</p></div></main>' })
 render(<App />, document.getElementById('app'))
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' || new URLSearchParams(location.search).has('sw')) {

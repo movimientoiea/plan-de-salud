@@ -1,6 +1,6 @@
 // «Copia de seguridad»: crear la llave, ver la última y comprobar o recuperar una. La llave que abre solo se enseña una vez.
 import { useEffect, useState } from 'preact/hooks'
-import { Aviso, Boton, Cabecera, Campo, Hoja, Icono, ir } from '../piezas/basicas.jsx'
+import { Aviso, Boton, Cabecera, Campo, Fila, Hoja, Icono, ir } from '../piezas/basicas.jsx'
 import { TARDE, copias, cuantoFalta, devolver, encenderCopia, laLlave, mirarCopia, parada, porDia, probarLlave, repasarCopias, ultima } from '../lib/copia.js'
 import { avisar } from '../lib/datos.js'
 import { cuando, di, iso, mayus, num } from '../lib/fechas.js'
@@ -11,8 +11,8 @@ const RED = 'No hay cobertura. Prueba otra vez en un momento.'
 export function bajarArchivo(b, nombre) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 export const diceCopia = () => !laLlave() ? 'Cada domingo, en tu Google Drive y cerrada con llave' : parada() > TARDE ? `Llevo ${parada()} días sin poder hacerla` : ultima() ? `La última, ${cuando(iso(new Date(ultima().hecha)))}` : 'La primera sale el domingo'
 // En Hoy: falta crear la llave, o lleva demasiado sin hacerse
-export const LineaDeCopia = () => laLlave() ? null : <li><a href="#/yo/copia"><span><b>Tu copia de seguridad</b><small>Falta crear tu llave: un minuto</small></span><span class="dato"><small class="enlace">Crearla</small></span></a></li>
-export const CopiaParada = () => parada() > TARDE ? <Aviso tono="ojo" icono="ojo" accion="Ver qué pasa" hacer={() => ir('/yo/copia')}>Llevo {parada()} días sin poder hacer tu copia de seguridad. Dímelo en el chat y lo arreglo.</Aviso> : null
+export const LineaDeCopia = () => laLlave() ? null : <Fila href="#/yo/copia" t="Tu copia de seguridad" d="Falta crear tu llave: un minuto" />
+export const copiaParada = () => parada() > TARDE ? { k: 'copia', t: 'Tu copia de seguridad se ha parado', d: `Llevo ${parada()} días sin poder hacerla`, v: <Aviso tono="ojo" icono="ojo" accion="Ver qué pasa" hacer={() => ir('/yo/copia')}>Llevo {parada()} días sin poder hacer tu copia de seguridad. Dímelo en el chat y lo arreglo.</Aviso> } : null
 
 export function Copia() {
   const c = laLlave(), [nueva, setNueva] = useState(null), [abre, setAbre] = useState(false), [otra, setOtra] = useState(false), u = ultima(), tarde = parada() > TARDE, l = porDia().slice(0, 6)
@@ -53,7 +53,7 @@ function Guardarla({ k, alSalir }) {
     <p class="llave" role="group" aria-label="Tu llave">{k.llave.split('-').map((x, i) => <span key={i}>{x}{i < 13 && <i>-</i>}</span>)}</p>
     <ol class="pasos">
       <li><Boton tipo="borde" onClick={copiar}>Copiar la llave</Boton></li>
-      <li><p>Abre tu gestor de contraseñas, crea una entrada que se llame «Plan de salud, copia» y pégala como contraseña.</p></li>
+      <li><p>Abre tu gestor de contraseñas, crea una entrada que se llame «Aplomo, copia» y pégala como contraseña.</p></li>
       <li><form onSubmit={envia}><Campo t="Cópiala de allí y pégala aquí" ayuda="Así sabemos los dos que está bien guardada."><textarea rows={3} value={t} onInput={(e) => { setMal(''); setT(e.currentTarget.value) }} autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck={false} /></Campo>
         {mal && <p class="mal" role="alert"><Icono n="ojo" t={18} /> {mal}</p>}
         <Boton type="submit" disabled={!!va || !t.trim()}>{va || 'Comprobar y encender'}</Boton></form></li>

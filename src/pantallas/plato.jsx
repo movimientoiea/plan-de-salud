@@ -1,13 +1,14 @@
 // La foto del plato: se calcula, se corrige con un toque, entra en tu día y se cuadra lo que queda.
 import { useEffect, useState } from 'preact/hooks'
-import { Aviso, Boton, BotonFoto, Cabecera, Campo, Fichas, Icono, ir } from '../piezas/basicas.jsx'
+import { Aviso, Boton, BotonFoto, Cabecera, Campo, Fichas, Fila, Icono, ir } from '../piezas/basicas.jsx'
+import { Cifra, Espera, Margen } from '../piezas/marca.jsx'
 import { deAlimento, encuentra, nutre, suma } from '../lib/alimentos.js'
 import { avisar, calculando, calcularPlato, cola, dias, fotoPlato, guardar, guardarDia, nuevoPlato, platos, ponerFotos } from '../lib/datos.js'
 import { di, hoy, leerNum, mayus, num } from '../lib/fechas.js'
 import { prepararFoto } from '../lib/foto.js'
 import { fiestaDe } from '../lib/fiestas.js'
-import { BarraDia, cuentas, limpio, reparto } from './comida.jsx'
-import { Consulta, Elegido, EnConsulta } from './quecomo.jsx'
+import { Macros, conArticulo, cuentas, limpio, reparto } from './comida.jsx'
+import { Consulta, Elegido, enConsulta } from './quecomo.jsx'
 import { medida } from '../lib/camara.js'
 
 export const FALLOS = { no_se_lee: 'Ahí no veo nada de comer.', sin_clave: 'Falta la clave de la IA. Tu foto está guardada: en cuanto esté puesta, lo calculo solo.', sin_foto: 'La foto no ha llegado a subirse.', clave_mala: 'La clave de la IA no vale: hay que poner otra.', sin_saldo: 'Se ha acabado el crédito de la IA de este mes.', tope: 'Has llegado a tu tope de gasto de este mes.', ocupada: 'La IA está saturada. Prueba en un minuto.', fallo: 'Algo ha fallado al calcularlo.' }
@@ -38,13 +39,16 @@ export function OtraCosa({ f, comida, alAcabar }) {
     <Repetir f={f} comida={comida} alAcabar={alAcabar} /></>)
 }
 // Los platos que más repites, con lo que corregiste: se apuntan de un toque y sin IA
-export function Repetir({ f, comida = null, alAcabar }) {
+const repetidos = () => {
   const v = {}
   for (const x of platos.value) if (x.apuntado && x.items?.length && x.titulo) { const k = x.titulo.toLowerCase(); (v[k] ??= { x, n: 0 }).n++; if (!conFoto(v[k].x) && conFoto(x)) v[k].foto = x }
-  const l = Object.values(v).sort((a, b) => b.n - a.n || b.x.fecha.localeCompare(a.x.fecha)).slice(0, 5)
-  if (!l.length) return null
+  return Object.values(v).sort((a, b) => b.n - a.n || b.x.fecha.localeCompare(a.x.fecha)).slice(0, 5)
+}
+export const hayRepetidos = () => repetidos().length > 0
+export function Repetir({ f, comida = null, sinTitulo, alAcabar }) {
+  const l = repetidos(); if (!l.length) return null
   const pon = async ({ x }) => { const id = await nuevoPlato({ fecha: f, hora: f === hoy() ? ahora() : null, comida, titulo: x.titulo, items: x.items, leida: true }); await apuntar(platos.value.find((y) => y.id === id)); alAcabar?.(); ir(`/comida/plato/${id}`) }
-  return (<section><h3>Repetir un plato</h3><ul class="filas">{l.map((r) => { const c = r.foto ?? r.x, t = totales(r.x.items); return (
+  return (<section class="junto">{!sinTitulo && <h3>Repetir un plato</h3>}<ul class="filas">{l.map((r) => { const c = r.foto ?? r.x, t = totales(r.x.items); return (
     <li key={r.x.id}><button type="button" onClick={() => pon(r)}>{conFoto(c) && <Mini id={c.id} clase="foto" />}<span><b>{r.x.titulo}</b><small>{num(t.p)} g de proteína{r.n > 1 ? `, ${r.n} veces` : ''}</small></span><span class="dato">{num(t.kcal)} kcal</span></button></li>) })}</ul></section>)
 }
 // La foto de una carta o de la nevera no es la del plato
@@ -145,18 +149,17 @@ function Cuentame({ x, alAcabar }) {
     <Boton disabled={!x.fotos && !n.trim()} onClick={va}>{mal || dejado ? 'Calcularlo otra vez' : 'Calcular'}</Boton>
     <Boton tipo="texto" onClick={async () => { await guardar('platos', { id: x.id, leida: true, nota: n.trim() || null }); alAcabar() }}>Prefiero ponerlo yo a mano</Boton>
     {x.fotos > 0 && <p class="nota">Con el plato entero y un cubierto al lado mido mejor, y sin nadie en la foto. Si has dejado algo, hazle otra y lo resto.</p>}
-    <Boton tipo="texto rojo" icono="papelera" onClick={() => quitar(x)}>No apuntarlo</Boton></main>)
+    <Boton tipo="texto medio-c" onClick={() => quitar(x)}>No apuntarlo</Boton></main>)
+}
+// La foto, a sangre arriba, con el volver encima
+function Portada({ x, atras }) {
+  return <div class="portada"><Mini id={x.id} alt="Tu plato" clase="sin" /><button type="button" class="redondo" aria-label="Volver" onClick={atras}><Icono n="atras" /></button>{x.fotos > 1 && <span class="mas-fotos">{Array.from({ length: x.fotos - 1 }, (_, i) => <Mini key={i} id={x.id} i={i + 1} clase="foto" alt={`Plato ${i + 2}`} />)}</span>}</div>
 }
 function Mirando({ x }) {
-  const espera = !navigator.onLine && cola.value.has(`plato:${x.id}`)
-  return (<main class="pantalla"><Cabecera titulo={espera ? 'Guardado para luego' : 'Mirando tu plato…'} atras={() => ir('/comida')} /><Fotos x={x} />
+  const espera = !navigator.onLine && cola.value.has(`plato:${x.id}`), t = espera ? 'Guardado para luego' : 'Mirando tu plato…', con = x.fotos > 0, sale = () => ir('/comida')
+  return (<main class="pantalla">{con && <Portada x={x} atras={sale} />}<Cabecera titulo={t} atras={con ? undefined : sale} />
     {espera ? <Aviso icono="nube">Sin cobertura. La foto está guardada: lo calculo en cuanto vuelva y te espera en Comida.</Aviso>
-      : <div class="leyendo" role="status"><span class="carga" aria-hidden="true">{['verde', 'ambar', 'azul', 'rojo'].map((b) => <i key={b} class={`disco d-${b}`} />)}</span><p><b>Cuento alimentos y mido cantidades.</b> Tardo unos segundos; puedes seguir a lo tuyo.</p></div>}</main>)
-}
-// Tu plato, entre lo menos y lo más que puede ser, y lo que ponía tu plan
-function Tramo({ kcal, lo, hi, plan }) {
-  const max = Math.max(hi, plan ?? 0) * 1.12 || 1, pct = (n) => `${Math.min(100, n / max * 100)}%`, sobre = plan ? Math.min(94, Math.max(6, plan / max * 100)) : 0
-  return (<div class="tramo" aria-hidden="true"><span class="guia"><i class="banda" style={{ left: pct(lo), width: pct(hi - lo) }} /><i class="disco d-rojo" style={{ left: pct(kcal) }} />{plan > 0 && <i class="tu-plan" style={{ left: pct(plan) }} />}</span>{plan > 0 && <small style={{ left: `${sobre}%` }}>tu plan</small>}</div>)
+      : <Espera><b>Cuento alimentos y mido cantidades.</b>Tardo unos segundos; puedes seguir a lo tuyo.</Espera>}</main>)
 }
 // «6 unidades», «1 unidad»; «2 raciones», «media ración»
 const RAROS = { sobres: 'sobre', nueces: 'nuez', calamares: 'calamar' }
@@ -167,40 +170,48 @@ function Cuenta({ x, alGuardar, alContar }) {
   const fuera = (k) => { const antes = x.items; pon(antes.filter((_, j) => j !== k)); avisar(`${antes[k].n}: quitado`, 'Deshacer', () => pon(antes)) }
   const paso = (i) => i.gr < 30 ? 5 : i.gr < 150 ? 10 : 25, mueve = (k, s) => { const i = x.items[k]; if (i.un) { const un = s < 0 && i.un <= 1 ? i.un - 0.5 : i.un < 1 ? i.un + 0.5 : i.un + s; return un <= 0 ? fuera(k) : cambia(k, { un, gr: Math.round(un * i.gu), tocado: true }) } const p = paso(i), gr = s > 0 ? Math.floor(i.gr / p) * p + p : Math.ceil(i.gr / p) * p - p; return gr <= 0 ? fuera(k) : cambia(k, { gr, tocado: true }) }
   const hall = encuentra(t, 6), mas = (a, gr) => { pon([...x.items, { n: a.n, gr, kcal100: a.k, p100: a.p, h100: a.h, g100: a.g, mio: true }]); set('') }, aceite = encuentra('aceite de oliva', 1)[0]
-  const guarda = async () => { await apuntar(x); alGuardar?.() }
-  return (<main class="pantalla"><Cabecera titulo={x.titulo || 'Tu plato'} atras={x.antes && !x.apuntado ? alGuardar : () => ir('/comida')} />{!x.antes && <Fotos x={x} />}
-    {x.items.length > 0 && <><div class="cuenta"><p class="grande">{num(tot.kcal)} <small>kcal</small></p><p class="macros">{num(tot.p)} g de proteína, {num(tot.h)} de hidratos y {num(tot.g)} de grasa</p></div>
-      <Tramo kcal={tot.kcal} lo={lo} hi={hi} plan={n?.kcal} />
-      <p class="nota">{m > 0 && `Es una estimación: puede ir de ${num(lo)} a ${num(hi)} kcal. `}{visto && `Va corregida con lo que he aprendido de tus platos: ${visto} de lo que veo. `}{n && `Tu plan ponía ${num(n.kcal)} kcal y ${num(n.p)} g de proteína.`}</p></>}
-    {q >= 0 && q !== false && x.items[q] && <div class="salida"><h3>{l.pregunta.texto}</h3><div class="fichas">{l.pregunta.opciones.map((o) => <button type="button" key={o.t} onClick={() => cambia(q, { gr: Math.round(o.gr * (x.items[q].k ?? 1)), kcal100: o.kcal100, p100: o.p100, h100: o.h100, g100: o.g100, un: null, cuanto: o.t, dicho: true })}>{o.t}</button>)}</div><p class="nota">Es lo que más cambia la cuenta.</p></div>}
-    <section><h2>{x.items.length ? 'Lo que llevaba' : '¿Qué llevaba?'}</h2>
-      {x.items.length > 0 && <ul class="lineas">{x.items.map((i, k) => <li key={`${i.n}-${k}`}><div><b>{i.n}</b><small>{i.un ? `${num(i.gr)} g, ` : i.cuanto && !i.dicho ? `${i.cuanto}, ` : i.dicho ? `${i.cuanto.toLowerCase()}, ` : ''}{num(deAlimento(i).kcal)} kcal</small></div>
-        <button type="button" class="redondo borde" aria-label={`Menos ${i.n.toLowerCase()}`} onClick={() => mueve(k, -1)}><Icono n="menos" t={20} /></button>
-        {i.un ? <span class="cifra"><b>{num(i.un, 1)}</b><small>{palabra(i.un, i.de)}</small></span> : <label class="cifra"><input inputMode="numeric" aria-label={`Gramos de ${i.n.toLowerCase()}`} value={i.gr} onFocus={(e) => e.currentTarget.select()} onChange={(e) => { const g = Math.round(leerNum(e.currentTarget.value) || 0); if (g > 0 && g <= 3000) cambia(k, { gr: g, tocado: true }); else e.currentTarget.value = i.gr }} /><small>g</small></label>}
-        <button type="button" class="redondo borde" aria-label={`Más ${i.n.toLowerCase()}`} onClick={() => mueve(k, 1)}><Icono n="mas" t={20} /></button></li>)}</ul>}
+  const guarda = async () => { await apuntar(x); alGuardar?.() }, [linea, setLinea] = useState(null)
+  // Otra foto del mismo plato: se mira entero otra vez
+  const otraFoto = async (a) => { try { await ponerFotos(x.id, [...(await Promise.all(Array.from({ length: x.fotos }, (_, i) => fotoPlato(x.id, i)))).filter(Boolean), ...(await encoge(a))].slice(0, 4)); await calcularPlato(x.id, {}) } catch { avisar('Esa imagen no se puede abrir') } }
+  const sale = x.antes && !x.apuntado ? alGuardar : () => ir('/comida'), portada = !x.antes && x.fotos > 0
+  return (<main class="pantalla">{portada && <Portada x={x} atras={sale} />}
+    {portada ? <h1 class="titular">{x.titulo || 'Tu plato'}</h1> : <Cabecera titulo={x.titulo || 'Tu plato'} atras={sale} />}
+    {x.items.length > 0 && <><Cifra n={num(tot.kcal)}>kcal<br />{num(tot.p)} g de proteína</Cifra>
+      <div class="junto poco"><Margen min={lo} max={hi} v={tot.kcal} plan={n?.kcal} />
+        <p class="gris">{m > 0 && `Puede ir de ${num(lo)} a ${num(hi)}. `}{n && `La plomada marca tus ${num(n.kcal)}. `}{visto && `Va corregida con lo que he aprendido de tus platos: ${visto} de lo que veo.`}</p></div></>}
+    {q >= 0 && q !== false && x.items[q] && <section class="banda"><h2>{l.pregunta.texto}</h2><div class="fichas">{l.pregunta.opciones.map((o) => <button type="button" key={o.t} onClick={() => cambia(q, { gr: Math.round(o.gr * (x.items[q].k ?? 1)), kcal100: o.kcal100, p100: o.p100, h100: o.h100, g100: o.g100, un: null, cuanto: o.t, dicho: true })}>{o.t}</button>)}</div><p class="nota">Es lo que más cambia la cuenta.</p></section>}
+    <section><h2>{x.items.length ? x.fotos ? 'Lo que veo' : 'Lo que llevaba' : '¿Qué llevaba?'}</h2>
+      {x.items.length > 0 && <ul class="lineas">{x.items.map((i, k) => { const abierto = linea === k, cuanto = i.un ? `${num(i.un, 1)} ${palabra(i.un, i.de)}` : `${num(i.gr)} g`; return <li key={`${i.n}-${k}`}>{!abierto ? <button type="button" class="toca" aria-label={`Corregir ${i.n.toLowerCase()}, ${cuanto}`} onClick={() => setLinea(k)}><span><b>{i.n}</b><small>{[i.un ? `${num(i.gr)} g` : i.cuanto && (i.dicho ? i.cuanto.toLowerCase() : i.cuanto), `${num(deAlimento(i).kcal)} kcal`].filter(Boolean).join(', ')}</small></span><span class="dato">{cuanto}</span><span class="signo"><Icono n="lapiz" t={20} /></span></button>
+        : <><div><b>{i.n}</b><small>{num(deAlimento(i).kcal)} kcal</small></div>
+          <button type="button" class="redondo borde" aria-label={`Menos ${i.n.toLowerCase()}`} onClick={() => mueve(k, -1)}><Icono n="menos" t={20} /></button>
+          {i.un ? <span class="cifra"><b>{num(i.un, 1)}</b><small>{palabra(i.un, i.de)}</small></span> : <label class="cifra"><input inputMode="numeric" aria-label={`Gramos de ${i.n.toLowerCase()}`} value={i.gr} onFocus={(e) => e.currentTarget.select()} onChange={(e) => { const g = Math.round(leerNum(e.currentTarget.value) || 0); if (g > 0 && g <= 3000) cambia(k, { gr: g, tocado: true }); else e.currentTarget.value = i.gr }} /><small>g</small></label>}
+          <button type="button" class="redondo borde" aria-label={`Más ${i.n.toLowerCase()}`} onClick={() => mueve(k, 1)}><Icono n="mas" t={20} /></button></>}</li> })}</ul>}
       <Campo t={x.items.length ? 'Añadir algo más' : 'Búscalo y añádelo'}><input value={t} onInput={(e) => set(e.currentTarget.value)} autocomplete="off" placeholder="Pan, queso, mayonesa…" /></Campo>
       <div class="fichas">{t.trim() ? hall.map((a) => <button type="button" key={a.n} onClick={() => mas(a, a.c === 'grasa' ? 10 : 100)}>{a.n}</button>) : !x.items.some((i) => /aceite/i.test(i.n)) && <button type="button" onClick={() => mas({ ...aceite, n: 'Aceite de oliva' }, 10)}>Una cucharada de aceite</button>}</div>
       {t.trim().length > 2 && !hall.length && <p class="nota">Ese no lo tengo. Cuéntamelo y lo calculo con la IA.</p>}</section>
     {l?.dudas && <Aviso icono="ojo">{l.dudas}</Aviso>}
     <Donde x={x} />
-    <Boton disabled={!x.items.length} onClick={guarda}>{!x.items.length ? 'Pon al menos una cosa' : x.comida ? `Apuntar en «${x.comida}»` : `Apuntar ${num(tot.kcal)} kcal`}</Boton>
-    {!x.antes && <Boton tipo="borde" icono="lapiz" onClick={alContar}>{l?.items ? 'Contarle algo más a la IA' : 'Contárselo a la IA'}</Boton>}
-    <p class="nota">Sirve para la cuenta de tu día, no para alergias ni intolerancias.</p>
-    {!x.apuntado && <Boton tipo="texto rojo" icono="papelera" onClick={() => quitar(x)}>No apuntarlo</Boton>}</main>)
+    <div class="junto"><Boton icono="bien" disabled={!x.items.length} onClick={guarda}>{!x.items.length ? 'Pon al menos una cosa' : x.comida ? `Apuntar en ${conArticulo(x.comida)}` : `Apuntar ${num(tot.kcal)} kcal`}</Boton>
+      {!x.antes && <Boton tipo="borde" icono="lapiz" onClick={alContar}>{l?.items ? 'Contarme algo más' : 'Contarme qué es'}</Boton>}
+      {!x.apuntado && (portada ? <div class="dos"><BotonFoto varias tipo="borde" alElegir={otraFoto}>Otra foto</BotonFoto><Boton tipo="borde" onClick={() => quitar(x)}>No apuntarlo</Boton></div> : <Boton tipo="texto medio-c" onClick={() => quitar(x)}>No apuntarlo</Boton>)}</div>
+    <p class="nota">Sirve para la cuenta de tu día, no para alergias ni intolerancias.</p></main>)
 }
 function Apuntado({ x, alCorregir }) {
   const { lleva, meta, comidas, fi } = cuentas(x.fecha), esHoy = x.fecha === hoy()
-  return (<main class="pantalla"><Cabecera titulo={esHoy ? fi ? 'Apuntado' : 'Así va tu día' : `Apuntado, ${di(x.fecha)}`} atras={() => ir('/comida')} />
-    {comidas.length > 0 && !fi && <BarraDia lleva={lleva} meta={meta} />}
+  return (<main class="pantalla"><Cabecera titulo={esHoy ? fi ? 'Apuntado' : 'Así va tu día' : `Apuntado, ${di(x.fecha, 'dia')}`} atras={() => ir('/comida')} />
+    {comidas.length > 0 && !fi && <><Cifra n={num(lleva.kcal)} letra={72}>de {num(meta.kcal)}<br />kcal</Cifra><Macros lleva={lleva} meta={meta} /></>}
     {esHoy && comidas.length > 0 && <Cuadra f={x.fecha} />}
-    <section><h2>{x.titulo}</h2>{!x.antes && <Fotos x={x} />}<p class="nota">{x.comida ? `En vez de tu ${x.comida.toLowerCase()}` : 'Fuera de tu plan'}{x.hora ? `, a las ${x.hora}` : ''}</p>
-      <ul class="filas">{x.items.map((i, k) => <li key={k}><div><span><b>{i.n}</b><small>{i.un ? `${num(i.un, 1)} ${palabra(i.un, i.de)}, ` : ''}{num(i.gr)} g</small></span><span class="dato">{num(deAlimento(i).kcal)} kcal</span></div></li>)}
-        <li><div><span><b>En total</b><small>{num(x.p)} g de proteína, {num(x.h)} de hidratos y {num(x.g)} de grasa</small></span><span class="dato">{num(x.kcal)} kcal</span></div></li></ul></section>
-    <div class="acciones"><Boton tipo="borde" onClick={() => ir('/comida')}>Volver a Comida</Boton><Boton tipo="texto" icono="lapiz" onClick={alCorregir}>Corregirlo</Boton><Boton tipo="texto rojo" icono="papelera" onClick={() => quitar(x)}>Quitarlo del día</Boton></div></main>)
+    <section><h2>{x.titulo}</h2>{!x.antes && <Fotos x={x} />}<p class="gris">{x.comida ? `En vez de tu ${x.comida.toLowerCase()}` : 'Fuera de tu plan'}{x.hora ? `, a las ${x.hora}` : ''}</p>
+      <ul class="filas">{x.items.map((i, k) => <Fila key={k} t={i.n} d={`${i.un ? `${num(i.un, 1)} ${palabra(i.un, i.de)}, ` : ''}${num(i.gr)} g`} b={`${num(deAlimento(i).kcal)} kcal`} />)}
+        <Fila t="En total" d={`${num(x.p)} g de proteína, ${num(x.h)} de hidratos y ${num(x.g)} de grasa`} b={`${num(x.kcal)} kcal`} /></ul></section>
+    <div class="junto"><Boton tipo="borde" onClick={() => ir('/comida')}>Volver a Comida</Boton><div class="dos"><Boton tipo="borde" icono="lapiz" onClick={alCorregir}>Corregirlo</Boton><Boton tipo="borde" icono="papelera" onClick={() => quitar(x)}>Quitarlo</Boton></div></div></main>)
 }
 // En Comida: lo que fotografiaste y aún no has apuntado
-export function PlatosAMedias({ f }) {
-  const l = platos.value.filter((x) => x.fecha === f && !x.apuntado && !x.afina)
-  return l.map((x) => { const va = calculando(x); return x.antes ? <EnConsulta x={x} key={x.id} /> : (<section class="medio" key={x.id}><h2>{x.leida && x.items.length ? `${x.titulo || 'Tu plato'}: ${num(totales(x.items).kcal)} kcal` : va ? 'Mirando tu plato…' : 'Tienes un plato a medias'}</h2><p>{x.leida && x.items.length ? 'Míralo y apúntalo.' : va ? 'En unos segundos lo tienes.' : 'Falta decirme qué es y apuntarlo.'}</p><Boton icono="plato" onClick={() => ir(`/comida/plato/${x.id}`)}>{x.leida && x.items.length ? 'Verlo' : 'Seguir'}</Boton></section>) })
-}
+// Siempre en el mismo orden: el que ya se puede apuntar, el que espera algo tuyo y el que aún se está mirando
+const turno = (x) => calculando(x) ? 2 : x.leida && x.items.length ? 0 : 1
+export const platosAMedias = (f) => platos.value.filter((x) => x.fecha === f && !x.apuntado && !x.afina).sort((a, b) => turno(a) - turno(b) || (a.hora ?? '').localeCompare(b.hora ?? '')).map((x) => {
+  if (x.antes) return enConsulta(x)
+  const va = calculando(x), ya = x.leida && x.items.length > 0, t = ya ? `${x.titulo || 'Tu plato'}: ${num(totales(x.items).kcal)} kcal` : va ? 'Mirando tu plato…' : 'Tienes un plato a medias', d = ya ? 'Míralo y apúntalo.' : va ? 'En unos segundos lo tienes.' : 'Falta decirme qué es y apuntarlo.'
+  return { k: x.id, t, d: d.replace(/\.$/, ''), v: <section class="medio"><h2>{t}</h2><p>{d}</p><Boton tipo="tinta" icono="plato" onClick={() => ir(`/comida/plato/${x.id}`)}>{ya ? 'Verlo' : 'Seguir'}</Boton></section> }
+}).filter(Boolean)
 export const nombrePlatos = (ids) => mayus(ids.map((id) => platos.value.find((y) => y.id === id)?.titulo).filter(Boolean).join(' y ').toLowerCase())

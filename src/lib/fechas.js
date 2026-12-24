@@ -12,6 +12,11 @@ export const di = (s, forma = 'larga') => F[forma].format(aFecha(s)).replace(/ d
 export const cuando = (s) => { const n = dias(s, hoy()); return n === 0 ? 'hoy' : n === 1 ? 'ayer' : n > 1 && n < 7 ? `el ${di(s, 'dia')}` : `el ${di(s, 'corta')}` }
 export const hace = (n) => n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`
 export const mayus = (t) => t ? t[0].toUpperCase() + t.slice(1) : t
+// Para meter un nombre en mitad de una frase, sin tocar las siglas
+export const minus = (t) => t && !/^\S\p{Lu}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t
+export const lista = (l) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`
+const LETRA = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce']
+export const enLetra = (n, una) => n === 1 ? una ? 'una' : 'un' : LETRA[n] ?? num(n)
 const nf = (d) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: d, useGrouping: 'always' })
 const N = [nf(0), nf(1), nf(2)]
 export const num = (n, d = 0) => N[d].format(n)
