@@ -13,6 +13,7 @@ Aplomo (antes «Plan de salud») es una app web personal (PWA) de entreno, comid
   - `alta`: crea el acceso con una invitación de un solo uso.
   - `ia`: `leer` (la tabla del gimnasio), `dieta` (capturas), `plato` (la foto de lo que se come), `consulta` (qué pedir de una carta, qué hacer con lo que hay en casa o una duda), `analizar` (cada entreno), `semana` (el informe) y `estado`. Deja el resultado en la base de datos y corta al llegar al tope de gasto del mes.
   - `avisar`: los avisos en el móvil (Web Push). La base de datos la llama cada 5 minutos.
+  - `entrada`: lo que manda un atajo del iPhone (pasos, sueño y peso de Apple Salud, o la foto de un plato). El atajo lleva una llave que solo sirve para dejar cosas; de ella se guarda su huella y se anula desde la app.
   - `copia`: junta los datos y las fotos en un ZIP y lo cierra con la llave pública de cada persona. Cada semana lo recoge quien lo guarda fuera.
 - **Sin cobertura:** `construir.mjs` genera el service worker, que guarda la app y pinta los avisos.
 
@@ -29,6 +30,8 @@ node construir.mjs          # genera docs/
 Las pruebas arrancan las funciones de verdad con Deno, así que hacen falta en `funciones/<nombre>/index.ts`. No están en el repositorio: se bajan de Supabase.
 
 `pruebas/carrera.py` toca muchas cosas seguidas mientras se sube y se baja, y comprueba que no se pierde ningún toque.
+
+`pruebas/salud.py` manda lo que mandaría el atajo del iPhone, como lo escribe el iPhone, y comprueba qué entra, qué no y cuándo se apunta en el día.
 
 `pruebas/copia.py` hace la copia como la hace el servidor, la abre también con otra biblioteca (Python, `cryptography`), pierde la nube entera y lo recupera todo en una cuenta nueva: datos y fotos, idénticos.
 

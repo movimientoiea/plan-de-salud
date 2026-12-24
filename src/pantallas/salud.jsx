@@ -8,7 +8,7 @@ const ICONO = { pasos: 'corazon', sueno: 'luna', kg: 'bascula' }
 // Lo último de cada cosa: hoy, ayer o nada todavía
 function ultimo(k) {
   if (!quiere(k)) return 'Apagado: lo apuntas tú'
-  const h = hoy(), a = deSalud(h)[k], b = deSalud(suma(h, -1))[k], v = a ?? b; if (v == null) return 'Aún no ha llegado'
+  const h = hoy(), a = deSalud(h)[k], b = deSalud(suma(h, -1))[k], v = a ?? b; if (v == null) return k === 'sueno' ? 'Necesita un reloj o un anillo' : 'Aún no ha llegado'
   return `${k === 'sueno' ? a != null ? 'Anoche' : 'Anteanoche' : a != null ? 'Hoy' : 'Ayer'}, ${k === 'pasos' ? num(v) : k === 'sueno' ? `${num(v, 1)} horas` : `${num(v, 1)} kg`}`
 }
 export function Salud() {
@@ -24,7 +24,7 @@ export function Salud() {
     {e?.red && <Aviso tono="ojo" icono="nube">No hay conexión: no puedo mirar qué ha llegado.</Aviso>}
     {e?.hay ? <Boton tipo="borde" disabled={va} onClick={mira}>{va ? 'Mirando…' : 'Mirar si ha llegado algo'}</Boton> : null}
     <Boton tipo={e?.hay ? 'borde' : 'lleno'} onClick={() => setGuia('salud')}>{e?.hay ? 'Ver los pasos del atajo' : 'Preparar el atajo'}</Boton>
-    <section class="banda"><h2>La foto, con un botón</h2><p>Aprietas el botón de tu iPhone, haces la foto y te salen las calorías. Sin abrir la app.</p>
+    <section class="banda"><h2>La foto, con un botón</h2><p>Das dos toques detrás del iPhone, haces la foto y te salen las calorías. Sin abrir la app.</p>
       <Boton tipo="borde" onClick={() => setGuia('foto')}>Preparar el de la foto</Boton></section>
     {e?.hay && <Boton tipo="texto" onClick={() => setQuita(true)}>Anular la llave</Boton>}
     <Hoja titulo={guia === 'foto' ? 'El atajo de la foto' : 'El atajo de Salud'} abierta={!!guia} alCerrar={() => { setGuia(null); mira() }}>{guia && <Guia que={guia} hay={!!e?.hay} />}</Hoja>
@@ -35,7 +35,7 @@ export function Salud() {
 const T = ({ children }) => <b>{children}</b>
 const LEE = [
   ['Pasos', <>Añade <T>Buscar muestras de Salud</T>. Elige <T>Pasos</T>, un filtro con <T>Fecha de inicio</T> y <T>es hoy</T>, y agrúpalas por <T>Día</T>.</>],
-  ['Sueño', <>Añade otra igual con <T>Sueño</T> y el filtro <T>Fecha de fin</T>, <T>es hoy</T>. Esta, sin agrupar.</>],
+  ['Sueño', <>Solo si duermes con reloj o anillo: sin ellos, el iPhone no sabe cuánto duermes. Añade otra igual con <T>Sueño</T> y el filtro <T>Fecha de fin</T>, <T>es hoy</T>. Esta, sin agrupar.</>],
   ['Peso', <>Y otra con <T>Peso</T>, <T>Fecha de inicio</T>, <T>es hoy</T>, ordenada por la más reciente y con el límite en 1.</>],
 ]
 // Los nombres exactos de los campos: el servidor los busca así
@@ -59,10 +59,11 @@ function Guia({ que, hay }) {
         <li><p>Añade estos campos, con el nombre tal cual{foto ? '' : ' y todos de tipo «Texto»'}:</p><dl class="campos">{(foto ? [['llave', 'de tipo «Texto», la llave que has copiado'], ['foto', 'de tipo «Archivo», la imagen convertida']] : CAMPOS).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl><Boton tipo="borde" onClick={() => copia(k, 'Llave copiada')}>Copiar la llave</Boton></li>
         {foto ? <>
           <li><p>Añade <T>Mostrar resultado</T>, para ver las calorías.</p></li>
-          <li><p>Pruébalo con el botón de reproducir. Después, en <T>Ajustes › Botón de acción</T>, elige este atajo. Si tu iPhone no tiene ese botón: <T>Ajustes › Accesibilidad › Tocar › Tocar atrás</T>.</p></li></>
+          <li><p>Pruébalo con el botón de reproducir. Después, en <T>Ajustes › Accesibilidad › Tocar › Tocar atrás</T>, elige <T>Doble toque</T> y este atajo. Si tu iPhone tiene botón de acción, también vale: <T>Ajustes › Botón de acción</T>.</p></li></>
           : <>
           <li><p>Pruébalo con el botón de reproducir y di que sí a los permisos de Salud. Al cerrar esta hoja te digo qué ha llegado.</p></li>
-          <li><p>Para que vaya solo: en <T>Automatización</T>, toca el <T>+</T>, elige <T>App</T>, una que abras cada noche, <T>Se abre</T> y <T>Ejecutar inmediatamente</T>. Tiene que ser una app porque, con el iPhone bloqueado, Salud no deja leer nada.</p></li></>}
+          <li><p>Para que vaya solo: en <T>Automatización</T>, toca el <T>+</T>, elige <T>App</T>, la de tu báscula y otra que abras cada noche, <T>Se cierra</T> y <T>Ejecutar inmediatamente</T>. Aplomo no vale para esto. Tiene que ser una app porque, con el iPhone bloqueado, Salud no deja leer nada.</p></li>
+          <li><p>Si algún día no salta, abre <T>Atajos</T> y tócalo tú: no pasa nada por mandarlo dos veces.</p></li></>}
       </ol></>}
     {mal && <p class="mal" role="alert">{mal}</p>}</>)
 }
