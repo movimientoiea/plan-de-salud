@@ -83,7 +83,7 @@ async def main():
             await pg.get_by_role('button',name='Quitar este entreno').click(); await pg.wait_for_timeout(500)
         pide('/_modo',{'clave':True,'ia':'bien'})
         # 10. Repetir, borrar
-        await pg.goto(U+'#/entrenos'); await pg.wait_for_timeout(300); await pg.locator('.filas a').nth(2).click(); await pg.wait_for_timeout(400); await pg.get_by_role('button',name='Repetir hoy').click(); await pg.wait_for_timeout(500); ve('repetida', await pg.get_by_role('button',name='Empiezo a calentar').is_visible())
+        await pg.goto(U+'#/entrenos'); await pg.wait_for_timeout(300); await pg.locator('.filas a').nth(2).click(); await pg.wait_for_timeout(400); await pg.get_by_role('button',name='Repetir hoy').click(); await pg.wait_for_timeout(500); ve('repetida, con sus kilos', await pg.get_by_role('button',name='Empezar con estos pesos').is_visible())
         # 11. Salir y volver
         await pg.goto(U+'#/yo'); await pg.wait_for_timeout(1500); await pg.get_by_role('button',name='Cerrar sesión').click(); await pg.wait_for_timeout(300); await S('19-salir'); await pg.locator('.hoja .boton').click(); await pg.wait_for_selector('.puerta'); await S('20-entrar')
         await pg.locator('input[name=password]').fill('otra'); await pg.get_by_role('button',name='Entrar').click(); await pg.wait_for_selector('text=no coinciden'); ve('clave mala avisa',True)

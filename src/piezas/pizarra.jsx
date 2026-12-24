@@ -18,7 +18,7 @@ export const elQueToca = (e) => ejercicios(e).find((x) => !x.hecho)
 export const cambiaEn = (bloques, k, c) => (bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map((x) => x.k === k ? { ...x, ...c } : x) }))
 
 // La tabla del gimnasio: lo hecho con su marca, lo que toca en grande y el resto debajo. Todo se toca para corregirlo
-export function Pizarra({ e, alCambiar, ahora, antes, hoja, alCerrarHoja }) {
+export function Pizarra({ e, alCambiar, ahora, antes, hoja, alCerrarHoja, sin }) {
   const [edita, setEdita] = useState(null), bloques = e.bloques || [], todos = ejercicios(e), marcado = todos.some((x) => x.hecho), acabado = e.fase === 'hecho'
   const cambia = (k, c) => alCambiar(cambiaEn(bloques, k, c)), quita = (k) => alCambiar(bloques.map((b) => ({ ...b, ejercicios: b.ejercicios.filter((x) => x.k !== k) })).filter((b) => b.ejercicios.length))
   const guarda = (x) => {
@@ -29,14 +29,14 @@ export function Pizarra({ e, alCambiar, ahora, antes, hoja, alCerrarHoja }) {
   const nuevo = () => setEdita({ nombre: '', series: null, reps: '', kg: null, detalle: '', musculos: [], dudoso: false }), mejores = acabado ? marcas(hechos.value).filter((m) => m.superadas && m.fecha === e.fecha).map((m) => m.nombre + m.mejor) : []
   const toca = ahora && todos.find((x) => x.k === ahora)
   return (<>
-    <div class="tabla">
+    {!sin && <div class="tabla">
       {antes}
       {bloques.map((b, i) => (
         <section key={i}>{(b.nombre || b.formato) && <h2>{[b.nombre, b.formato].filter(Boolean).join(', ')}</h2>}
           <ul>{b.ejercicios.map((x) => <li key={x.k}>{x === toca ? <Actual x={x} id={e.id} alCambiar={(c) => cambia(x.k, c)} alTocar={() => setEdita(x)} />
             : <Linea x={x} si={acabado && !marcado ? true : !!x.hecho} mejor={mejores.includes(x.nombre + x.kg)} alMarcar={acabado && !marcado ? null : () => cambia(x.k, { hecho: !x.hecho })} alTocar={() => setEdita(x)} />}</li>)}</ul>
         </section>))}
-    </div>
+    </div>}
     {!todos.length && <Boton tipo="borde" icono="mas" onClick={nuevo}>Añadir ejercicio</Boton>}
     <Hoja titulo={edita ? edita.k ? 'Corregir ejercicio' : 'Añadir ejercicio' : 'Corregir la tabla'} abierta={!!edita || !!hoja} alCerrar={() => { setEdita(null); alCerrarHoja?.() }}>
       {edita ? <Editor x={edita} key={edita.k ?? 'nuevo'} alGuardar={guarda} alQuitar={edita.k ? () => { quita(edita.k); setEdita(null) } : null} />
@@ -56,7 +56,7 @@ function Linea({ x, si, mejor, alMarcar, alTocar }) {
 }
 // El ejercicio de ahora, en grande: los kilos se ponen con los botones, escribiéndolos o arrastrando la regla
 function Actual({ x, id, alCambiar, alTocar }) {
-  const u = ultimoPeso(hechos.value, x.nombre, id), v = x.kg ?? null, pon = (kg) => alCambiar({ kg: kg > 0 ? Math.min(500, kg) : null }), texto = v ? num(v, 2) : '', guia = u ? num(u.kg, 2) : '0'
+  const u = ultimoPeso(hechos.value, x.nombre, id), v = x.kg ?? null, pon = (kg) => alCambiar({ kg: kg > 0 ? Math.min(500, kg) : null, puesto: false }), texto = v ? num(v, 2) : '', guia = u ? num(u.kg, 2) : '0'
   return (
     <section class="banda actual" aria-label={`Ahora, ${x.nombre}`}>
       <header><h2>{x.nombre}</h2><span>{cuenta(x)}</span></header>

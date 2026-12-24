@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks'
-import { Aviso, Boton, BotonFoto, Cabecera, Campo, Contador, Fichas, Fila, Hoja, ir, useReloj, volver } from '../piezas/basicas.jsx'
+import { Aviso, Boton, BotonFoto, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, ir, useReloj, volver } from '../piezas/basicas.jsx'
 import { EsferaEsfuerzo, Espera, Marca, Margen, Peso } from '../piezas/marca.jsx'
 import { Pizarra, cambiaEn, elQueToca, hecho } from '../piezas/pizarra.jsx'
-import { ESFUERZO, TIPOS, calorias, kcalDe } from '../lib/calculo.js'
-import { avisar, cambiarFoto, cerrarEntreno, fotoDe, guardar, nuevoEntreno, pedirIA, pensando, perfil, primeraBajada, toast, todos } from '../lib/datos.js'
-import { cuando, di, hoy, leerNum, minus, num } from '../lib/fechas.js'
+import { ESFUERZO, TIPOS, calorias, ejercicios, kcalDe } from '../lib/calculo.js'
+import { avisar, cambiarFoto, cerrarEntreno, fotoDe, guardar, hechos, nuevoEntreno, pedirIA, pensando, perfil, primeraBajada, toast, todos } from '../lib/datos.js'
+import { RAYA, propuesta, seriesDe } from '../lib/fuerza.js'
+import { cuando, di, enLetra, hoy, leerNum, lista, mayus, minus, num } from '../lib/fechas.js'
 import { prepararFoto } from '../lib/foto.js'
 
 export const FALLOS = {
@@ -40,21 +41,39 @@ function Lectura({ e }) {
 
 // ---------- Mientras entrenas ----------
 const crono = (desde) => { const s = Math.max(0, Math.floor((Date.now() - new Date(desde)) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, d = (x) => String(x).padStart(2, '0'); return h ? `${h}:${d(m)}:${d(s % 60)}` : `${d(m)}:${d(s % 60)}` }
+// ---------- Qué probar hoy ----------
+// Antes de calentar, los kilos de hoy según lo que te guardaste la última vez, y las series que llevas de cada músculo
+function Probar({ e, l }) {
+  const s = seriesDe(hechos.value, e, { cuidado: perfil.value?.cuidado }), nuevos = ejercicios(e).filter((x) => !l.some((y) => y.x.k === x.k)), tope = Math.max(14, ...s.lista.map((x) => x.n))
+  return (<>
+    <section class="probar"><h2 class="titular">Qué probar hoy</h2>
+      <ul>{l.map(({ x, p }) => <li key={x.k}><span><b>{x.nombre}{x.series && x.reps ? <i> {x.series}×{x.reps}</i> : ''}</b><small>{p.por}</small></span><span class="de" aria-label={`Antes, ${num(p.antes, 2)} kilos`}>{num(p.antes, 2)}</span><Icono n="sigue" t={20} /><b class="a" aria-label={`Hoy, ${num(p.kg, 2)} kilos`}>{num(p.kg, 2)} kg</b></li>)}</ul>
+      {nuevos.length > 0 && <p class="gris">Sin kilos de otras veces: {lista(nuevos.map((x) => minus(x.nombre)))}.</p>}
+      <p class="gris">Sale del esfuerzo que pusiste la última vez. Si algo te duele, para: mandan tu médico o tu fisio.</p></section>
+    {s.lista.length > 0 && <section><div class="junto poco"><h2>Tus series, con las de hoy</h2><p class="gris">La raya son diez por músculo y semana.</p></div>
+      <ul class="series">{s.lista.map((x) => <li key={x.grupo}><span>{mayus(x.grupo)}</span><span class="barra" aria-hidden="true"><i style={{ width: `${x.n / tope * 100}%` }} /><u style={{ left: `${RAYA / tope * 100}%` }} /></span><b>{x.n}</b></li>)}</ul>
+      {s.corto && <p>Se {s.corto.grupo === 'hombros' ? 'quedan cortos los' : s.corto.grupo === 'espalda' ? 'queda corta la' : 'queda corto el'} {s.corto.grupo}. La próxima vez, {s.corto.mas === 1 ? 'una serie' : `${enLetra(s.corto.mas, true)} series`} más.</p>}</section>}
+  </>)
+}
 function Sesion({ e }) {
   useReloj()
   const [corrige, setCorrige] = useState(false), pon = (c) => guardar('entrenos', { id: e.id, ...c }), ahora = () => new Date().toISOString()
   const hay = (e.bloques || []).some((b) => b.ejercicios.length), espera = pensando(e, 'lectura'), toca = elQueToca(e), tabla = e.fase === 'tabla', cerrar = () => ir(`/entreno/${e.id}/cerrar`)
+  // Con algo leído a medias, primero se corrige la tabla
+  const prueba = e.fase === 'borrador' && !espera && !ejercicios(e).some((x) => x.dudoso) ? ejercicios(e).map((x) => ({ x, p: propuesta(hechos.value, x, { cuidado: perfil.value?.cuidado, id: e.id }) })).filter((y) => y.p) : []
+  const empieza = () => pon({ fase: 'calentando', empezado: ahora(), bloques: (e.bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map((x) => { const p = prueba.find((y) => y.x.k === x.k)?.p; return p && p.kg !== x.kg ? { ...x, kg: p.kg, puesto: true } : x }) })) })
   const quitar = async () => { await pon({ borrado: true }); ir('/hoy', true); avisar('Entreno quitado', 'Deshacer', () => pon({ borrado: false })) }
   const calienta = e.fase !== 'borrador' && <div class="fila-e"><Marca si={tabla} /><span class="nombre">Calentamiento</span><b class="kg">{tabla ? `${Math.max(0, Math.min(60, Math.round((new Date(e.tabla_desde) - new Date(e.empezado)) / 60000)))} min` : ''}</b></div>
   return (
     <main class="pantalla con-pie">
       <Cabecera titulo={e.titulo || (e.fecha === hoy() ? 'Tu tabla de hoy' : `Tu tabla ${cuando(e.fecha).replace(/^el /, 'del ')}`)} atras={() => ir('/hoy')}><Foto e={e} /></Cabecera>
       <Lectura e={e} />
-      {(hay || !espera) && <Pizarra e={e} ahora={toca?.k} antes={calienta} hoja={corrige} alCerrarHoja={() => setCorrige(false)} alCambiar={(bloques) => pon({ bloques })} />}
+      {prueba.length > 0 && <Probar e={e} l={prueba} />}
+      {(hay || !espera) && <Pizarra e={e} sin={prueba.length > 0} ahora={toca?.k} antes={calienta} hoja={corrige} alCerrarHoja={() => setCorrige(false)} alCambiar={(bloques) => pon({ bloques })} />}
       <div class="junto poco">{hay && <Boton tipo="texto" onClick={() => setCorrige(true)}>Corregir la tabla</Boton>}
         <Boton tipo="texto" onClick={quitar}>Quitar este entreno</Boton></div>
       <div class="pie">
-        {e.fase === 'borrador' && <Boton icono="reloj" onClick={() => pon({ fase: 'calentando', empezado: ahora() })}>Empiezo a calentar</Boton>}
+        {e.fase === 'borrador' && (prueba.length ? <Boton onClick={empieza}>Empezar con estos pesos</Boton> : <Boton icono="reloj" onClick={() => pon({ fase: 'calentando', empezado: ahora() })}>Empiezo a calentar</Boton>)}
         {e.fase === 'calentando' && <><p class="crono"><span>Calentando</span><b>{crono(e.empezado)}</b></p><Boton icono="barra" onClick={() => pon({ fase: 'tabla', tabla_desde: ahora() })}>Empiezo la tabla</Boton></>}
         {tabla && (toca ? <Boton icono="bien" onClick={() => pon({ bloques: cambiaEn(e.bloques, toca.k, { hecho: true }) })}>{hecho(toca.nombre)}</Boton> : <><p class="crono"><span>Tabla</span><b>{crono(e.tabla_desde)}</b></p><Boton icono="bien" onClick={cerrar}>He terminado</Boton></>)}
         {(!tabla || toca) && <Boton tipo="texto" onClick={cerrar}>Ya he terminado: pongo los minutos</Boton>}
@@ -76,6 +95,8 @@ export function Cerrar({ id }) {
   if (!e || !v) return <main class="pantalla"><Cabecera titulo="Un momento…" atras="/hoy" /></main>
   const tipo = v.tipo ?? e.tipo, k = calorias({ ...v, tipo, peso_kg: e.peso_kg ?? p.peso_kg }), reloj = leerNum(v.reloj)
   const guarda = async () => {
+    // Los kilos que puse yo en un ejercicio que no llegaste a marcar no cuentan como hechos
+    if (ejercicios(e).some((x) => x.hecho) && ejercicios(e).some((x) => x.puesto && !x.hecho)) await guardar('entrenos', { id: e.id, bloques: e.bloques.map((b) => ({ ...b, ejercicios: b.ejercicios.map((x) => x.puesto && !x.hecho ? { ...x, kg: null, puesto: false } : x) })) })
     await cerrarEntreno(e.id, { esfuerzo: v.esfuerzo, calentamiento_min: v.calentamiento_min, tabla_min: v.tabla_min, tipo, nota: v.nota.trim() || null, kcal_reloj: reloj && reloj <= 6000 ? Math.round(reloj) : null, peso_kg: e.peso_kg ?? undefined, titulo: (v.titulo || e.titulo || '').trim() })
     sessionStorage.setItem('estrena', e.id); ir(`/entreno/${e.id}`, true)
   }
@@ -108,7 +129,7 @@ function Ficha({ e }) {
   const [corrige, setCorrige] = useState(false), [estrena] = useState(() => { const s = sessionStorage.getItem('estrena') === e.id; if (s) sessionStorage.removeItem('estrena'); return s })
   const a = e.analisis, k = calorias(e), pon = (c) => guardar('entrenos', { id: e.id, ...c })
   const borrar = async () => { await pon({ borrado: true }); ir('/entrenos', true); avisar('Entreno quitado', 'Deshacer', () => pon({ borrado: false })) }
-  const repetir = async () => { const n = await nuevoEntreno({ base: { ...e, bloques: (e.bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map(({ hecho: _, ...x }) => x) })) } }); ir(`/entreno/${n.id}`) }
+  const repetir = async () => { const n = await nuevoEntreno({ base: { ...e, bloques: (e.bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map(({ hecho: _, puesto: __, ...x }) => x) })) } }); ir(`/entreno/${n.id}`) }
   const falla = e.analisis_estado === 'error' || e.analisis_estado === 'leyendo', cal = e.calentamiento_min ?? 0, tab = e.tabla_min ?? 0
   return (
     <main class="pantalla aire">
