@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, Interruptor, ir } from '../piezas/basicas.jsx'
 import { Disco, Palabra } from '../piezas/marca.jsx'
 import { alta, avisar, cola, copiaDeDatos, correo, dieta, entrar, estadoIA, guardarPerfil, ia, medidas, perfil, salir, sinc, sincronizar } from '../lib/datos.js'
-import { enLetra, leerNum, mayus, num } from '../lib/fechas.js'
+import { enLetra, leerNum, lista as enLista, mayus, num } from '../lib/fechas.js'
 import { aqui, olvidar, repasarAvisos } from '../lib/avisos.js'
 import { conf, enFiestas, navidad } from '../lib/fiestas.js'
 import { META, config, lista, medida } from '../lib/camara.js'
@@ -11,6 +11,7 @@ import { AjustesFiestas } from './fiestas.jsx'
 import { cuanto } from './camara.jsx'
 import { bajarArchivo, diceCopia } from './copia.jsx'
 import { laLlave, repasarCopias } from '../lib/copia.js'
+import { llegado } from '../lib/salud.js'
 import { puestos } from '../lib/turno.js'
 import { AjustesTurnos } from './turno.jsx'
 
@@ -58,6 +59,7 @@ export function Yo({ abre }) {
         <Fila icono="yo" hacer={() => setEdita(true)} t="Tus datos y tu objetivo" d="Peso, altura y lo que buscas" />
         <Con ic="campana" t="Avisos" si={avisos} hacer={() => setAv(true)} d={avisos ? mayus(['antojo', 'noche', 'medirse'].filter((k) => p.avisos[k]?.si).map((k) => k === 'medirse' ? 'medirte' : `${k === 'antojo' ? 'hora mala' : 'cierre'} a las ${p.avisos[k].h}`).join(', ')) || 'Ninguno puesto' : 'Tu hora mala, el cierre y medirte'} />
         <Con ic="luna" t="Mis turnos" si={puestos()} hacer={() => setTu(true)} cambia={() => puestos() ? guardarPerfil({ turnos: { ...p.turnos, si: false } }) : setTu(true)} d={puestos() ? 'Cada mañana, en Hoy, un toque' : 'Oficina, sala de día, de noche o libre'} />
+        <Fila icono="corazon" href="#/yo/salud" t="Apple Salud" d={llegado.value ? `Entran solos ${enLista(['pasos', 'sueno', 'kg'].filter((k) => llegado.value[k]).map((k) => ({ pasos: 'los pasos', sueno: 'el sueño', kg: 'el peso' })[k]))}` : 'Pasos, sueño y peso, sin apuntarlos'} />
         {(navidad() || enFiestas()) && <Con ic="fiesta" t="Modo Navidad" si={fiestas} hacer={() => setFi(true)} d={fiestas ? `Puesto, con ${Object.keys(conf().dias).length} días de fiesta` : 'Hasta Reyes, la meta es mantenerte'} />}</ul></section>
       <section><h2>Tus datos</h2><ul class="filas">
         <Fila icono="nube" hacer={() => sincronizar()} t="Tu nube" d={sinc.value === 'subiendo' ? 'Subiendo…' : n ? `${n === 1 ? 'Falta 1 cosa' : `Faltan ${n} cosas`} por subir` : 'Todo guardado'} />

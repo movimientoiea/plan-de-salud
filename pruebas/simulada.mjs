@@ -5,7 +5,7 @@ import { createHash, randomUUID, webcrypto as wc } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 
-const SERVICIO = 'servicio', T = { invitaciones: [], perfil: [], entrenos: [], medidas: [], retratos: [], dietas: [], dias: [], gasto_ia: [], semanas: [], platos: [], avisos: [], avisos_hechos: [], copias: [] }, claves = { ronda: 'ronda-de-prueba' }, usuarios = [], fotos = new Map(), fechas = new Map(), modo = { clave: true, ia: 'bien', lento: 600 }, visto = []
+const SERVICIO = 'servicio', T = { invitaciones: [], perfil: [], entrenos: [], medidas: [], retratos: [], dietas: [], dias: [], gasto_ia: [], semanas: [], platos: [], avisos: [], avisos_hechos: [], copias: [], salud: [], llaves: [] }, claves = { ronda: 'ronda-de-prueba' }, usuarios = [], fotos = new Map(), fechas = new Map(), modo = { clave: true, ia: 'bien', lento: 600 }, visto = [], enlaces = new Set()
 const DEL_SERVIDOR = ['lectura', 'lectura_estado', 'lectura_error', 'lectura_desde', 'analisis', 'analisis_estado', 'analisis_error', 'analisis_desde', 'informe', 'informe_estado', 'informe_error', 'informe_desde', 'fallos', 'actualizado', 'creado']
 const invita = () => T.invitaciones.push({ codigo_hash: createHash('sha256').update('codigo-de-prueba-1234567890ab').digest('hex'), email: null, caduca: '2099-01-01T00:00:00Z', usada: null }); invita()
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -38,6 +38,9 @@ const srv = http.createServer(async (q, s) => {
   if (p === '/_fechar') { for (const [k, f] of Object.entries(j())) for (const x of fotos.keys()) if (x.includes(k)) fechas.set(x, { creada: f, tocada: f }); return di(200, {}) }
   if (p === '/auth/v1/token') { const c = j(); if (u.searchParams.get('grant_type') === 'refresh_token') { const x = !modo.caducada && usuarios.find((y) => 'r-' + y.id === c.refresh_token); return x ? di(200, sesion(x)) : di(400, { code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }) } const x = usuarios.find((y) => y.email === c.email && y.clave === c.password); return x ? di(200, sesion(x)) : di(400, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }) }
   if (p === '/auth/v1/user') { const x = usuarios.find((y) => y.id === yo.id); return x ? di(200, publico(x)) : di(401, { msg: 'bad jwt' }) }
+  // El permiso de un solo uso con el que «entrada» llama a la IA en nombre de su dueño
+  if (p === '/auth/v1/admin/generate_link') { if (yo.rol !== 'servicio') return di(403, {}); const x = usuarios.find((y) => y.email === j().email); enlaces.add('h-' + x.id); return di(200, { ...publico(x), action_link: '', email_otp: '', hashed_token: 'h-' + x.id, redirect_to: '', verification_type: 'magiclink' }) }
+  if (p === '/auth/v1/verify') { const c = j(), x = enlaces.delete(c.token_hash) && usuarios.find((y) => 'h-' + y.id === c.token_hash); return x ? di(200, sesion(x)) : di(403, { error_code: 'otp_expired', msg: 'caducado' }) }
   if (p === '/auth/v1/logout') return di(204)
   if (p === '/auth/v1/admin/users') { if (yo.rol !== 'servicio') return di(403, {}); if (q.method === 'GET') return di(200, { users: usuarios.map(publico), aud: '' }); const c = j(); if (usuarios.some((x) => x.email === c.email)) return di(422, { code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' }); const n = { id: randomUUID(), email: c.email, clave: c.password }; usuarios.push(n); return di(200, publico(n)) }
   if (p.startsWith('/auth/v1/admin/users/')) { const x = usuarios.find((y) => y.id === p.split('/').pop()); x.clave = j().password; return di(200, publico(x)) }
@@ -53,7 +56,7 @@ const srv = http.createServer(async (q, s) => {
     }
     if (q.method === 'POST') {
       const c = j(), l = Array.isArray(c) ? c : [c], k = u.searchParams.get('on_conflict')
-      for (const f of l) { if (yo.rol === 'usuario') { const mal = Object.keys(f).filter((x) => DEL_SERVIDOR.includes(x)); if (mal.length || t === 'gasto_ia' || t === 'invitaciones' || t === 'avisos_hechos' || t === 'copias') return di(403, { code: '42501', message: 'permission denied ' + mal }) }
+      for (const f of l) { if (yo.rol === 'usuario') { const mal = Object.keys(f).filter((x) => DEL_SERVIDOR.includes(x)); if (mal.length || t === 'gasto_ia' || t === 'invitaciones' || t === 'avisos_hechos' || t === 'copias' || t === 'salud' || t === 'llaves') return di(403, { code: '42501', message: 'permission denied ' + mal }) }
         if (t === 'avisos_hechos' && T[t].some((r) => r.user_id === f.user_id && r.que === f.que && r.dia === f.dia)) return di(409, { code: '23505', message: 'duplicate key' })
         const ya = k && T[t].find((r) => r[k] === f[k]); if (ya && /ignore-duplicates/.test(q.headers.prefer || '')) continue; if (ya) Object.assign(ya, f, { actualizado: new Date().toISOString() }); else T[t].push({ user_id: yo.id, creado: new Date().toISOString(), ...(t === 'copias' ? { id: T[t].length + 1, hecha: new Date().toISOString() } : {}), ...f, actualizado: new Date().toISOString() }) }
       return di(201)
@@ -73,7 +76,7 @@ const srv = http.createServer(async (q, s) => {
     const i = b.indexOf(Buffer.from([0xff, 0xd8, 0xff])), f = b.lastIndexOf(Buffer.from([0xff, 0xd9])); if (fotos.has(k) && q.headers['x-upsert'] !== 'true') return di(400, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' }); const ahora = new Date().toISOString(); fotos.set(k, b.subarray(i, f + 2)); fechas.set(k, { creada: fechas.get(k)?.creada ?? ahora, tocada: ahora }); return di(200, { Key: k, Id: randomUUID() })
   }
   if (p.startsWith('/functions/v1/')) {
-    const r = await fetch(`http://127.0.0.1:${p.endsWith('alta') ? 9101 : p.endsWith('avisar') ? 9104 : p.endsWith('copia') ? 9105 : modo.clave ? 9102 : 9103}/${u.search}`, { method: q.method, headers: { 'content-type': 'application/json', authorization: q.headers.authorization || '', origin: q.headers.origin || '', ...(q.headers['x-ronda'] ? { 'x-ronda': q.headers['x-ronda'] } : {}), ...(q.headers['x-copia'] ? { 'x-copia': q.headers['x-copia'] } : {}) }, body: q.method === 'POST' ? b : undefined })
+    const r = await fetch(`http://127.0.0.1:${p.endsWith('alta') ? 9101 : p.endsWith('avisar') ? 9104 : p.endsWith('copia') ? 9105 : p.endsWith('entrada') ? 9106 : modo.clave ? 9102 : 9103}/${u.search}`, { method: q.method, headers: { 'content-type': q.headers['content-type'] || 'application/json', authorization: q.headers.authorization || '', origin: q.headers.origin || '', ...(q.headers['x-ronda'] ? { 'x-ronda': q.headers['x-ronda'] } : {}), ...(q.headers['x-copia'] ? { 'x-copia': q.headers['x-copia'] } : {}) }, body: q.method === 'POST' ? b : undefined })
     s.writeHead(r.status, { ...Object.fromEntries(r.headers), }); return s.end(Buffer.from(await r.arrayBuffer()))
   }
   di(404, { p })
@@ -139,6 +142,6 @@ const claude = http.createServer(async (q, s) => {
 const web = http.createServer((q, s) => { let f = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (f.endsWith('/')) f += 'index.html'; f = join(process.env.WEB || 'prueba', f); if (!existsSync(f)) { s.writeHead(404); return s.end() } s.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }[extname(f)] || 'text/plain' }); s.end(readFileSync(f)) })
 srv.listen(9100); claude.listen(9200); web.listen(8080)
 const deno = (f, puerto, extra) => { const h = spawn('npx', ['deno', 'run', '-A', '--node-modules-dir=none', '--no-check', `funciones/${f}/index.ts`], { env: { ...process.env, DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${puerto}`, SUPABASE_URL: 'http://127.0.0.1:9100', SUPABASE_SERVICE_ROLE_KEY: SERVICIO, IA_URL: 'http://127.0.0.1:9200', ...extra }, stdio: ['ignore', 'inherit', 'inherit'] }); process.on('exit', () => h.kill()) }
-deno('alta', 9101, {}); deno('ia', 9102, { ANTHROPIC_API_KEY: 'clave-de-prueba' }); deno('ia', 9103, {}); deno('avisar', 9104, { AVISOS_PRUEBA: 'http://127.0.0.1:9300/' }); deno('copia', 9105, { COPIA_HUELLA: createHash('sha256').update('copia-de-prueba').digest('hex'), COPIA_BASE: 'http://127.0.0.1:9100/functions/v1/copia', COPIA_TOPE: '500000' })
+deno('alta', 9101, {}); deno('ia', 9102, { ANTHROPIC_API_KEY: 'clave-de-prueba' }); deno('ia', 9103, {}); deno('avisar', 9104, { AVISOS_PRUEBA: 'http://127.0.0.1:9300/' }); deno('copia', 9105, { COPIA_HUELLA: createHash('sha256').update('copia-de-prueba').digest('hex'), COPIA_BASE: 'http://127.0.0.1:9100/functions/v1/copia', COPIA_TOPE: '500000' }); deno('entrada', 9106, {})
 process.on('SIGTERM', () => process.exit())
 console.log('lista')

@@ -15,6 +15,7 @@ import { diceBalance, enFiestas, fiestaDe, tocaPesarse } from '../lib/fiestas.js
 import { AjustesFiestas, DiaDeFiesta, LineaDeFiestas, avisosDeFiestas } from './fiestas.jsx'
 import { deAnoche } from './quecomo.jsx'
 import { LineaDeCopia, copiaParada } from './copia.jsx'
+import { deSalud } from '../lib/salud.js'
 import { ahoraMismo, cierraMañana, turnoDe } from '../lib/turno.js'
 import { DiaDeTurno, FilasDeTurno, MarcaTurno, conReloj } from './turno.jsx'
 
@@ -26,7 +27,7 @@ export function Hoy({ abre }) {
   const [escribe, setEscribe] = useState(false), [pesa, setPesa] = useState(false), [otro, setOtro] = useState(false), [hoja, setHoja] = useState(null), [cierra, setCierra] = useState(null), [fiestas, setFiestas] = useState(false)
   const [sinIcono, setSinIcono] = useState(() => esIphone && !instalada() && !localStorage.getItem('plan-sin-icono'))
   const h = hechos.value, p = perfil.value || {}, dia = hoy(), sem = semana(h), n = sem.filter((d) => d.n).length, meta = p.dias_semana || 3
-  const medio = aMedias.value[0], deHoy = h.find((e) => e.fecha === dia), ultimo = h[0], peso = medidas.value.find((m) => m.kg)
+  const medio = aMedias.value[0], deHoy = h.find((e) => e.fecha === dia), ultimo = h[0], peso = medidas.value.find((m) => m.kg && m.origen !== 'salud') ?? medidas.value.find((m) => m.kg)
   const faltan = meta - n, hora = new Date().getHours(), ayer = suma(dia, -1), cenando = ['cena', 'dos'].includes(fiestaDe(dia)?.que), deNoche = hora >= 20 && !cerrado(dia) && !cenando && !cierraMañana(turnoDe(dia)), deAyer = hora < (cierraMañana(turnoDe(ayer)) ? 18 : 14) && !cerrado(ayer) && !!dias.value[ayer]
   // La semana que acaba de terminar, hasta el miércoles y mientras no la hayas abierto
   const pasada = suma(lunes(dia), -7), verla = sem.findIndex((d) => d.hoy) < 3 && localStorage.getItem('plan-semana-vista') !== pasada && !semanas.value[pasada]?.informe && ((s) => s.entrenos.n + s.comida.apuntados + s.cerrados > 0)(semanaDe(pasada))
@@ -46,13 +47,13 @@ export function Hoy({ abre }) {
     : deHoy && !otro ? null : <BotonFoto camara tipo={rojo === 'foto' ? 'lleno' : 'borde'} alElegir={conFoto}>Foto de la tabla</BotonFoto>
   const otras = medio ? null : deHoy && !otro ? <Boton tipo="borde" icono="mas" onClick={() => setOtro(true)}>Apuntar otro entreno hoy</Boton>
     : <div class="dos"><BotonFoto tipo="borde" icono="fototeca" alElegir={conFoto}>Fototeca</BotonFoto><Boton tipo="borde" icono="lapiz" onClick={() => setEscribe(true)}>Escribirla</Boton></div>
-  const cerrar = deNoche && <section class="medio"><h2>Cierra el día</h2><p>Hambre, energía, sueño y pasos: 15 segundos.</p><Boton tipo={rojo === 'noche' ? 'lleno' : 'tinta'} icono="luna" onClick={() => setCierra(dia)}>Cerrar el día</Boton></section>
+  const cerrar = deNoche && <section class="medio"><h2>Cierra el día</h2><p>{queCierra(dia)}: 15 segundos.</p><Boton tipo={rojo === 'noche' ? 'lleno' : 'tinta'} icono="luna" onClick={() => setCierra(dia)}>Cerrar el día</Boton></section>
   const { comidas, falta } = dieta.value ? cuentas() : { comidas: [] }, pend = comidas.filter((c) => !c.hecha && !c.fiesta), sig = pend[0]
   const dias7 = sem.map((d, i) => d.n ? i : -1).filter((i) => i >= 0), NOM = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
   // Siempre en este orden, y solo el primero desplegado
   const deFiestas = avisosDeFiestas({ alAjustar: () => setFiestas(true), alPesarse: () => setPesa(true) }), avisos = [
     dieta.value && antojo, ...deFiestas.filter((x) => x.k !== 'fiestas'),
-    cerrar && rojo !== 'noche' && { k: 'cerrar', t: 'Cierra el día', d: 'Hambre, energía, sueño y pasos', v: cerrar },
+    cerrar && rojo !== 'noche' && { k: 'cerrar', t: 'Cierra el día', d: queCierra(dia), v: cerrar },
     ...platosAMedias(dia), ...deAnoche(), copiaParada(),
     ia.value && !ia.value.clave && { k: 'clave', t: 'Falta la clave de la IA', d: 'Mientras tanto, guardo tus fotos', v: <Aviso tono="ojo" icono="candado">Falta la clave de la IA. Mientras tanto, guardo tus fotos y las leo en cuanto esté puesta.</Aviso> },
     sinIcono && { k: 'icono', t: 'Ponla en tu pantalla de inicio', d: 'Se abre como una app más', v: <Aviso icono="compartir" accion="Entendido" hacer={() => { localStorage.setItem('plan-sin-icono', '1'); setSinIcono(false) }}><b>Ponla en tu pantalla de inicio.</b> En Safari, toca Compartir y «Añadir a pantalla de inicio», con «Abrir como app web» activado.</Aviso> },
@@ -76,7 +77,7 @@ export function Hoy({ abre }) {
       <Avisos l={avisos} />
       <ul class="filas">
         {dieta.value && comidas.length > 0 && <Fila href="#/comida" t={sig ? `Te quedan ${num(falta.kcal)} kcal` : fi ? 'Tu plan de hoy, hecho' : 'Comidas de hoy, hechas'} d={sig ? `${mayus(lista(pend.map((c) => c.nombre.toLowerCase())))}, con ${num(falta.p)} g de proteína` : 'Mira cómo ha quedado'} />}
-        {deAyer && <Fila hacer={() => setCierra(ayer)} t="Ayer se quedó sin cerrar" d="Hambre, energía, sueño y pasos" />}
+        {deAyer && <Fila hacer={() => setCierra(ayer)} t="Ayer se quedó sin cerrar" d={queCierra(ayer)} />}
         {verla && <Fila href={`#/progreso/semana/${pasada}`} hacer={() => localStorage.setItem('plan-semana-vista', pasada)} t="Tu semana pasada" d="Qué ha ido bien y qué cambiar" />}
         {cambio && <Fila href={`#/progreso/semana/${cambio.l}`} t={cambio.que} d="Lo que cambias esta semana" />}
         {ultimo && <Fila href={`#/entreno/${ultimo.id}`} t={`${mayus(cuando(ultimo.fecha))}, ${nombre(ultimo)}`} d={`${minutos(ultimo)} minutos, esfuerzo ${ultimo.esfuerzo}`} b={`${num(kcalDe(ultimo))} kcal`} />}
@@ -93,6 +94,7 @@ export function Hoy({ abre }) {
       <Hoja titulo="Peso y cintura" abierta={pesa} alCerrar={deja(() => setPesa(false))}><Medirse corta alAcabar={deja(() => setPesa(false))} /></Hoja>
     </main>)
 }
+const queCierra = (f) => { const s = deSalud(f); return mayus(lista(['hambre', 'energía', s.sueno == null && 'sueño', s.pasos == null && 'pasos', s.sueno != null && s.pasos != null && 'ánimo'].filter(Boolean))) }
 const diasDesde = (f) => Math.round((new Date(hoy() + 'T12:00') - new Date(f + 'T12:00')) / 864e5)
 function Nube() {
   const n = [...cola.value].length

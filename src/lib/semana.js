@@ -1,4 +1,5 @@
 // Las cuentas de la semana: lo que se ve en «Tu semana» y lo mismo que recibe la IA para escribir el informe.
+import { deSalud } from './salud.js'
 import { TURNOS, turnoDe } from './turno.js'
 import { cuentas, limpio } from '../pantallas/comida.jsx'
 import { diasEntrenados, kcalDe, minutos } from './calculo.js'
@@ -10,7 +11,8 @@ import { balance, conf, fiestaDe } from './fiestas.js'
 const media = (l) => { const x = l.filter((n) => n != null); return x.length ? x.reduce((s, n) => s + Number(n), 0) / x.length : null }
 const r1 = (n) => n == null ? null : Math.round(n * 10) / 10
 const HABITOS = ['sueno', 'agua', 'pasos', 'hambre', 'energia', 'animo']
-export const cerrado = (f) => HABITOS.some((k) => dias.value[f]?.[k] != null)
+// Lo que entra solo de Apple Salud no cierra el día: lo cierras tú
+export const cerrado = (f) => { const s = deSalud(f); return HABITOS.some((k) => dias.value[f]?.[k] != null && s[k] == null) }
 
 // Un día de comida. Entero: todas las comidas marcadas. Si una fue libre, sus calorías no se saben.
 // La comida de una fiesta no se marca ni se cuenta: el día es entero si lo es el resto

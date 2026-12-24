@@ -10,6 +10,7 @@ import { imagenDeSemana } from '../lib/imagen.js'
 import { FALLOS as MAL_IA } from './entreno.jsx'
 import { conArticulo } from './comida.jsx'
 import { laRegla, propone, plazo } from '../lib/regla.js'
+import { deSalud } from '../lib/salud.js'
 import { Regla, veredicto } from './regla.jsx'
 import { bajarArchivo } from './copia.jsx'
 
@@ -17,17 +18,20 @@ import { bajarArchivo } from './copia.jsx'
 const ESCALAS = [['hambre', 'Hambre', 'Nada', 'Mucha'], ['energia', 'Energía', 'Sin fuerzas', 'A tope'], ['animo', 'Ánimo', 'Bajo', 'Muy bien']]
 export function Cierre({ f = hoy(), alAcabar }) {
   const d = dias.value[f] ?? {}, antes = (k, si) => { const x = Object.values(dias.value).filter((y) => y.fecha < f && y[k] != null).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]; return x ? Number(x[k]) : si }
-  const [v, set] = useState({ sueno: d.sueno ?? null, agua: d.agua ?? null, pasos: d.pasos ?? '', hambre: d.hambre ?? null, energia: d.energia ?? null, animo: d.animo ?? null, nota: d.nota ?? '' }), pon = (k) => (n) => set((x) => ({ ...x, [k]: n }))
+  const [v, set] = useState({ sueno: d.sueno ?? null, agua: d.agua ?? null, pasos: d.pasos ?? '', hambre: d.hambre ?? null, energia: d.energia ?? null, animo: d.animo ?? null, nota: d.nota ?? '' }), solo = deSalud(f), pon = (k) => (n) => set((x) => ({ ...x, [k]: n }))
   const envia = async (e) => {
     e.preventDefault(); const p = parseInt(String(v.pasos).replace(/\D/g, ''), 10), pasos = Number.isFinite(p) ? Math.min(150000, p) : null
     if ([v.sueno, v.agua, pasos, v.hambre, v.energia, v.animo].every((x) => x == null)) return avisar('Toca al menos una cosa')
-    await guardarDia(f, { ...v, pasos, nota: v.nota.trim() || null }); alAcabar(); avisar(v.sueno != null && v.sueno < 6.5 ? 'Día cerrado. Hoy, a la cama antes: dormir poco da hambre.' : 'Día cerrado. Hasta mañana.')
+    // Lo que ha entrado solo no se escribe aquí: se apunta con el total del día, cuando termina
+    const { sueno, ...resto } = v, dormiste = sueno ?? solo.sueno
+    await guardarDia(f, { ...resto, ...(solo.sueno == null ? { sueno } : {}), ...(solo.pasos == null ? { pasos } : {}), nota: v.nota.trim() || null }); alAcabar(); avisar(dormiste != null && dormiste < 6.5 ? 'Día cerrado. Hoy, a la cama antes: dormir poco da hambre.' : 'Día cerrado. Hasta mañana.')
   }
   return (
     <form onSubmit={envia}>
       {ESCALAS.map(([k, t, a, b]) => <div class="escala" key={k}><h3>{t}</h3><Fichas clase="cinco" etiqueta={`${t}, del 1 (${a.toLowerCase()}) al 5 (${b.toLowerCase()})`} opciones={[1, 2, 3, 4, 5].map((n) => [n, String(n)])} valor={v[k]} alCambiar={pon(k)} /><p class="extremos" aria-hidden="true"><span>{a}</span><span>{b}</span></p></div>)}
-      <div class="contadores"><Paso t="Sueño de anoche" u="h" v={v.sueno} base={antes('sueno', 7)} max={16} pon={pon('sueno')} /><Paso t="Agua" u="L" v={v.agua} base={antes('agua', 2)} max={10} pon={pon('agua')} /></div>
-      <div class="dos"><Campo t="Pasos"><input inputMode="numeric" value={v.pasos} onInput={(e) => pon('pasos')(e.currentTarget.value)} placeholder="8.200" /></Campo><Campo t="¿Algo que contar?"><input value={v.nota} maxLength={300} onInput={(e) => pon('nota')(e.currentTarget.value)} placeholder="Cena fuera…" autocomplete="off" /></Campo></div>
+      {(solo.sueno != null || solo.pasos != null) && <p class="gris">{mayus(lista([solo.sueno != null && `${num(solo.sueno, 1)} horas de sueño`, solo.pasos != null && `${num(solo.pasos)} pasos`].filter(Boolean)))}: han entrado solos.</p>}
+      <div class="contadores">{solo.sueno == null && <Paso t="Sueño de anoche" u="h" v={v.sueno} base={antes('sueno', 7)} max={16} pon={pon('sueno')} />}<Paso t="Agua" u="L" v={v.agua} base={antes('agua', 2)} max={10} pon={pon('agua')} /></div>
+      <div class={solo.pasos == null ? 'dos' : ''}>{solo.pasos == null && <Campo t="Pasos"><input inputMode="numeric" value={v.pasos} onInput={(e) => pon('pasos')(e.currentTarget.value)} placeholder="8.200" /></Campo>}<Campo t="¿Algo que contar?"><input value={v.nota} maxLength={300} onInput={(e) => pon('nota')(e.currentTarget.value)} placeholder="Cena fuera…" autocomplete="off" /></Campo></div>
       <Boton type="submit">Cerrar el día</Boton>
     </form>)
 }

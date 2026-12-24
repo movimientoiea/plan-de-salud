@@ -9,10 +9,10 @@ export const nube = createClient(__NUBE__, __CLAVE__, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'plan-sesion' },
 })
 
-const TABLAS = ['entrenos', 'medidas', 'retratos', 'dietas', 'dias', 'semanas', 'platos']
+const TABLAS = ['entrenos', 'medidas', 'retratos', 'dietas', 'dias', 'semanas', 'platos', 'salud']
 // ---------- Base de datos del móvil ----------
 const abierta = new Promise((ok, mal) => {
-  const r = indexedDB.open('plan-de-salud', 5)
+  const r = indexedDB.open('plan-de-salud', 6)
   r.onupgradeneeded = () => {
     const d = r.result, crea = (n, o) => d.objectStoreNames.contains(n) || d.createObjectStore(n, o)
     for (const t of TABLAS) crea(t, { keyPath: 'id' })
@@ -64,7 +64,7 @@ export const avisar = (texto, accion, hacer) => { const id = Date.now(); toast.v
 
 // ---------- Lo que escribe la app (lo demás es del servidor) ----------
 const CAMPOS = {
-  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'tope_ia_usd', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla'],
+  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'tope_ia_usd', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla', 'salud'],
   entrenos: ['id', 'fecha', 'empezado', 'tabla_desde', 'titulo', 'tipo', 'bloques', 'texto', 'calentamiento_min', 'tabla_min', 'esfuerzo', 'peso_kg', 'kcal', 'kcal_reloj', 'nota', 'fase', 'tiene_foto', 'leida', 'borrado'],
   medidas: ['id', 'fecha', 'kg', 'grasa', 'cintura', 'pecho', 'cadera', 'cuello', 'brazo_i', 'brazo_d', 'muslo_i', 'muslo_d', 'hombros', 'antebrazo_i', 'antebrazo_d', 'gemelo_i', 'gemelo_d', 'origen', 'borrado'],
   retratos: ['id', 'fecha', 'pose', 'ancho', 'alto', 'borrado'],
@@ -72,9 +72,10 @@ const CAMPOS = {
   dias: ['id', 'fecha', 'menu', 'comidas', 'extras', 'antojos', 'suplementos', 'agua', 'sueno', 'pasos', 'animo', 'energia', 'hambre', 'nota', 'fiesta', 'turno', 'borrado'],
   semanas: ['id', 'lunes', 'resumen', 'borrado'],
   platos: ['id', 'fecha', 'hora', 'comida', 'fotos', 'nota', 'titulo', 'items', 'kcal', 'p', 'h', 'g', 'leida', 'apuntado', 'antes', 'elegida', 'contexto', 'afina', 'real', 'ajuste', 'borrado'],
+  salud: [], // solo la escribe el servidor, con lo que manda el atajo del iPhone
 }
 const elegir = (o, ks) => Object.fromEntries(ks.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]))
-const senal = { entrenos: todos, medidas: todasMedidas, retratos: todosRetratos, dietas: todasDietas, dias: todosDias, semanas: todasSemanas, platos: todosPlatos }
+const senal = { entrenos: todos, medidas: todasMedidas, retratos: todosRetratos, dietas: todasDietas, dias: todosDias, semanas: todasSemanas, platos: todosPlatos, salud: todaSalud }
 const meter = (t, fila) => { const s = senal[t], hay = s.value.some((x) => x.id === fila.id); s.value = hay ? s.value.map((x) => x.id === fila.id ? fila : x) : [...s.value, fila] }
 
 // La marca de «pendiente de subir» se pone en el mismo instante en que tocas algo, antes de guardar nada:
@@ -271,7 +272,7 @@ async function ponerLectura(e) {
 
 // ---------- Comida ----------
 // Un día tiene siempre el mismo identificador, aunque se apunte desde dos aparatos
-async function idDe(t) { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(quien.value + t)))].map((b) => b.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}` }
+export async function idDe(t) { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(quien.value + t)))].map((b) => b.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}` }
 export async function guardarDia(fecha, cambios) { const d = dias.value[fecha]; return guardar('dias', { ...(d ? {} : { comidas: {}, extras: [], antojos: [], suplementos: {} }), ...cambios, id: d?.id ?? await idDe(fecha), fecha }) }
 export async function activarDieta(id) { for (const d of dietas.value) if (d.activa !== (d.id === id)) await guardar('dietas', { id: d.id, activa: d.id === id }) }
 export async function nuevaDieta({ nombre, desde, capturas = [], menus = [] }) {
