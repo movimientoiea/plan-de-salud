@@ -9,6 +9,8 @@ import { gastoReal, semaforo } from '../lib/gasto.js'
 import { imagenDeSemana } from '../lib/imagen.js'
 import { FALLOS as MAL_IA } from './entreno.jsx'
 import { conArticulo } from './comida.jsx'
+import { laRegla, propone } from '../lib/regla.js'
+import { Regla, veredicto } from './regla.jsx'
 import { bajarArchivo } from './copia.jsx'
 
 // ---------- Cerrar el día ----------
@@ -79,6 +81,7 @@ export function Semana({ desde }) {
     {sem && <><TresPlomadas l={sem.l.map(([t, n, u, mal]) => [t, n == null ? '–' : signo(n, u), n == null ? 'sin datos' : mal || 'a plomo', mal ? mal === 'sube' ? 1 : -1 : 0])} />
       {sem.porque.length ? sem.porque.map((t) => <p key={t}>{t}</p>) : <p class="gris">Cuando algo se va de su sitio, su plomada se inclina y te digo por qué.</p>}</>}
     <Gasto fin={esta ? hoy() : s.fin} calla={!esta && entre(s.fin, hoy()) > 7} />
+    {sem && laRegla() && <ul class="filas"><Fila href="#/progreso/comida" t="Tu plan contra el picoteo" d={veredicto(laRegla())} /></ul>}
     {sem && <h2 class="titular">{titular({ ...s, fiestas: [] }, esta)}</h2>}
     <Esfera puntos={dd.map((d) => d.letra)} hechos={hh} reposo n={s.entrenos.n} de={`de ${meta}`} talla={330} dice={`Días entrenados: ${s.entrenos.n} de ${meta}${hh.length ? `. ${mayus(lista(hh.map((i) => di(dd[i].fecha, 'dia'))))}` : ''}`} />
     {s.hay ? <Informe l={l} s={s} esta={esta} key={l}>{numeros}</Informe> : <p>{esta ? 'Aquí se junta todo lo que apuntas: entreno, comida, antojos, cuerpo y descanso.' : 'Esa semana no apuntaste nada.'}</p>}
@@ -138,8 +141,9 @@ export function DeComida() {
   return (<>
     <div class="junto poco"><Cabecera titulo={cuentan.length ? `${ent.length} de ${cuentan.length} ${cuentan.length === 1 ? 'día' : 'días'} con todo el plan` : 'Aún sin un día entero'} />
       <p class="gris">{hoyC && !hoyC.entero && hoyC.faltan.length ? `Hoy aún no cuenta: te ${hoyC.faltan.length === 1 ? 'falta' : 'faltan'} ${lista(hoyC.faltan.map(conArticulo))}.` : 'De los que has apuntado en los 14 últimos días.'}</p></div>
+    <Regla hay={an.length > 0} />
     {con.length > 0 && <Catorce q={q} h={h} />}
-    {an.length > 0 && <section><div class="junto poco"><h2 class="titular">A qué hora llegan los antojos</h2>{hora != null && <p>De {hora} a {hora + 2} es tu hora. Come algo de tu plan un rato antes.</p>}</div>
+    {an.length > 0 && <section><div class="junto poco"><h2 class="titular">A qué hora llegan los antojos</h2>{hora != null && !laRegla() && propone().falta && <p>De {hora} a {hora + 2} es tu hora. Come algo de tu plan un rato antes.</p>}</div>
       {Object.keys(tarde).length > 0 && <EsferaHoras tramos={tarde} toca={hora} dice={`Antojos por hora: ${Object.entries(tarde).map(([k, n]) => `de ${k} a ${+k + 2}, ${n}`).join('; ')}`} />}
       <p class="gris centrado">{an.length === 1 ? 'Uno' : mayus(enLetra(an.length))} en los últimos 60 días. {pasan ? `Has dejado pasar ${pasan === 1 ? 'uno' : enLetra(pasan)}.` : ''}</p></section>}
     {le.length > 0 && <section><h2>Lo que más se cuela</h2><ul class="filas">{le.map((x) => <Fila key={x.n} t={mayus(x.n)} d={VECES(x.v)} b={`${num(x.kcal)} kcal`} />)}</ul></section>}
