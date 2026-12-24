@@ -14,6 +14,7 @@ import { Preguntar } from './pantallas/quecomo.jsx'
 import { Camara } from './pantallas/camara.jsx'
 import { Copia } from './pantallas/copia.jsx'
 import { repasarAvisos } from './lib/avisos.js'
+import { Frente } from './pantallas/frente.jsx'
 import { Salud } from './pantallas/salud.jsx'
 import { asentar } from './lib/salud.js'
 import { repasarCopias } from './lib/copia.js'
@@ -34,7 +35,7 @@ function App() {
   }
   const dentro = a === 'entreno'
   return (<>
-    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : <Comida />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'salud' ? <Salud /> : <Yo abre={b} key={r} />) : <Hoy abre={a === 'hoy' ? b : null} />}
+    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : <Comida />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : <Hoy abre={a === 'hoy' ? b : null} />}
     {!dentro && <nav class="menu" aria-label="Secciones">{MENU.map(([h, i, t]) => { const si = r.startsWith(h); return <a key={h} href={'#' + h} class={si ? 'si' : ''} aria-current={si ? 'page' : undefined}><Icono n={i} /><span>{t}</span></a> })}</nav>}
     <Toast dentro={dentro} />
   </>)

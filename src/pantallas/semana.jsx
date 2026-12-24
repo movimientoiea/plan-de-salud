@@ -11,6 +11,7 @@ import { FALLOS as MAL_IA } from './entreno.jsx'
 import { conArticulo } from './comida.jsx'
 import { laRegla, propone, plazo } from '../lib/regla.js'
 import { deSalud } from '../lib/salud.js'
+import { ocupa } from '../lib/frente.js'
 import { Regla, veredicto } from './regla.jsx'
 import { bajarArchivo } from './copia.jsx'
 
@@ -101,6 +102,7 @@ function Gasto({ fin, calla }) {
 }
 // Lo que se propuso cambiar: sale en Hoy durante la semana siguiente
 export function loQueCambia(f = hoy()) {
+  if (ocupa(f)) return null // un solo frente cada vez
   const w = [lunes(f), suma(lunes(f), -7)].map((l) => semanas.value[l]).find((x) => x?.resumen?.puesto && x.informe?.cambio && entre(x.resumen.puesto, f) < 7)
   return w ? { que: w.informe.cambio.que, l: w.lunes } : null
 }
@@ -118,7 +120,7 @@ function DeLaIA({ l, s, esta, children }) {
   if (i) return (<div class="informe">
     <ul class="hechas">{(i.bien ?? []).map((x, n) => <li key={n}><Marca /><span>{x}</span></li>)}</ul>
     {i.aviso && <Aviso tono="ojo" icono="ojo">{i.aviso}</Aviso>}
-    {i.cambio && <section class="banda"><h3>Una sola cosa que cambiar</h3><h2 class="titular">{i.cambio.que}</h2><p>{i.cambio.como}</p>
+    {i.cambio && !(entre(s.fin, hoy()) <= 7 && ocupa()) && <section class="banda"><h3>Una sola cosa que cambiar</h3><h2 class="titular">{i.cambio.que}</h2><p>{i.cambio.como}</p>
       {w.resumen?.puesto ? <p class="nota hecho"><Icono n="bien" t={20} />Puesto: lo tienes en Hoy</p> : entre(s.fin, hoy()) <= 7 && <Boton onClick={() => { guardar('semanas', { id: w.id, lunes: l, resumen: { ...w.resumen, puesto: hoy() } }); avisar('Puesto. Te lo recuerdo en Hoy toda la semana.') }}>Ponerlo en mi semana</Boton>}</section>}
     {children}
     <section><h2>{i.titular}</h2>

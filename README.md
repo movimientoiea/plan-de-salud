@@ -8,6 +8,7 @@ Aplomo (antes «Plan de salud») es una app web personal (PWA) de entreno, comid
 - **Marca:** `src/app.css` (colores de día y de noche con `light-dark()`, tamaños y espacios) y `src/piezas/marca.jsx` (la esfera, la plomada, el disco, la regla). La regla del color: el rojo es solo para lo que toca ahora; lo hecho va en grafito. La letra es Archivo, con licencia SIL OFL 1.1 (`publico/letra/OFL.txt`), y se sirve desde la propia app. `src/lib/imagen.js` dibuja la semana para «Guardar como imagen»: sin peso ni medidas.
 - **Datos:** `src/lib/datos.js`. Todo se guarda primero en el móvil (IndexedDB) y se sube cuando hay cobertura, con una cola. Lo que se toca queda marcado al instante como pendiente, para que lo que esté bajando no lo pise. Cada persona solo lee y escribe lo suyo (reglas RLS).
 - **Cuentas:** `calculo.js` (calorías y marcas; el gasto se estima con los MET del Compendio de Actividad Física de 2024), `alimentos.js` (tabla propia de alimentos), `semana.js` (la semana y lo que recibe la IA), `fiestas.js` (los días de fiesta: esa comida no se cuenta y la meta es no coger peso), `camara.js` (compara lo que ve la IA con platos ya pesados y corrige el tamaño a partir de 10 fotos).
+- **Un solo frente cada vez:** `frente.js` y `pantallas/frente.jsx`. Un programa opcional para dejar de fumar, apagado de serie: preparación, un toque al día durante 4 semanas y repasos hasta el año. Mientras ocupa el frente, la app no propone cambiar nada más. Los textos son fijos y no pasan por la IA. Nunca nombra medicinas ni dosis, una recaída no resta y el aviso del móvil no dice de qué va.
 - **Copia de seguridad:** `llave.js` (la llave y cómo se abre una copia) y `copia.js` (encenderla, ver la última y devolver lo que falte). La llave se crea en el móvil y se enseña una vez; a la nube solo va su mitad pública, que sirve para cerrar.
 - **Servidor (Supabase):** tablas `perfil`, `entrenos`, `medidas`, `retratos`, `dietas`, `dias`, `platos`, `semanas`, `avisos`, `copias`; cajón privado `fotos`; y cuatro funciones:
   - `alta`: crea el acceso con una invitación de un solo uso.
@@ -32,6 +33,8 @@ Las pruebas arrancan las funciones de verdad con Deno, así que hacen falta en `
 `pruebas/carrera.py` toca muchas cosas seguidas mientras se sube y se baja, y comprueba que no se pierde ningún toque.
 
 `pruebas/salud.py` manda lo que mandaría el atajo del iPhone, como lo escribe el iPhone, y comprueba qué entra, qué no y cuándo se apunta en el día.
+
+`pruebas/frente.py` recorre el programa entero, de la preparación al año, con sus avisos. `pruebas/medir-frente.py` mide sus pantallas.
 
 `pruebas/copia.py` hace la copia como la hace el servidor, la abre también con otra biblioteca (Python, `cryptography`), pierde la nube entera y lo recupera todo en una cuenta nueva: datos y fotos, idénticos.
 

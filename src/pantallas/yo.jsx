@@ -12,6 +12,7 @@ import { cuanto } from './camara.jsx'
 import { bajarArchivo, diceCopia } from './copia.jsx'
 import { laLlave, repasarCopias } from '../lib/copia.js'
 import { llegado } from '../lib/salud.js'
+import { elFrente, fase, total } from '../lib/frente.js'
 import { puestos } from '../lib/turno.js'
 import { AjustesTurnos } from './turno.jsx'
 
@@ -60,6 +61,7 @@ export function Yo({ abre }) {
         <Con ic="campana" t="Avisos" si={avisos} hacer={() => setAv(true)} d={avisos ? mayus(['antojo', 'noche', 'medirse'].filter((k) => p.avisos[k]?.si).map((k) => k === 'medirse' ? 'medirte' : `${k === 'antojo' ? 'hora mala' : 'cierre'} a las ${p.avisos[k].h}`).join(', ')) || 'Ninguno puesto' : 'Tu hora mala, el cierre y medirte'} />
         <Con ic="luna" t="Mis turnos" si={puestos()} hacer={() => setTu(true)} cambia={() => puestos() ? guardarPerfil({ turnos: { ...p.turnos, si: false } }) : setTu(true)} d={puestos() ? 'Cada mañana, en Hoy, un toque' : 'Oficina, sala de día, de noche o libre'} />
         <Fila icono="pulso" href="#/yo/salud" t="Apple Salud" d={llegado.value ? `Entran solos ${enLista(['pasos', 'sueno', 'kg'].filter((k) => llegado.value[k]).map((k) => ({ pasos: 'los pasos', sueno: 'el sueño', kg: 'el peso' })[k]))}` : 'Pasos, sueño y peso, sin apuntarlos'} />
+        <Fila icono="hoy" href="#/yo/frente" t="Dejar de fumar" d={!elFrente() ? 'Un programa corto, para cuando tú quieras' : fase() === 'prep' ? 'Preparando tu día' : total() === 1 ? 'Un día en total' : `${num(total())} días en total`} />
         {(navidad() || enFiestas()) && <Con ic="fiesta" t="Modo Navidad" si={fiestas} hacer={() => setFi(true)} d={fiestas ? `Puesto, con ${Object.keys(conf().dias).length} días de fiesta` : 'Hasta Reyes, la meta es mantenerte'} />}</ul></section>
       <section><h2>Tus datos</h2><ul class="filas">
         <Fila icono="nube" hacer={() => sincronizar()} t="Tu nube" d={sinc.value === 'subiendo' ? 'Subiendo…' : n ? `${n === 1 ? 'Falta 1 cosa' : `Faltan ${n} cosas`} por subir` : 'Todo guardado'} />

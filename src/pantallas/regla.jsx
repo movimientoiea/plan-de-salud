@@ -4,6 +4,7 @@ import { Plomada } from '../piezas/marca.jsx'
 import { avisar, guardarPerfil, perfil } from '../lib/datos.js'
 import { aqui } from '../lib/avisos.js'
 import { dias as entre, hoy, num } from '../lib/fechas.js'
+import { ocupa } from '../lib/frente.js'
 import { HAGO, PIDE, avisoDe, frase, laRegla, propone, repasaRegla, sirve } from '../lib/regla.js'
 
 const PIDES = Object.keys(PIDE).map((k) => [k, { dulce: 'Dulce', patatas: 'Salado', aburrido: 'Me aburro', cansado: 'Cansancio' }[k]]), HAGOS = [['plan', 'Adelanto la merienda'], ['cena', 'Pongo ya la cena'], ['infusion', 'Una infusión'], ['paseo', 'Salgo de la cocina']]
@@ -24,6 +25,8 @@ export function Regla({ hay }) {
   const pon = (x, t) => { guardarPerfil({ regla: { si: true, h: x.h, que: x.que, hago: x.hago, ...(x.texto ? { texto: x.texto } : {}), desde: hoy(), aviso: true, frase: frase(x) } }); avisar(t) }
   const quita = () => { const antes = r; guardarPerfil({ regla: { ...r, si: false, quitada: hoy() } }); avisar('Quitada', 'Deshacer', () => guardarPerfil({ regla: antes })) }
   const hoja = <Hoja titulo="Tu plan contra el picoteo" abierta={!!cambia} alCerrar={() => setCambia(null)}>{cambia && <Cambiar x={cambia} alGuardar={(x) => { pon(x, 'Hecho: esta es la tuya'); setCambia(null) }} />}</Hoja>
+  // Un solo frente cada vez: con otro en marcha no se propone este
+  if (!r && ocupa()) return hay ? <section class="junto poco"><h2>Tu plan contra el picoteo</h2><p class="gris">Ahora estás con otro cambio. Este te lo propongo cuando acabes: un solo frente cada vez.</p></section> : null
   if (!r && p.falta) return hay ? <section class="junto poco"><h2>Tu plan contra el picoteo</h2><p class="gris">{p.falta === 'dias' ? 'Con dos semanas de apuntes te propongo una sola frase para tu hora mala.' : p.falta === 'antojos' ? 'Toca «Tengo antojo» cuando te llegue uno. Con cinco, te propongo una sola frase para tu hora mala.' : 'Tus antojos llegan a horas distintas: aún no hay una hora que atacar.'}</p></section> : null
   // Recién quitada no insiste
   if (!r && q && entre(q, hoy()) < 14 && !otra) return <section class="junto poco"><h2>Tu plan contra el picoteo</h2><p class="gris">Lo has quitado. En dos semanas te propongo otro.</p><Boton tipo="texto" onClick={() => setOtra(true)}>Proponme uno ya</Boton></section>
