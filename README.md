@@ -32,7 +32,7 @@ Las pruebas arrancan las funciones de verdad con Deno, así que hacen falta en `
 
 `pruebas/copia.py` hace la copia como la hace el servidor, la abre también con otra biblioteca (Python, `cryptography`), pierde la nube entera y lo recupera todo en una cuenta nueva: datos y fotos, idénticos.
 
-`pruebas/medir.py` mide cada pantalla a cuatro anchos, en claro y en oscuro: contraste sobre los píxeles, tamaño de lo que se pulsa y desbordes. Tiene que dar 0 fallos antes de publicar.
+`pruebas/medir.py` mide cada pantalla a cuatro anchos, en claro y en oscuro: contraste sobre los píxeles, tamaño de lo que se pulsa y desbordes. Tiene que dar 0 fallos antes de publicar. `pruebas/medir-mejoras.py` hace lo mismo con el domingo, los pesos propuestos, los turnos y el plan contra el picoteo.
 
 ## Abrir una copia sin la app
 

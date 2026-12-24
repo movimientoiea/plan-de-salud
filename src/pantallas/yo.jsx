@@ -44,8 +44,8 @@ export function Datos({ alAcabar, nuevo }) {
 }
 export const Bienvenida = () => <main class="pantalla"><Cabecera titulo="Unos datos y empezamos" /><p>{medidas.value.length ? 'Ya he metido lo que me has contado. Repásalo y pon lo que falte: la altura me sirve para calcular tu grasa con la cinta.' : 'Con el peso me basta para las calorías. Lo demás afina lo que te digo, y puedes dejarlo para luego.'}</p><Datos nuevo alAcabar={() => { ir('/hoy', true); scrollTo(0, 0) }} /></main>
 
-export function Yo() {
-  const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(false), [fi, setFi] = useState(false), [tu, setTu] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
+export function Yo({ abre }) {
+  const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(abre === 'avisos'), [fi, setFi] = useState(false), [tu, setTu] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
   useEffect(() => { estadoIA(); repasarAvisos(); repasarCopias() }, [])
   const bajar = async () => bajarArchivo(await copiaDeDatos(), `Aplomo ${new Date().toISOString().slice(0, 10)}.json`)
   const avisos = p.avisos?.si && aqui.value, fiestas = enFiestas(navidad()?.desde), copia = laLlave(), dd = p.dias_semana ?? 3, parte = i ? Math.min(100, i.gastado / (i.tope || 1) * 100) : 0

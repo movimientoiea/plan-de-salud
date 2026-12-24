@@ -10,6 +10,8 @@ const min = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b 
 const todos = (desde, hasta) => Object.values(dias.value).filter((d) => d.fecha >= desde && d.fecha <= hasta).flatMap((d) => (d.antojos ?? []).map((a) => ({ ...a, f: d.fecha }))).filter((a) => /^\d\d:\d\d$/.test(a.h ?? ''))
 const en = (l, h) => l.filter((a) => { const k = min(a.h) - h * 60; return k >= 0 && k < 120 })
 
+// De cuántos días salen las cuentas: los que llevas apuntando, hasta 60
+export const plazo = (dia = hoy()) => { const l = Object.values(dias.value).map((d) => d.fecha).filter((f) => f <= dia && f >= suma(dia, -59)).sort(); return l.length ? entre(l[0], dia) + 1 : 0 }
 // La propuesta, con su motivo. Hacen falta dos semanas de apuntes, cinco antojos y que casi la mitad lleguen a la misma hora
 export function propone(dia = hoy()) {
   const l = todos(suma(dia, -59), dia), con = Object.values(dias.value).filter((d) => d.fecha >= suma(dia, -59) && d.fecha <= dia).map((d) => d.fecha).sort()
@@ -22,7 +24,7 @@ export function propone(dia = hoy()) {
   // Lo que ya te ha salido bien manda. Si nada destaca, lo que encaja con lo que pide el cuerpo
   const hago = que === 'cansado' ? 'cena' : paso > plan ? que === 'aburrido' ? 'paseo' : 'infusion' : plan > 0 ? h >= 20 ? 'cena' : 'plan' : que === 'aburrido' ? 'paseo' : h >= 20 ? 'cena' : 'plan'
   const bien = hago === 'plan' || hago === 'cena' ? plan : paso, con_ello = bien + mal
-  const motivo = `Sale de tus últimos ${Math.min(60, entre(con[0], dia) + 1)} días: ${n} de ${l.length} antojos llegan entre las ${h} y las ${h + 2}${bien > 0 ? `, y ${hago === 'plan' || hago === 'cena' ? 'tirar de tu plan' : 'esperar un poco'} te funcionó ${bien} de ${con_ello} veces` : ''}.`
+  const motivo = `Sale de tus últimos ${plazo(dia)} días: ${n} de ${l.length} antojos llegan entre las ${h} y las ${h + 2}${bien > 0 ? `, y ${hago === 'plan' || hago === 'cena' ? 'tirar de tu plan' : 'esperar un poco'} te funcionó ${bien} de ${con_ello} veces` : ''}.`
   return { h: `${dos(h)}:00`, que, hago, motivo }
 }
 export const laRegla = () => { const r = perfil.value?.regla; return r?.si ? r : null }

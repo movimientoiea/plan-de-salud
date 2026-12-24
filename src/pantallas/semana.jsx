@@ -9,7 +9,7 @@ import { gastoReal, semaforo } from '../lib/gasto.js'
 import { imagenDeSemana } from '../lib/imagen.js'
 import { FALLOS as MAL_IA } from './entreno.jsx'
 import { conArticulo } from './comida.jsx'
-import { laRegla, propone } from '../lib/regla.js'
+import { laRegla, propone, plazo } from '../lib/regla.js'
 import { Regla, veredicto } from './regla.jsx'
 import { bajarArchivo } from './copia.jsx'
 
@@ -134,18 +134,20 @@ const VECES = (n) => n === 1 ? 'Una vez' : `${n} veces`
 export function DeComida() {
   const h = hoy(), q = Array.from({ length: 14 }, (_, i) => { const f = suma(h, i - 13); return { f, c: comido(f) } }), con = q.filter((x) => x.c), hoyC = q.at(-1).c, cuentan = con.filter((x) => x.f !== h || x.c.entero), ent = cuentan.filter((x) => x.c.plan)
   const dd = Object.values(dias.value).filter((d) => entre(d.fecha, h) < 60 && d.fecha <= h), horas = {}, ex = {}, an = dd.flatMap((d) => d.antojos ?? []), pasan = an.filter((a) => a.fin && a.fin !== 'comi').length
-  for (const a of an) { const k = Math.floor(parseInt(a.h, 10) / 2) * 2; horas[k] = (horas[k] ?? 0) + 1 }
+  // Los tramos son de dos horas y casan con los de tu frase, si la hay: los mismos números arriba y abajo
+  const pr = propone(), suya = laRegla()?.h ?? pr.h, mia = suya ? parseInt(suya, 10) : null, par = (mia ?? 0) % 2
+  for (const a of an) { const k = Math.floor((parseInt(a.h, 10) - par) / 2) * 2 + par; horas[k] = (horas[k] ?? 0) + 1 }
   for (const d of dd) for (const x of d.extras ?? []) { const e = (ex[x.n] ??= { n: x.n, v: 0, kcal: 0 }); e.v++; e.kcal += x.kcal }
-  const tarde = Object.fromEntries(Object.entries(horas).filter(([k]) => +k >= 12)), top = Object.entries(horas).sort((a, b) => b[1] - a[1])[0], hora = top && top[1] > 1 ? +top[0] : null, le = Object.values(ex).sort((a, b) => b.kcal - a.kcal).slice(0, 5)
+  const tarde = Object.fromEntries(Object.entries(horas).filter(([k]) => +k >= 12 - par && !(+k === 11 && horas[23]))), top = Object.entries(horas).sort((a, b) => b[1] - a[1])[0], hora = mia ?? (top && top[1] > 1 ? +top[0] : null), le = Object.values(ex).sort((a, b) => b.kcal - a.kcal).slice(0, 5)
   if (!con.length && !an.length && !le.length) return <div class="junto poco"><Cabecera titulo="Tu comida" /><p>Marca tus comidas en Comida y aquí verás los días que cumples, a qué hora llegan los antojos y qué se cuela más.</p></div>
   return (<>
+    <Regla hay={an.length > 0} />
     <div class="junto poco"><Cabecera titulo={cuentan.length ? `${ent.length} de ${cuentan.length} ${cuentan.length === 1 ? 'día' : 'días'} con todo el plan` : 'Aún sin un día entero'} />
       <p class="gris">{hoyC && !hoyC.entero && hoyC.faltan.length ? `Hoy aún no cuenta: te ${hoyC.faltan.length === 1 ? 'falta' : 'faltan'} ${lista(hoyC.faltan.map(conArticulo))}.` : 'De los que has apuntado en los 14 últimos días.'}</p></div>
-    <Regla hay={an.length > 0} />
     {con.length > 0 && <Catorce q={q} h={h} />}
-    {an.length > 0 && <section><div class="junto poco"><h2 class="titular">A qué hora llegan los antojos</h2>{hora != null && !laRegla() && propone().falta && <p>De {hora} a {hora + 2} es tu hora. Come algo de tu plan un rato antes.</p>}</div>
+    {an.length > 0 && <section><div class="junto poco"><h2 class="titular">A qué hora llegan los antojos</h2>{hora != null && !laRegla() && pr.falta && <p>De {hora} a {hora + 2} es tu hora. Come algo de tu plan un rato antes.</p>}</div>
       {Object.keys(tarde).length > 0 && <EsferaHoras tramos={tarde} toca={hora} dice={`Antojos por hora: ${Object.entries(tarde).map(([k, n]) => `de ${k} a ${+k + 2}, ${n}`).join('; ')}`} />}
-      <p class="gris centrado">{an.length === 1 ? 'Uno' : mayus(enLetra(an.length))} en los últimos 60 días. {pasan ? `Has dejado pasar ${pasan === 1 ? 'uno' : enLetra(pasan)}.` : ''}</p></section>}
+      <p class="gris centrado">{an.length === 1 ? 'Uno' : mayus(enLetra(an.length))} en los últimos {plazo(h)} días. {pasan ? `Has dejado pasar ${pasan === 1 ? 'uno' : enLetra(pasan)}.` : ''}</p></section>}
     {le.length > 0 && <section><h2>Lo que más se cuela</h2><ul class="filas">{le.map((x) => <Fila key={x.n} t={mayus(x.n)} d={VECES(x.v)} b={`${num(x.kcal)} kcal`} />)}</ul></section>}
   </>)
 }

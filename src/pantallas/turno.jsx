@@ -6,18 +6,20 @@ import { hoy } from '../lib/fechas.js'
 import { TURNOS, horasDe, pasosDe, puestos, turnoDe } from '../lib/turno.js'
 import { cuentas } from './comida.jsx'
 
-// Un toque al empezar el día. Tocar otra vez el mismo lo quita
+// Un toque al empezar el día. Ya elegido, se queda en una línea con «Cambiar»; tocar otra vez el mismo lo quita
 export function MarcaTurno({ f = hoy() }) {
+  const t = turnoDe(f), [cambia, setCambia] = useState(false)
   if (!puestos()) return null
-  const t = turnoDe(f); return <Fichas clase="de-turno" etiqueta="Cómo es tu día" opciones={TURNOS} valor={t} alCambiar={(n) => guardarDia(f, { turno: n === t ? '' : n })} />
+  if (t && !cambia) return <div class="de-turno turno-puesto"><b>{TURNOS.find(([k]) => k === t)[1]}</b><Boton tipo="texto" aria-label="Cambiar cómo es tu día" onClick={() => setCambia(true)}>Cambiar</Boton></div>
+  return <Fichas clase="de-turno" etiqueta="Cómo es tu día" opciones={TURNOS} valor={t} alCambiar={(n) => { setCambia(false); guardarDia(f, { turno: n === t ? '' : n }) }} />
 }
 export const conReloj = (a) => a && (a.t === 'dia' || a.t === 'noche')
+const pasos = (a) => pasosDe(a, cuentas(a.f).comidas.filter((c) => !c.fiesta))
 export function DiaDeTurno({ a }) {
-  const { comidas } = cuentas(a.f), { l, toca } = pasosDe(a, comidas.filter((c) => !c.fiesta)), h = horasDe(a.t)
-  return (<>
-    <Reloj24 de={h.de} a={h.a} toca={toca} dice={`Reloj de 24 horas: sala de ${h.de} a ${h.a}${toca ? `. Ahora toca ${toca.corto}, a las ${toca.h}` : ''}`} />
-    <ul class="filas de-turno-l">{l.map((x) => <li key={x.k}><div><span><b>{x.t}</b><small>{x.d}</small></span><b class="dato">{x.h}</b></div></li>)}</ul></>)
+  const { toca } = pasos(a), h = horasDe(a.t)
+  return <Reloj24 de={h.de} a={h.a} toca={toca} dice={`Reloj de 24 horas: sala de ${h.de} a ${h.a}${toca ? `. Ahora toca ${toca.corto}, a las ${toca.h}` : ''}`} />
 }
+export const FilasDeTurno = ({ a }) => <ul class="filas de-turno-l">{pasos(a).l.map((x) => <li key={x.k}><div><span><b>{x.t}</b><small>{x.d}</small></span><b class="dato">{x.h}</b></div></li>)}</ul>
 // En Yo: las horas de cada tipo de día
 export function AjustesTurnos({ alAcabar }) {
   const p = perfil.value?.turnos ?? {}, [t, setT] = useState('noche'), h = horasDe(t), av = perfil.value?.avisos, pon = (c) => guardarPerfil({ turnos: { ...p, si: true, [t]: { ...p[t], ...c } } })

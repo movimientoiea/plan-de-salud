@@ -16,7 +16,7 @@ import { AjustesFiestas, DiaDeFiesta, LineaDeFiestas, avisosDeFiestas } from './
 import { deAnoche } from './quecomo.jsx'
 import { LineaDeCopia, copiaParada } from './copia.jsx'
 import { ahoraMismo, cierraMañana, turnoDe } from '../lib/turno.js'
-import { DiaDeTurno, MarcaTurno, conReloj } from './turno.jsx'
+import { DiaDeTurno, FilasDeTurno, MarcaTurno, conReloj } from './turno.jsx'
 
 export async function conFoto(archivo) {
   try { const e = await nuevoEntreno({ foto: await prepararFoto(archivo) }); ir(`/entreno/${e.id}`) } catch { avisar('Esa imagen no se puede abrir. Prueba con otra foto.') }
@@ -33,8 +33,8 @@ export function Hoy({ abre }) {
   // Lo que abre un aviso al tocarlo
   useEffect(() => { if (abre === 'antojo' && dieta.value) setHoja('antojo'); if (abre === 'cierre') setCierra(dia); if (abre === 'cierre-ayer') setCierra(ayer); if (abre === 'medirse') setPesa(true) }, [abre])
   const deja = (f) => () => { f(); if (abre) ir('/hoy', true) }
-  const fi = fiestaDe(dia), cambio = loQueCambia(), quedaHoy = !deHoy && !medio && faltan > 0, nombre = (e) => minus(e.titulo || TIPOS[e.tipo])
-  const titulo = enSala && !fi && medio?.fecha !== dia ? tn.t === 'noche' ? 'Noche de sala' : 'Día de sala' : fi ? fi.nombre : !h.length ? 'Empieza por una foto' : medio?.fecha === dia ? `Hoy, ${medio.titulo ? minus(medio.titulo) : 'entreno'}` : deHoy ? 'Hoy, hecho' : faltan <= 0 ? 'Semana hecha' : 'Hoy, entreno'
+  const fi = fiestaDe(dia), cambio = loQueCambia(), quedaHoy = medio?.fecha === dia || (!deHoy && !medio && faltan > 0), nombre = (e) => minus(e.titulo || TIPOS[e.tipo])
+  const titulo = tn && !fi && (enSala || h.length) ? { noche: 'Noche de sala', dia: 'Día de sala', oficina: 'Día de oficina', libre: 'Día libre' }[tn.t] : fi ? fi.nombre : !h.length ? 'Empieza por una foto' : medio?.fecha === dia ? `Hoy, ${medio.titulo ? minus(medio.titulo) : 'entreno'}` : deHoy ? 'Hoy, hecho' : faltan <= 0 ? 'Semana hecha' : 'Hoy, entreno'
   const frase = !h.length ? 'Haz una foto a la tabla de tu gimnasio. Yo la leo, y al acabar tú solo me dices el esfuerzo y los minutos.' : faltan <= 0 ? deHoy ? 'Semana hecha. Ahora, a descansar.' : 'Lo que hagas ahora, de regalo.' : deHoy ? `Te ${faltan === 1 ? 'queda otro' : `quedan otros ${enLetra(faltan)}`} esta semana.` : faltan === 1 ? 'Con otro más, semana hecha.' : n ? `Con otros ${enLetra(faltan)}, semana hecha.` : `Esta semana tocan ${enLetra(faltan)}.`
   const olvidado = h.length >= 4 ? musculos(h).filter((m) => m.dias >= 10 && m.dias < 60 && !['cardio', 'lumbar', 'gemelo'].includes(m.grupo)).sort((a, b) => b.dias - a.dias)[0] : null
   // Un solo botón rojo: el entreno a medias, elegir los caprichos, cerrar el día por la noche o la foto de la tabla. En una fiesta con los caprichos ya elegidos no queda nada pendiente
@@ -72,6 +72,7 @@ export function Hoy({ abre }) {
         {dieta.value && comidas.length > 0 && <div class="dos"><a class="boton borde" href="#/comida">{sig ? `${sig.nombre} ${sig.hora ?? ''}`.trim() : 'Tu comida'}</a><Boton tipo="borde" onClick={() => setHoja('antojo')}>Tengo antojo</Boton></div>}
         {otras}
       </div>
+      {enSala && !fi && <FilasDeTurno a={tn} />}
       <Avisos l={avisos} />
       <ul class="filas">
         {dieta.value && comidas.length > 0 && <Fila href="#/comida" t={sig ? `Te quedan ${num(falta.kcal)} kcal` : fi ? 'Tu plan de hoy, hecho' : 'Comidas de hoy, hechas'} d={sig ? `${mayus(lista(pend.map((c) => c.nombre.toLowerCase())))}, con ${num(falta.p)} g de proteína` : 'Mira cómo ha quedado'} />}

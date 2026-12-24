@@ -25,9 +25,10 @@ async def main():
         await pg.goto(U+'?sw#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('80'); await pg.get_by_label('Altura (cm)').fill('178'); await B('Hombre').click(); await B('Empezar').click(); await pg.wait_for_timeout(500)
         ayer=hoy-dt.timedelta(days=1); pide('/_sembrar',{'dietas':[DIETA],'dias':[dict(id=str(uuid.uuid4()),fecha=ayer.isoformat(),menu='Todos los días',comidas={c:{'hecha':True,'op':0} for c in ('Comida','Snack','Cena')},extras=[],antojos=[],suplementos={})],'medidas':[dict(id=str(uuid.uuid4()),fecha=(hoy-dt.timedelta(days=9)).isoformat(),kg=81,cintura=84)]})
         await pg.goto(U+'?sw=1#/comida'); await pg.wait_for_timeout(1500); await pg.evaluate("navigator.serviceWorker.ready.then(()=>1)"); await pg.reload(); await pg.wait_for_timeout(900); ve('la publicada va con su copia para abrirse sin red', await pg.evaluate('!!navigator.serviceWorker.controller'))
-        g=pg.locator('.plato').filter(has_text='Comida').first; await g.get_by_role('button',name='Hecha').click(); await pg.wait_for_timeout(900)
+        async def come(): await pg.locator('.a-elegir .filas button').first.click(); await pg.wait_for_timeout(300); await H.get_by_role('button',name='Hecha').click()
+        await come(); await pg.wait_for_timeout(900)
         # 2. Se va la cobertura y sigue apuntando
-        await pg.route(N+'/**',lambda r: r.abort()); await pg.locator('.plato').filter(has_text='Snack').first.get_by_role('button',name='Hecha').click(); await pg.wait_for_timeout(200)
+        await pg.route(N+'/**',lambda r: r.abort()); await come(); await pg.wait_for_timeout(200)
         await pg.goto(U+'?sw=1#/hoy'); await pg.wait_for_timeout(300); await pg.locator('.acciones input[type=file]').first.set_input_files('pruebas/pizarra.jpg'); await pg.wait_for_timeout(1200); a=await pg.evaluate(BD); print('  antes:',a['version'],{k:len(v) for k,v in a.items() if isinstance(v,list)},[x['clave'].split(':')[0] for x in a['cola']])
         ve('hay cosas sin subir, con su foto', len(a['cola'])>=3 and len(a['fotos'])==1 and len(a['entrenos'])==1)
         # 3. Llega la versión nueva

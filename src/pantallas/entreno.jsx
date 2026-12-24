@@ -50,7 +50,7 @@ function Probar({ e, l }) {
       <ul>{l.map(({ x, p }) => <li key={x.k}><span><b>{x.nombre}{x.series && x.reps ? <i> {x.series}×{x.reps}</i> : ''}</b><small>{p.por}</small></span><span class="de" aria-label={`Antes, ${num(p.antes, 2)} kilos`}>{num(p.antes, 2)}</span><Icono n="sigue" t={20} /><b class="a" aria-label={`Hoy, ${num(p.kg, 2)} kilos`}>{num(p.kg, 2)} kg</b></li>)}</ul>
       {nuevos.length > 0 && <p class="gris">Sin kilos de otras veces: {lista(nuevos.map((x) => minus(x.nombre)))}.</p>}
       <p class="gris">Sale del esfuerzo que pusiste la última vez. Si algo te duele, para: mandan tu médico o tu fisio.</p></section>
-    {s.lista.length > 0 && <section><div class="junto poco"><h2>Tus series, con las de hoy</h2><p class="gris">La raya son diez por músculo y semana.</p></div>
+    {s.lista.length > 0 && <section><div class="junto poco"><h2>Tus series, con las de hoy</h2><p class="gris">Los últimos siete días. La raya son diez por músculo.</p></div>
       <ul class="series">{s.lista.map((x) => <li key={x.grupo}><span>{mayus(x.grupo)}</span><span class="barra" aria-hidden="true"><i style={{ width: `${x.n / tope * 100}%` }} /><u style={{ left: `${RAYA / tope * 100}%` }} /></span><b>{x.n}</b></li>)}</ul>
       {s.corto && <p>Se {s.corto.grupo === 'hombros' ? 'quedan cortos los' : s.corto.grupo === 'espalda' ? 'queda corta la' : 'queda corto el'} {s.corto.grupo}. La próxima vez, {s.corto.mas === 1 ? 'una serie' : `${enLetra(s.corto.mas, true)} series`} más.</p>}</section>}
   </>)
