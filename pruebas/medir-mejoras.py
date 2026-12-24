@@ -1,4 +1,4 @@
-# Mide las pantallas de las mejoras 4 a 7 a cuatro anchos, de día y de noche: contraste, tamaños y desbordes. Todo inventado
+# Mide las pantallas de las mejoras 4 a 8 a cuatro anchos, de día y de noche: contraste, tamaños y desbordes. Todo inventado
 import asyncio, io, json, os, re, sys, urllib.request, uuid, datetime as dt
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -82,7 +82,9 @@ async def main():
                 for t in ('Sala de noche','Sala de día'):
                     if await C.count(): await C.click()
                     await G.get_by_role('button',name=t).click(); await m(t)
-                await C.click(); await G.get_by_role('button',name='Sala de día').click(); await pg.wait_for_timeout(900); await cx.close()
+                await C.click(); await G.get_by_role('button',name='Sala de día').click(); await pg.wait_for_timeout(900)
+                await pg.goto(U+'?r=1#/yo/salud'); await pg.wait_for_timeout(700); await m('salud'); await pg.get_by_role('button',name=re.compile('Preparar el atajo|Ver los pasos')).click(); await pg.wait_for_timeout(300); await m('salud llave'); await pg.get_by_role('button',name=re.compile('^Crear')).click(); await pg.get_by_role('button',name='Copiar la llave').wait_for(); await m('salud guía'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(700)
+                await B('Preparar el de la foto').click(); await m('foto guía'); await pg.keyboard.press('Escape'); pide('/_sembrar',{'salud':[dict(id=str(uuid.uuid4()),fecha=F(HOY),pasos=8210,sueno=7,kg=82.4)]}); await B('Mirar si ha llegado algo').click(); await pg.wait_for_timeout(1200); await m('salud con datos'); await B('Anular la llave').click(); await m('salud anular'); await pg.keyboard.press('Escape'); await cx.close()
         vis={}
         for r in res: vis.setdefault((r[1],)+tuple(r[2:]),[]).append(r[0])
         for k,v in list(vis.items())[:60]: print(k,'→',len(v),v[:3])

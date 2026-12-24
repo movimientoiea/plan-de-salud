@@ -42,10 +42,13 @@ export const todasDietas = signal([])
 export const todosDias = signal([])
 export const todasSemanas = signal([])
 export const todosPlatos = signal([])
+export const todaSalud = signal([])
 export const cola = signal(new Set())
 export const sinc = signal('bien') // bien · subiendo · sinred · error
 export const ia = signal(null) // { clave, gastado, tope }
 export const toast = signal(null)
+// Cuántas veces ha terminado de bajar en esta visita: lo que dependa de tenerlo todo al día espera a que cambie
+export const bajadas = signal(0)
 export const primeraBajada = signal(!!localStorage.getItem('plan-bajado'))
 
 const porFecha = (a, b) => b.fecha.localeCompare(a.fecha) || String(b.creado || '').localeCompare(String(a.creado || ''))
@@ -247,7 +250,7 @@ async function bajar() {
   }
   if (!cola.value.has('perfil')) { const r = await nube.from('perfil').select('*').maybeSingle(); mirar(r); if (r.data && !cola.value.has('perfil')) { perfil.value = r.data; await bd.poner('kv', r.data, 'perfil') } }
   await bd.poner('kv', maximo, 'desde')
-  localStorage.setItem('plan-bajado', '1'); primeraBajada.value = true
+  localStorage.setItem('plan-bajado', '1'); primeraBajada.value = true; bajadas.value++
 }
 async function mezclar(t, f) {
   const mio = senal[t].value.find((x) => x.id === f.id), pendiente = cola.value.has(`${t}:${f.id}`)
@@ -362,7 +365,7 @@ async function sinClave() {
 }
 
 // ---------- Entrar y salir ----------
-const vaciarTodo = async () => { for (const s of [...TABLAS, 'cola', 'fotos', 'kv']) await bd.vaciar(s); todos.value = []; todasMedidas.value = []; todosRetratos.value = []; todasDietas.value = []; todosDias.value = []; todasSemanas.value = []; todosPlatos.value = []; perfil.value = null; cola.value = new Set(); ia.value = null; localStorage.removeItem('plan-bajado'); primeraBajada.value = false }
+const vaciarTodo = async () => { for (const s of [...TABLAS, 'cola', 'fotos', 'kv']) await bd.vaciar(s); todos.value = []; todasMedidas.value = []; todosRetratos.value = []; todasDietas.value = []; todosDias.value = []; todasSemanas.value = []; todosPlatos.value = []; todaSalud.value = []; perfil.value = null; cola.value = new Set(); ia.value = null; localStorage.removeItem('plan-bajado'); primeraBajada.value = false }
 export async function entrar(email, clave) {
   const { data, error } = await nube.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: clave })
   if (error) throw error
@@ -378,11 +381,11 @@ export async function alta(codigo, email, clave) {
   if (r.error) { const c = await r.error.context?.json?.().catch(() => null); throw Object.assign(new Error('alta'), { codigo: c?.error ?? 'red' }) }
   await entrar(email, clave)
 }
-export async function salir() { await nube.auth.signOut({ scope: 'local' }).catch(() => {}); await vaciarTodo(); localStorage.removeItem('plan-quien'); quien.value = null }
+export async function salir() { await nube.auth.signOut({ scope: 'local' }).catch(() => {}); await vaciarTodo(); localStorage.removeItem('plan-quien'); localStorage.removeItem('plan-llave-salud'); quien.value = null }
 
 export async function arrancar() {
-  const [e, m, t, dt, ds, se, pl, c, p, i] = await Promise.all([...TABLAS.map(bd.todos), bd.todos('cola'), bd.leer('kv', 'perfil'), bd.leer('kv', 'ia')])
-  todos.value = e; todasMedidas.value = m; todosRetratos.value = t; todasDietas.value = dt; todosDias.value = ds; todasSemanas.value = se; todosPlatos.value = pl; cola.value = new Set(c.map((x) => x.clave)); perfil.value = p ?? null; ia.value = i ?? null
+  const [e, m, t, dt, ds, se, pl, sa, c, p, i] = await Promise.all([...TABLAS.map(bd.todos), bd.todos('cola'), bd.leer('kv', 'perfil'), bd.leer('kv', 'ia')])
+  todos.value = e; todasMedidas.value = m; todosRetratos.value = t; todasDietas.value = dt; todosDias.value = ds; todasSemanas.value = se; todosPlatos.value = pl; todaSalud.value = sa; cola.value = new Set(c.map((x) => x.clave)); perfil.value = p ?? null; ia.value = i ?? null
   listo.value = true
   nube.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && quien.value) { localStorage.removeItem('plan-quien'); quien.value = null } })
   const repasar = () => { if (!quien.value) return; sincronizar().then(() => { for (const x of todos.value) if (pensando(x, 'lectura') || pensando(x, 'analisis')) vigilar(x.id); for (const x of todasDietas.value) if (pensando(x, 'lectura', 'dieta')) vigilarFila('dietas', 'lectura', x.id); for (const x of todasSemanas.value) if (pensando(x, 'informe', 'semana')) vigilarFila('semanas', 'informe', x.id); for (const x of todosPlatos.value) if (calculando(x)) vigilarFila('platos', 'lectura', x.id) }) }

@@ -1,9 +1,9 @@
 import { render } from 'preact'
 import { useEffect } from 'preact/hooks'
-import { signal } from '@preact/signals'
+import { effect, signal, untracked } from '@preact/signals'
 import { Icono, ir, ruta } from './piezas/basicas.jsx'
 import { Espera } from './piezas/marca.jsx'
-import { arrancar, listo, perfil, primeraBajada, quien, sinc, toast } from './lib/datos.js'
+import { bajadas, arrancar, listo, perfil, primeraBajada, quien, sinc, toast } from './lib/datos.js'
 import { Hoy } from './pantallas/hoy.jsx'
 import { Cerrar, Entreno } from './pantallas/entreno.jsx'
 import { Entrenos, Progreso } from './pantallas/lista.jsx'
@@ -14,9 +14,12 @@ import { Preguntar } from './pantallas/quecomo.jsx'
 import { Camara } from './pantallas/camara.jsx'
 import { Copia } from './pantallas/copia.jsx'
 import { repasarAvisos } from './lib/avisos.js'
+import { Salud } from './pantallas/salud.jsx'
+import { asentar } from './lib/salud.js'
 import { repasarCopias } from './lib/copia.js'
 
 const nueva = signal(null)
+effect(() => { if (bajadas.value) untracked(asentar) })
 const MENU = [['/hoy', 'hoy', 'Hoy'], ['/entrenos', 'barra', 'Entrenos'], ['/comida', 'plato', 'Comida'], ['/progreso', 'progreso', 'Progreso'], ['/yo', 'yo', 'Yo']]
 
 function App() {

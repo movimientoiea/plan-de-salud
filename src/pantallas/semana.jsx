@@ -23,7 +23,7 @@ export function Cierre({ f = hoy(), alAcabar }) {
     e.preventDefault(); const p = parseInt(String(v.pasos).replace(/\D/g, ''), 10), pasos = Number.isFinite(p) ? Math.min(150000, p) : null
     if ([v.sueno, v.agua, pasos, v.hambre, v.energia, v.animo].every((x) => x == null)) return avisar('Toca al menos una cosa')
     // Lo que ha entrado solo no se escribe aquí: se apunta con el total del día, cuando termina
-    const { sueno, ...resto } = v, dormiste = sueno ?? solo.sueno
+    const { sueno, pasos: _, ...resto } = v, dormiste = sueno ?? solo.sueno
     await guardarDia(f, { ...resto, ...(solo.sueno == null ? { sueno } : {}), ...(solo.pasos == null ? { pasos } : {}), nota: v.nota.trim() || null }); alAcabar(); avisar(dormiste != null && dormiste < 6.5 ? 'Día cerrado. Hoy, a la cama antes: dormir poco da hambre.' : 'Día cerrado. Hasta mañana.')
   }
   return (
