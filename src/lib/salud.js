@@ -8,6 +8,8 @@ export const quiere = (k) => perfil.value?.salud?.[k] !== false
 const porDia = computed(() => Object.fromEntries(todaSalud.value.filter((x) => !x.borrado).map((x) => [x.fecha, x])))
 // Lo de un día, solo de lo que tienes encendido
 export const deSalud = (f) => { const x = porDia.value[f]; return Object.fromEntries(COSAS.filter(([k]) => x?.[k] != null && quiere(k)).map(([k]) => [k, Number(x[k])])) }
+// Si alguna vez ha llegado, aunque ahora esté apagado
+export const haLlegado = (k) => todaSalud.value.some((x) => !x.borrado && x[k] != null)
 // Lo que ha llegado en los siete últimos días, o nada
 export const llegado = computed(() => { const h = hoy(), r = {}; for (let i = 0; i < 7; i++) Object.assign(r, deSalud(suma(h, -i))); return Object.keys(r).length ? r : null })
 

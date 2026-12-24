@@ -2,12 +2,12 @@ import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, Cabecera, Hoja, Icono, Interruptor, ir } from '../piezas/basicas.jsx'
 import { avisar, guardarPerfil, perfil, sincronizar } from '../lib/datos.js'
 import { hoy, num, suma } from '../lib/fechas.js'
-import { COSAS, DIRECCION, anularLlave, deSalud, estadoEntrada, llaveDeAqui, nuevaLlave, quiere } from '../lib/salud.js'
+import { COSAS, DIRECCION, anularLlave, deSalud, estadoEntrada, haLlegado, llaveDeAqui, nuevaLlave, quiere } from '../lib/salud.js'
 
-const ICONO = { pasos: 'corazon', sueno: 'luna', kg: 'bascula' }
+const ICONO = { pasos: 'pulso', sueno: 'luna', kg: 'bascula' }
 // Lo último de cada cosa: hoy, ayer o nada todavía
-function ultimo(k) {
-  if (!quiere(k)) return 'Apagado: lo apuntas tú'
+function ultimo(k, puede) {
+  if (puede && !quiere(k)) return 'Apagado: lo apuntas tú'
   const h = hoy(), a = deSalud(h)[k], b = deSalud(suma(h, -1))[k], v = a ?? b; if (v == null) return k === 'sueno' ? 'Necesita un reloj o un anillo' : 'Aún no ha llegado'
   return `${k === 'sueno' ? a != null ? 'Anoche' : 'Anteanoche' : a != null ? 'Hoy' : 'Ayer'}, ${k === 'pasos' ? num(v) : k === 'sueno' ? `${num(v, 1)} horas` : `${num(v, 1)} kg`}`
 }
@@ -15,34 +15,37 @@ export function Salud() {
   const [e, setE] = useState(null), [guia, setGuia] = useState(null), [quita, setQuita] = useState(false), [va, setVa] = useState(false)
   const mira = async () => { setVa(true); try { setE(await estadoEntrada()); await sincronizar() } catch { setE((x) => x ?? { red: true }) } setVa(false) }
   useEffect(() => { mira() }, [])
+  // Hasta que haya llave no entra nada: sin interruptores. El del sueño espera a que llegue el primero
+  const puede = (k) => (e ? !!e.hay || (e.red && haLlegado(k)) : haLlegado(k)) && (k !== 'sueno' || haLlegado(k))
   const ha = COSAS.some(([k]) => deSalud(hoy())[k] != null || deSalud(suma(hoy(), -1))[k] != null)
   return (<main class="pantalla aire"><Cabecera titulo="Apple Salud" atras={() => ir('/yo')} />
     <h2 class="titular grande">{ha ? 'Esto entra solo' : 'Que entre solo'}</h2>
-    <ul class="filas">{COSAS.map(([k, t]) => <li class="con-interruptor" key={k}><div><span class="abre"><Icono n={ICONO[k]} /><span><b>{t}</b><small>{ultimo(k)}</small></span></span><Interruptor si={quiere(k)} etiqueta={t} hacer={() => guardarPerfil({ salud: { ...perfil.value?.salud, [k]: !quiere(k) } })} /></div></li>)}</ul>
+    <ul class="filas">{COSAS.map(([k, t]) => <li class="con-interruptor" key={k}><div><span class="abre"><Icono n={ICONO[k]} /><span><b>{t}</b><small>{ultimo(k, puede(k))}</small></span></span>{puede(k) && <Interruptor si={quiere(k)} etiqueta={t} hacer={() => guardarPerfil({ salud: { ...perfil.value?.salud, [k]: !quiere(k) } })} />}</div></li>)}</ul>
     <p>Lo que entra solo ya no te lo pregunto al cerrar el día.</p>
     {e?.ultimo && <Aviso tono={e.ultimo.bien ? 'info' : 'ojo'} icono={e.ultimo.bien ? 'bien' : 'ojo'}>{e.ultimo.t}</Aviso>}
     {e?.red && <Aviso tono="ojo" icono="nube">No hay conexión: no puedo mirar qué ha llegado.</Aviso>}
     {e?.hay ? <Boton tipo="borde" disabled={va} onClick={mira}>{va ? 'Mirando…' : 'Mirar si ha llegado algo'}</Boton> : null}
     <Boton tipo={e?.hay ? 'borde' : 'lleno'} onClick={() => setGuia('salud')}>{e?.hay ? 'Ver los pasos del atajo' : 'Preparar el atajo'}</Boton>
-    <section class="banda"><h2>La foto, con un botón</h2><p>Das dos toques detrás del iPhone, haces la foto y te salen las calorías. Sin abrir la app.</p>
-      <Boton tipo="borde" onClick={() => setGuia('foto')}>Preparar el de la foto</Boton></section>
+    <section class="banda"><h2 class="titular">La foto, con dos toques</h2><p>Das dos toques detrás del iPhone, haces la foto y te salen las calorías. Sin abrir la app.</p>
+      <Boton tipo="borde" onClick={() => setGuia('foto')}>Preparar la foto</Boton></section>
     {e?.hay && <Boton tipo="texto" onClick={() => setQuita(true)}>Anular la llave</Boton>}
     <Hoja titulo={guia === 'foto' ? 'El atajo de la foto' : 'El atajo de Salud'} abierta={!!guia} alCerrar={() => { setGuia(null); mira() }}>{guia && <Guia que={guia} hay={!!e?.hay} />}</Hoja>
-    <Hoja titulo="¿Anular la llave?" abierta={quita} alCerrar={() => setQuita(false)}><p>Los dos atajos dejarán de funcionar hasta que les pongas otra. Lo que ya ha entrado se queda.</p><Boton onClick={async () => { try { await anularLlave(); setQuita(false); avisar('Llave anulada'); mira() } catch { avisar('No hay conexión. Prueba otra vez.') } }}>Anularla</Boton></Hoja>
+    <Hoja titulo="¿Anular la llave?" abierta={quita} alCerrar={() => setQuita(false)}><p>Los dos atajos dejarán de funcionar hasta que les pongas otra. Lo que ya ha entrado se queda.</p><Boton tipo="tinta" onClick={async () => { try { await anularLlave(); setQuita(false); avisar('Llave anulada'); mira() } catch { avisar('No hay conexión. Prueba otra vez.') } }}>Anularla</Boton></Hoja>
   </main>)
 }
 
 const T = ({ children }) => <b>{children}</b>
 const LEE = [
   ['Pasos', <>Añade <T>Buscar muestras de Salud</T>. Elige <T>Pasos</T>, un filtro con <T>Fecha de inicio</T> y <T>es hoy</T>, y agrúpalas por <T>Día</T>.</>],
-  ['Sueño', <>Solo si duermes con reloj o anillo: sin ellos, el iPhone no sabe cuánto duermes. Añade otra igual con <T>Sueño</T> y el filtro <T>Fecha de fin</T>, <T>es hoy</T>. Esta, sin agrupar.</>],
   ['Peso', <>Y otra con <T>Peso</T>, <T>Fecha de inicio</T>, <T>es hoy</T>, ordenada por la más reciente y con el límite en 1.</>],
 ]
 // Los nombres exactos de los campos: el servidor los busca así
-const CAMPOS = [['llave', 'la llave que has copiado'], ['pasos', 'las muestras de los pasos'], ['sueno', 'las del sueño, eligiendo «Valor»'], ['sueno_de', 'las del sueño, «Fecha de inicio»'], ['sueno_a', 'las del sueño, «Fecha de fin»'], ['peso', 'las del peso']]
+const CAMPOS = [['llave', 'la llave que has copiado'], ['pasos', 'las muestras de los pasos'], ['peso', 'las del peso']]
+const DEL_SUENO = [['sueno', 'las del sueño, eligiendo «Valor»'], ['sueno_de', 'las del sueño, «Fecha de inicio»'], ['sueno_a', 'las del sueño, «Fecha de fin»']]
+const Campos = ({ l }) => <dl class="campos">{l.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
 function Guia({ que, hay }) {
   const [k, setK] = useState(llaveDeAqui()), [mal, setMal] = useState(''), foto = que === 'foto'
-  const copia = async (t, dice) => { try { await navigator.clipboard.writeText(t); setMal(''); avisar(dice) } catch { setMal(`No he podido copiarla. Mantén el dedo encima y elige Copiar: ${t}`) } }
+  const copia = async (t, dice) => { try { await navigator.clipboard.writeText(t); setMal(''); avisar(dice) } catch { setMal(`No he podido copiarla. Mantén el dedo encima y elige Copiar, y que no salga en ninguna captura: ${t}`) } }
   const crea = async () => { try { setK(await nuevaLlave()); setMal('') } catch { setMal('No hay conexión. Prueba otra vez en un momento.') } }
   return (<>
     {!k ? <><p>{hay ? 'La llave la creaste en otro aparato. Si haces otra, la de antes deja de valer.' : 'Primero, una llave. Solo sirve para dejar aquí lo que mande el atajo: con ella no se puede leer nada tuyo.'}</p><Boton onClick={crea}>{hay ? 'Crear otra llave' : 'Crear la llave'}</Boton></> : <>
@@ -56,7 +59,7 @@ function Guia({ que, hay }) {
           : LEE.map(([n, t]) => <li key={n}><p>{t}</p></li>)}
         <li><p>Añade <T>Obtener contenido de URL</T> y pega la dirección.</p><Boton tipo="borde" onClick={() => copia(DIRECCION, 'Dirección copiada')}>Copiar la dirección</Boton></li>
         <li><p>Ábrela con su flecha. Pon el método <T>POST</T> y, en el cuerpo de la solicitud, <T>{foto ? 'Formulario' : 'JSON'}</T>.</p></li>
-        <li><p>Añade estos campos, con el nombre tal cual{foto ? '' : ' y todos de tipo «Texto»'}:</p><dl class="campos">{(foto ? [['llave', 'de tipo «Texto», la llave que has copiado'], ['foto', 'de tipo «Archivo», la imagen convertida']] : CAMPOS).map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl><Boton tipo="borde" onClick={() => copia(k, 'Llave copiada')}>Copiar la llave</Boton></li>
+        <li><p>Añade estos campos, con el nombre tal cual{foto ? '' : ' y todos de tipo «Texto»'}:</p><Campos l={foto ? [['llave', 'de tipo «Texto», la llave que has copiado'], ['foto', 'de tipo «Archivo», la imagen convertida']] : CAMPOS} /><Boton tipo="borde" onClick={() => copia(k, 'Llave copiada')}>Copiar la llave</Boton></li>
         {foto ? <>
           <li><p>Añade <T>Mostrar resultado</T>, para ver las calorías.</p></li>
           <li><p>Pruébalo con el botón de reproducir. Después, en <T>Ajustes › Accesibilidad › Tocar › Tocar atrás</T>, elige <T>Doble toque</T> y este atajo. Si tu iPhone tiene botón de acción, también vale: <T>Ajustes › Botón de acción</T>.</p></li></>
@@ -64,6 +67,7 @@ function Guia({ que, hay }) {
           <li><p>Pruébalo con el botón de reproducir y di que sí a los permisos de Salud. Al cerrar esta hoja te digo qué ha llegado.</p></li>
           <li><p>Para que vaya solo: en <T>Automatización</T>, toca el <T>+</T>, elige <T>App</T>, la de tu báscula y otra que abras cada noche, <T>Se cierra</T> y <T>Ejecutar inmediatamente</T>. Aplomo no vale para esto. Tiene que ser una app porque, con el iPhone bloqueado, Salud no deja leer nada.</p></li>
           <li><p>Si algún día no salta, abre <T>Atajos</T> y tócalo tú: no pasa nada por mandarlo dos veces.</p></li></>}
-      </ol></>}
+      </ol>
+      {!foto && <details class="mas"><summary>Si duermes con reloj o anillo</summary><p>Sin ellos, el iPhone no sabe cuánto duermes. Después del peso, añade otra acción <T>Buscar muestras de Salud</T> con <T>Sueño</T>, el filtro <T>Fecha de fin</T>, <T>es hoy</T>, y sin agrupar. Luego añade también estos campos:</p><Campos l={DEL_SUENO} /></details>}</>}
     {mal && <p class="mal" role="alert">{mal}</p>}</>)
 }
