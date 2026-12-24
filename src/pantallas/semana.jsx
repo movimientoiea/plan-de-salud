@@ -90,7 +90,7 @@ function Gasto({ fin, calla }) {
   const g = gastoReal(fin), T = <h2 class="fino">Lo que gastas de verdad</h2>
   if (g.kcal) return <section class="banda gasto">{T}<p class="cifra-llana"><b>{num(g.kcal)}</b><span>kcal al día</span></p><Margen min={g.min} max={g.max} v={g.kcal} /><p class="gris">Entre {num(g.min)} y {num(g.max)}. Sale de tu peso y de lo que comes, sin fórmulas. No cambia tu plan: es para que lo sepas.</p></section>
   if (calla || g.pesos < 2) return null
-  return <section class="banda gasto">{T}<p><b>Todavía no lo sé.</b> {g.baila ? 'Tu peso baila mucho estos días. Sigue igual y te lo digo en cuanto se aclare.' : `Necesito tres semanas pesándote tres mañanas en cada una, y casi todos los días de comida enteros. Llevas ${g.pesos} pesadas y ${g.comida === 1 ? 'un día entero' : `${num(g.comida)} días enteros`}.`}</p></section>
+  return <section class="banda gasto">{T}<p><b>Todavía no lo sé.</b> {g.raro ? 'Las cuentas no me cuadran: puede faltar algo por apuntar, o ser agua. Con más días se aclara.' : g.baila ? 'Tu peso baila mucho estos días. Sigue igual y te lo digo en cuanto se aclare.' : `Necesito tres semanas pesándote tres mañanas en cada una, y casi todos los días de comida enteros. Llevas ${g.pesos} pesadas y ${g.comida === 1 ? 'un día entero' : `${num(g.comida)} días enteros`}.`}</p></section>
 }
 // Lo que se propuso cambiar: sale en Hoy durante la semana siguiente
 export function loQueCambia(f = hoy()) {

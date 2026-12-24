@@ -24,7 +24,9 @@ export function gastoReal(fin) {
   const r = recta(l), come = media(con.map((d) => d.kcal)), var_ = con.reduce((s, d) => s + (d.kcal - come) ** 2, 0) / Math.max(1, con.length - 1)
   // El baile del peso, el de los días que faltan y un 4 % de lo que se apunta
   const g = come - r.b * 7700, m = 1.28 * Math.hypot(r.error * 7700, Math.sqrt(var_ / con.length * (1 - con.length / dura)), come * 0.04), d = (n) => Math.round(n / 10) * 10
-  return m > 350 || g < 1000 || g > 6000 ? { ...va, baila: true } : { ...va, kcal: d(g), min: d(g - m), max: d(g + m) }
+  const kilo = g / media(l.map((p) => p.y))
+  // Menos de 20 kcal por kilo o más de 50 no es un gasto creíble: falta comida por apuntar o es agua
+  return kilo < 20 || kilo > 50 ? { ...va, raro: true } : m > 350 ? { ...va, baila: true } : { ...va, kcal: d(g), min: d(g - m), max: d(g + m) }
 }
 
 // ---------- El semáforo ----------
@@ -49,6 +51,6 @@ export function semaforo(s) {
   const t = veloz ? 'Vas demasiado deprisa' : floja ? 'Te ha bajado la fuerza' : sube && ancha ? 'Esta semana has subido' : ancha ? 'Te ha subido la cintura' : sube ? cm != null ? 'Más peso, con la cintura en su sitio' : 'Te ha subido el peso'
     : fiestas && Math.abs(kg) <= 0.5 ? 'Te mantienes, que era la meta' : cm != null && cm <= -0.3 ? fu ? 'Bajas grasa y mantienes músculo' : 'Bajas grasa' : kg <= -0.2 ? 'Bajas a buen ritmo' : 'Te mantienes'
   const agua = `En una semana, casi todo suele ser agua: mira si se repite.${s.comida.fuera > 0 ? ' Lo de fuera de tu plan lo tienes en los números.' : ''}`
-  const porque = [veloz && 'Llevas tres semanas perdiendo más de un 1 % de tu peso por semana. Así también se va músculo: cuéntaselo a tu nutricionista.', floja && `Has movido menos kilos que la última vez${fu.bajan.length ? ` en ${fu.bajan[0].toLowerCase()}` : ''}. Puede ser cansancio o poco sueño. Si algo duele, para y que lo miren.`, (sube || ancha) && agua].filter(Boolean)
+  const porque = [veloz && 'Llevas tres semanas perdiendo más de un 1\u00a0% de tu peso por semana. Así también se va músculo: cuéntaselo a tu nutricionista.', floja && `Has movido menos kilos que la última vez${fu.bajan.length ? ` en ${fu.bajan[0].toLowerCase()}` : ''}. Puede ser cansancio o poco sueño. Si algo duele, para y que lo miren.`, (sube || ancha) && agua].filter(Boolean)
   return { t, porque, l: [['Cintura', cm, 'cm', ancha && 'sube'], ['Fuerza', fu?.dif ?? null, 'kg', floja && 'baja'], ['Peso', kg, 'kg', veloz ? 'deprisa' : sube && 'sube']] }
 }
