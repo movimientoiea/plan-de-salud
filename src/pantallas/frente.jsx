@@ -22,11 +22,12 @@ const Gratis = () => <section><h2>Ayuda gratis que ya existe</h2><ul class="fila
   <Fila t="S’Acabó" d="App gratuita de especialistas en tabaquismo. La enseña el Ministerio" /></ul></section>
 
 // ---------- Tengo ganas: tres minutos ----------
-const FIN = 180, MODOS = [['respira', 'Respirar'], ['paseo', 'Un paseo'], ['motivos', 'Mis motivos']]
+const FIN = 180
 export function Ganas({ alAcabar }) {
   const [con, setCon] = useState(null), [ini, setIni] = useState(0), [ya, setYa] = useState(false), [fume, setFume] = useState(false), [cual] = useState(() => momento(true)), f = elFrente()
   useReloj(500)
   const van = ini ? Math.floor((Date.now() - ini) / 1000) : 0, faltaS = Math.max(0, FIN - van), listo = con && (ya || !faltaS)
+  const empieza = (k) => { setCon(k); setIni(Date.now()) }
   const fin = async (x) => { const g = deDia(hoy()).ganas ?? []; await apuntaDia(hoy(), { ganas: [...g, { h: new Date().toTimeString().slice(0, 5), con, fin: x }] }) }
   if (fume) return <Recaida f={hoy()} alAcabar={alAcabar} />
   if (listo) return (<><p>¿Cómo vas?</p>
@@ -41,7 +42,8 @@ export function Ganas({ alAcabar }) {
   }
   return (<><p>Las ganas suben y bajan solas. Tres minutos, y luego decides.</p>
     {cual && <p class="cita"><b>{MOMENTOS[cual.que][0]}.</b> {MOMENTOS[cual.que][1]}</p>}
-    {MODOS.map(([k, t]) => <Boton key={k} tipo="borde" onClick={() => { setCon(k); setIni(Date.now()) }}>{t}</Boton>)}
+    <Boton onClick={() => empieza('respira')}>Respirar</Boton>
+    <div class="dos"><Boton tipo="borde" onClick={() => empieza('paseo')}>Un paseo</Boton><Boton tipo="borde" onClick={() => empieza('motivos')}>Mis motivos</Boton></div>
     <Boton tipo="texto" onClick={() => setFume(true)}>He fumado</Boton><AyudaAhora /></>)
 }
 
@@ -59,14 +61,18 @@ export function Recaida({ f, alAcabar }) {
 
 // ---------- El repaso: un minuto ----------
 export function Repaso({ alAcabar }) {
-  const [r] = useState(repaso), ya = r ? fumadosEn(r.de, r.hasta) : 0, [n, setN] = useState(ya > 3 ? 'mas' : ya || null), [mas, setMas] = useState(ya > 3 ? String(ya) : ''), [como, setComo] = useState(null), [fin, setFin] = useState(false)
+  const [r] = useState(repaso), ya = r ? fumadosEn(r.de, r.hasta) : 0, [f, setF] = useState(ya || null), [como, setComo] = useState(null), [fin, setFin] = useState(false)
   if (!r) return <p>Este repaso ya está hecho.</p>
   if (fin) return (<><p>{como === 'mal' ? 'Dejarlo puede bajar el ánimo. Si dura o te preocupa, habla con tu médico: tiene arreglo.' : 'Apuntado, y no borra nada. Si un momento se te repite, cámbialo en tu programa y te aviso antes.'}</p><Boton tipo="borde" onClick={alAcabar}>Seguir</Boton><AyudaAhora /></>)
-  const f = n === 'mas' ? leerNum(mas) : n, bien = f != null && f >= 0 && f <= r.dias && como
-  const guarda = async (e) => { e.preventDefault(); if (!bien) return; await apuntaDia(hoy(), { repaso: { hasta: r.hasta, dias: r.dias, fumados: Math.round(f), como } }); if (como === 'mal' || f > 0) return setFin(true); alAcabar(); avisar(`Repaso hecho: ${num(total())} ${diasSin(total())}`) }
+  const bien = f != null && f <= r.dias && como
+  const guarda = async (e) => { e.preventDefault(); if (!bien) return; await apuntaDia(hoy(), { repaso: { hasta: r.hasta, dias: r.dias, fumados: f, como } }); if (como === 'mal' || f > 0) return setFin(true); alAcabar(); avisar(`Repaso hecho: ${num(total())} ${diasSin(total())}`) }
   return (<form onSubmit={guarda}>
-    <span class="etiqueta">¿Cuántos días has fumado desde el {di(r.de, 'larga')}?</span><Fichas etiqueta="Días que has fumado" opciones={[[0, 'Ninguno'], [1, '1'], [2, '2'], [3, '3'], ['mas', 'Más']]} valor={n} alCambiar={setN} />
-    {n === 'mas' && <Campo t="Cuántos" ayuda={`Van ${num(r.dias)} días en total.`}><input inputMode="numeric" value={mas} onInput={(e) => setMas(e.currentTarget.value)} /></Campo>}
+    <span class="etiqueta">¿Cuántos días has fumado desde el {di(r.de, 'larga')}?</span>
+    <div class="cuenta-dias"><Fichas etiqueta="Ningún día" opciones={[[0, 'Ninguno']]} valor={f} alCambiar={setF} />
+      <div class="contador"><button type="button" class="redondo borde" aria-label="Quitar un día" disabled={!f} onClick={() => setF(f - 1)}><Icono n="menos" w={2.5} /></button>
+        <span class="cifra" role="status" aria-label={f == null ? 'Sin decir todavía' : `${f} ${f === 1 ? 'día' : 'días'}`}>{f != null && <b>{f}</b>}</span>
+        <button type="button" class="redondo borde" aria-label="Añadir un día" disabled={f >= r.dias} onClick={() => setF((f ?? 0) + 1)}><Icono n="mas" w={2.5} /></button></div></div>
+    <p class="nota">{r.dias === 1 ? 'Ha pasado un día desde entonces.' : `Han pasado ${num(r.dias)} días desde entonces.`}</p>
     <span class="etiqueta">¿Cómo lo llevas?</span><Fichas etiqueta="Cómo lo llevas" opciones={[['bien', 'Bien'], ['regular', 'Regular'], ['mal', 'Mal']]} valor={como} alCambiar={setComo} />
     <Boton type="submit" disabled={!bien}>Guardar el repaso</Boton></form>)
 }
@@ -115,10 +121,10 @@ const HOJAS = { medico: ['Antes de nada', Comprueba], motivos: ['Tus motivos', M
 const dicePaso = (k, f) => ({ motivos: f.motivos?.trim() && 'Escritos', momentos: f.momentos?.length && mayus(losMomentos().map((m) => `${minus(MOMENTOS[m.que][0])}, ${m.h.replace(/^0/, '')}`).join(' · ')), cita: f.cita && (f.cita === 'pedida' ? 'Pedida' : 'De momento, sin ella'), cafe: f.cafe && 'Hecho', dia: f.dia && di(f.dia, 'larga') }[k])
 
 // ---------- La pantalla del programa ----------
-const FASES = [['Preparación', 'Cinco pasos, uno al día, de un minuto'], ['Las 4 primeras semanas', 'Un toque al día y un aviso antes de tus dos peores ratos'], ['Hasta los 3 meses', 'Un repaso a la semana, en vez del cierre de ese día'], ['Hasta el año', 'Un repaso al mes']]
+const FASES = [['Preparación', 'Cinco pasos, uno al día, de un minuto'], ['Las 4 primeras semanas', 'Un toque al día y un aviso antes de tus dos peores ratos'], ['Hasta los 3 meses', 'Un repaso a la semana, que sustituye al cierre'], ['Hasta el año', 'Un repaso al mes']]
 const PLAN = [['Tu dieta no se aprieta', 'Es frecuente coger algo de peso los primeros meses. La lleva tu nutricionista'], ['El café, a la mitad', 'Sin tabaco hace más efecto'], ['Tu entreno sigue', 'Por tu salud, a tu ritmo'], ['El ánimo puede bajar', 'Suele ser al principio. Si te preocupa, tu médico'], ['Tus medicinas', 'Ninguna dosis se cambia por tu cuenta']]
 export function Frente({ abre }) {
-  const f = elFrente(), k = fase(), [hoja, setHoja] = useState(abre === 'repaso' && repaso()?.toca ? 'repaso' : null), [borra, setBorra] = useState(false), [cual, setCual] = useState(hoy()), n = total(), r = repaso(), pend = faltan(), cierra = () => { setHoja(null); if (abre) ir('/yo/frente', true) }
+  const f = elFrente(), k = fase(), [hoja, setHoja] = useState(abre === 'repaso' && repaso()?.toca ? 'repaso' : null), [borra, setBorra] = useState(false), [cual, setCual] = useState(hoy()), n = total(), r = repaso(), pend = faltan(), ahora = pend.find(([x]) => x !== 'dia' || puedeFijar())?.[0], cierra = () => { setHoja(null); if (abre) ir('/yo/frente', true) }
   const antes = <><Cabecera titulo="Dejar de fumar" atras={() => ir('/yo')} /></>
   const borrar = perfil.value?.frente && <><Boton tipo="texto" onClick={() => setBorra(true)}>Borrar todo lo de este programa</Boton><Hoja titulo="¿Borrarlo todo?" abierta={borra} alCerrar={() => setBorra(false)}><p>Se borran tus motivos, tus momentos y los días apuntados. No se puede deshacer. Lo que ya esté en una copia de seguridad se queda en ella.</p><Boton tipo="tinta" onClick={async () => { setBorra(false); await borraTodo(); avisar('Borrado') }}>Borrarlo</Boton></Hoja></>
   if (!f) return (<main class="pantalla aire">{antes}
@@ -135,13 +141,13 @@ export function Frente({ abre }) {
       {!f.medico || f.medico === 'pendiente' ? <Aviso tono="ojo" icono="ojo" accion={f.medico ? 'Ya lo he hablado' : 'Hacer la comprobación'} hacer={() => f.medico ? cambia({ medico: 'hablado' }) : setHoja('medico')}>{f.medico ? 'Antes de elegir el día, habla con tu médico. Mientras, puedes preparar lo demás.' : 'Antes de elegir el día hay una comprobación de medio minuto.'}</Aviso> : <p>{pend.length ? 'Un paso al día, de un minuto. Si te apetece, haz varios.' : 'Todo listo. Hasta ese día, ve bajando el café.'}</p>}
     </> : <>
       {k === 'fin' ? <h2 class="titular grande">Ha pasado un año</h2> : null}
-      <Cifra n={num(n)}>{diasSin(n)}, en total</Cifra>
+      <Cifra n={num(n)} letra={64}>{diasSin(n)}, en total</Cifra>
       {ahorro() > 0 && <p>Unos {num(ahorro())} € que no has gastado.</p>}
       <p class="gris">{k === 'mes' ? `Semana ${m} de 4. ${consejo({ sueno: dias.value[hoy()]?.sueno })}` : k === 'fin' ? 'El programa acaba aquí. Lo apuntado se queda contigo, y «Tengo ganas» también.' : r?.toca ? `Toca tu repaso ${r.nombre}: un minuto.` : `Tu próximo repaso, ${diceDia(r.cuando)}.`}</p>
-      {q && <Toque f={q} alFumar={() => { setCual(q); setHoja('fume') }} />}
       {r?.toca && <Boton onClick={() => setHoja('repaso')}>Hacer el repaso {r.nombre}</Boton>}
-      <div class="dos"><Boton tipo="borde" onClick={() => setHoja('ganas')}>Tengo ganas</Boton><Boton tipo="borde" onClick={() => { setCual(hoy()); setHoja('fume') }}>He fumado</Boton></div></>}
-    <section><h2>{k === 'prep' ? 'Los cinco pasos' : 'Lo que preparaste'}</h2><ul class="filas">{PASOS.map(([x, t, ok]) => <Fila key={x} antes={<Marca si={ok(f)} />} t={t} d={dicePaso(x, f) || (pend[0]?.[0] === x ? 'Ahora toca este' : 'Un minuto')} hacer={() => setHoja(x)} />)}</ul>
+      {q ? <><Boton tipo="borde" onClick={() => setHoja('ganas')}>Tengo ganas</Boton><Toque f={q} alFumar={() => { setCual(q); setHoja('fume') }} /></>
+        : <div class="dos"><Boton tipo="borde" onClick={() => setHoja('ganas')}>Tengo ganas</Boton><Boton tipo="borde" onClick={() => { setCual(hoy()); setHoja('fume') }}>He fumado</Boton></div>}</>}
+    <section><h2>{k === 'prep' ? 'Los cinco pasos' : 'Lo que preparaste'}</h2><ul class="filas">{PASOS.map(([x, t, ok]) => { const toca = k === 'prep' && x === ahora; return [<Fila key={x} antes={toca ? <i class="marca-ok toca" aria-hidden="true" /> : <Marca si={ok(f)} />} t={t} d={dicePaso(x, f) || (toca ? 'Ahora toca este' : 'Un minuto')} hacer={() => setHoja(x)} />, toca && <li key={x + '-ya'} class="empezar"><Boton aria-label={`Empezar: ${minus(t)}`} onClick={() => setHoja(x)}>Empezar</Boton></li>] })}</ul>
       {f.momentos?.length > 0 && !(perfil.value?.avisos?.si && aqui.value) && <ul class="filas"><Fila icono="campana" href="#/yo/avisos" t="Tus avisos están apagados" d="Enciéndelos y te aviso antes de esos ratos" /></ul>}
       {f.momentos?.length > 0 && <p class="nota">En la pantalla del móvil solo pondrá «Tienes un recordatorio».</p>}</section>
     <section><h2>En el resto de tu plan</h2><ul class="filas">{PLAN.map(([t, d]) => <Fila key={t} t={t} d={d} />)}</ul></section>
@@ -159,7 +165,7 @@ function Toque({ f, alFumar }) {
 }
 export function FrenteDeHoy({ alTenerGanas, alFumar, ...hoyVa }) {
   const n = total(), q = queda()
-  return (<section class="banda"><h2>{n ? `${num(n)} ${diasSin(n)}` : 'Tu primer día'}</h2><p>{consejo(hoyVa)}</p>{q && <Toque f={q} alFumar={() => alFumar(q)} />}<Boton tipo="borde" onClick={alTenerGanas}>Tengo ganas</Boton></section>)
+  return (<section class="banda"><h2>{n ? `${num(n)} ${diasSin(n)}` : 'Tu primer día'}</h2><Boton tipo="borde" onClick={alTenerGanas}>Tengo ganas</Boton><p>{consejo(hoyVa)}</p>{q && <Toque f={q} alFumar={() => alFumar(q)} />}</section>)
 }
 // Una línea en Hoy cuando no hace falta más: la preparación y, después del mes, el próximo repaso
 export function LineaDeFrente() {

@@ -184,4 +184,5 @@ section>h2+.tabla h2{font-size:18px;padding:12px 0 6px}
 .campos{margin:0;border-top:1px solid var(--acero)}.campos>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--acero)}.campos dt{font-weight:700;overflow-wrap:anywhere}.campos dd{margin:0;color:var(--gris)}
 .titular.grande{font-size:32px}
 /* El programa del frente */
+.marca-ok.toca{border-color:var(--rojo)}.filas li.empezar{border:0;padding:0 0 12px}.filas li.empezar>.boton{display:flex;justify-content:center;gap:8px;padding:0 20px;min-height:56px;text-align:center}.cuenta-dias{display:flex;align-items:center;justify-content:space-between;gap:8px}.cuenta-dias .contador{border:0}.cuenta-dias .cifra{min-height:44px;align-items:center}
 .cuenta-atras{font-size:28px!important;font-variant-numeric:tabular-nums}.motivos{white-space:pre-wrap;overflow-wrap:anywhere;font-size:22px;font-weight:600;line-height:1.3}.momento{border:0;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.momento legend{padding:0;margin-bottom:12px}.mas>.nota{padding-bottom:12px}
