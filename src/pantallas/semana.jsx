@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, Cabecera, Campo, Fichas, Fila, Icono, Paginas } from '../piezas/basicas.jsx'
-import { Esfera, EsferaHoras, Espera, Marca } from '../piezas/marca.jsx'
+import { Esfera, EsferaHoras, Espera, Marca, Margen, TresPlomadas } from '../piezas/marca.jsx'
 import { marcas, semana as deBarra } from '../lib/calculo.js'
 import { avisar, dias, guardar, guardarDia, hechos, ia, pedirSemana, pensando, perfil, semanas } from '../lib/datos.js'
 import { di, dias as entre, enLetra, hoy, lista, lunes, mayus, num, suma } from '../lib/fechas.js'
 import { cerrado, comido, primerLunes, resumenDe, semanaDe } from '../lib/semana.js'
+import { gastoReal, semaforo } from '../lib/gasto.js'
 import { imagenDeSemana } from '../lib/imagen.js'
 import { FALLOS as MAL_IA } from './entreno.jsx'
 import { conArticulo } from './comida.jsx'
@@ -56,7 +57,7 @@ async function guardarImagen(l, s) {
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }) } catch (e) { if (e.name !== 'AbortError') bajarArchivo(b, nombre) } } else { bajarArchivo(b, nombre); avisar('Imagen guardada') }
 }
 export function Semana({ desde }) {
-  const este = lunes(hoy()), [l, setL] = useState(/^\d{4}-\d\d-\d\d$/.test(desde ?? '') && desde <= hoy() ? lunes(desde) : este), s = semanaDe(l), a = semanaDe(suma(l, -7)), esta = l === este, meta = perfil.value?.dias_semana ?? 3, c = s.comida, h = s.hab
+  const este = lunes(hoy()), [l, setL] = useState(/^\d{4}-\d\d-\d\d$/.test(desde ?? '') && desde <= hoy() ? lunes(desde) : este), s = semanaDe(l), a = semanaDe(suma(l, -7)), esta = l === este, meta = perfil.value?.dias_semana ?? 3, c = s.comida, h = s.hab, sem = !esta || new Date().getDay() === 0 ? semaforo(s) : null
   const antes = (hay, t) => hay ? `antes, ${t}` : '', dd = deBarra(hechos.value, l), hh = dd.map((d, i) => d.n ? i : -1).filter((i) => i >= 0)
   const filas = [
     s.entrenos.n > 0 && ['Entreno', s.entrenos.n === 1 ? 'Un día' : `${mayus(enLetra(s.entrenos.n))} días`, `${num(s.entrenos.min)} min`, antes(a.entrenos.n, num(a.entrenos.min))],
@@ -65,7 +66,7 @@ export function Semana({ desde }) {
     c.sabidos > 0 && ['Calorías', c.sabidos === 1 ? 'De tu único día entero' : `De media, en tus ${c.sabidos} días enteros`, num(c.kcal), `de ${num(c.meta)}`],
     c.sabidos > 0 && ['Proteína', 'De media, al día', `${num(c.p)} g`, `de ${num(c.metaP)}`],
     s.antojos.n > 0 && ['Antojos', 'Los que has podido dejar pasar', `${s.antojos.bien} de ${s.antojos.n}`, antes(a.antojos.n, `${a.antojos.bien} de ${a.antojos.n}`)],
-    s.kg && ['Peso', s.kg.desde ? `Desde el ${di(s.kg.desde, 'corta')}` : 'Tu primera medida', s.kg.dif == null ? `${num(s.kg.v, 1)} kg` : signo(s.kg.dif, 'kg'), s.kg.dif == null ? '' : `${num(s.kg.v, 1)} kg`],
+    s.kg && ['Peso', s.kg.media ? 'Tu media, frente a la semana anterior' : s.kg.desde ? `Desde el ${di(s.kg.desde, 'corta')}` : 'Tu primera medida', s.kg.dif == null ? `${num(s.kg.v, 1)} kg` : signo(s.kg.dif, 'kg'), s.kg.dif == null ? '' : `${num(s.kg.v, 1)} kg`],
     s.cintura && ['Cintura', s.cintura.desde ? `Desde el ${di(s.cintura.desde, 'corta')}` : 'Tu primera medida', s.cintura.dif == null ? `${num(s.cintura.v, 1)} cm` : signo(s.cintura.dif, 'cm'), s.cintura.dif == null ? '' : `${num(s.cintura.v, 1)} cm`],
     h.sueno != null && ['Sueño', 'De media, por noche', `${num(h.sueno, 1)} h`, antes(a.hab.sueno != null, num(a.hab.sueno ?? 0, 1))],
     h.pasos != null && ['Pasos', 'De media, al día', num(h.pasos), antes(a.hab.pasos != null, num(a.hab.pasos ?? 0))],
@@ -74,11 +75,22 @@ export function Semana({ desde }) {
   ].filter(Boolean), numeros = filas.length > 0 && <section><h2>En números</h2><ul class="filas">{filas.map(([t, d, v, m]) => <Fila key={t} t={t} d={d} b={v} s={m} />)}</ul></section>
   return (<>
     <Paginas t={fechas(l, s.fin)} dAtras="Semana anterior" dSigue="Semana siguiente" atras={l > primerLunes() && (() => setL(suma(l, -7)))} sigue={!esta && (() => setL(suma(l, 7)))} />
-    <Cabecera titulo={titular(s, esta)} />
+    <Cabecera titulo={sem ? sem.t : titular(s, esta)} />
+    {sem && <><TresPlomadas l={sem.l.map(([t, n, u, mal]) => [t, n == null ? '–' : signo(n, u), n == null ? 'sin datos' : mal || 'a plomo', mal ? mal === 'sube' ? 1 : -1 : 0])} />
+      {sem.porque.length ? sem.porque.map((t) => <p key={t}>{t}</p>) : <p class="gris">Cuando algo se va de su sitio, su plomada se inclina y te digo por qué.</p>}</>}
+    <Gasto fin={esta ? hoy() : s.fin} calla={!esta && entre(s.fin, hoy()) > 7} />
+    {sem && <h2 class="titular">{titular({ ...s, fiestas: [] }, esta)}</h2>}
     <Esfera puntos={dd.map((d) => d.letra)} hechos={hh} reposo n={s.entrenos.n} de={`de ${meta}`} talla={330} dice={`Días entrenados: ${s.entrenos.n} de ${meta}${hh.length ? `. ${mayus(lista(hh.map((i) => di(dd[i].fecha, 'dia'))))}` : ''}`} />
     {s.hay ? <Informe l={l} s={s} esta={esta} key={l}>{numeros}</Informe> : <p>{esta ? 'Aquí se junta todo lo que apuntas: entreno, comida, antojos, cuerpo y descanso.' : 'Esa semana no apuntaste nada.'}</p>}
     {s.hay && <Boton tipo="borde" icono="bajar" onClick={() => guardarImagen(l, s).catch((e) => { console.error('imagen', e.message); avisar('No he podido hacer la imagen') })}>Guardar como imagen</Boton>}
   </>)
+}
+// Lo que gastas de verdad, con su margen. Hasta que sea de fiar, qué falta
+function Gasto({ fin, calla }) {
+  const g = gastoReal(fin), T = <h2 class="fino">Lo que gastas de verdad</h2>
+  if (g.kcal) return <section class="banda gasto">{T}<p class="cifra-llana"><b>{num(g.kcal)}</b><span>kcal al día</span></p><Margen min={g.min} max={g.max} v={g.kcal} /><p class="gris">Entre {num(g.min)} y {num(g.max)}. Sale de tu peso y de lo que comes, sin fórmulas. No cambia tu plan: es para que lo sepas.</p></section>
+  if (calla || g.pesos < 2) return null
+  return <section class="banda gasto">{T}<p><b>Todavía no lo sé.</b> {g.baila ? 'Tu peso baila mucho estos días. Sigue igual y te lo digo en cuanto se aclare.' : `Necesito tres semanas pesándote tres mañanas en cada una, y casi todos los días de comida enteros. Llevas ${g.pesos} pesadas y ${g.comida === 1 ? 'un día entero' : `${num(g.comida)} días enteros`}.`}</p></section>
 }
 // Lo que se propuso cambiar: sale en Hoy durante la semana siguiente
 export function loQueCambia(f = hoy()) {

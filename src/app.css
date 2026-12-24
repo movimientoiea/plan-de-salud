@@ -173,3 +173,6 @@ section>h2+.tabla h2{font-size:18px;padding:12px 0 6px}
 .con-interruptor>div:has(.abre){padding:0!important}.con-interruptor .abre{display:flex;align-items:center;gap:12px;flex:1;min-height:68px;padding:8px 0;text-align:left}.con-interruptor .abre>span{flex:1}
 .dos>.campo{align-content:end}
 @media(max-width:380px){.ancha-2>.boton{padding:0 10px;white-space:nowrap}.ancha-2>.boton.igual{font-size:17px}}
+/* El semáforo del domingo y el gasto real */
+.tres-plomadas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tres-plomadas li{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.tres-plomadas b{font-size:18px}.tres-plomadas .cuelga{width:100%;display:grid;place-items:center;border-top:5px solid var(--tinta)}.tres-plomadas .cuelga svg{display:block;max-width:100%}.tres-plomadas .dato{font-size:22px;font-variant-numeric:tabular-nums}.tres-plomadas .gris{font-size:16px}
+.gasto .fino{font-size:18px}.cifra-llana{display:flex;gap:10px;align-items:baseline;margin:0}.cifra-llana b{font-size:64px;line-height:.95;font-variant-numeric:tabular-nums}.cifra-llana span{font-size:18px;font-weight:600}

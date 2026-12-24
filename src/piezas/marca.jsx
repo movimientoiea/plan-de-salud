@@ -85,3 +85,6 @@ export function Chispa({ v }) {
 // Una medida grande y, al lado, qué es
 export const Cifra = ({ n, children, letra = 88 }) => <p class="cifra-grande"><b style={{ fontSize: String(n).length > 4 ? `min(${letra}px, 17.5vw)` : `${letra}px` }}>{n}</b><span>{children}</span></p>
 export const Espera = ({ children }) => <div class="espera" role="status"><span class="oscila" aria-hidden="true"><Plomada alto={76} ancho={20} /></span><div>{children}</div></div>
+
+// Tres plomadas colgadas de la misma barra: rectas si todo va en su sitio, inclinadas si algo se va
+export const TresPlomadas = ({ l }) => <ul class="tres-plomadas">{l.map(([t, v, d, va]) => <li key={t}><b>{t}</b><span class="cuelga" aria-hidden="true"><svg width="110" height="170" viewBox="0 0 110 170"><g transform={`rotate(${va * -13} 55 0)`}><path d="M55 0V109" class="s-tinta" stroke-width="4" /><path d="M37 116a18 18 0 0 1 36 0c0 18-10.100 36-18 50.400c-7.900-14.400-18-32.400-18-50.400z" class="f-tinta" /></g></svg></span><b class="dato">{v}</b><span class="gris">{d}</span></li>)}</ul>

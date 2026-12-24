@@ -23,13 +23,18 @@ function cambio(k, l, fin) {
   const con = medidas.value.filter((m) => m[k] != null), a = con.find((m) => m.fecha >= l && m.fecha <= fin), b = con.find((m) => m.fecha < l && entre(m.fecha, l) <= 21)
   return a ? { v: Number(a[k]), dif: b ? r1(a[k] - b[k]) : null, desde: b?.fecha ?? null } : null
 }
+// Si te pesas varias mañanas, manda la media de la semana frente a la de la anterior: un día suelto baila mucho
+function cambioPeso(l, fin) {
+  const de = (a, b) => medidas.value.filter((m) => m.kg != null && m.fecha >= a && m.fecha <= b).map((m) => m.kg), x = de(l, fin), y = de(suma(l, -7), suma(l, -1))
+  return x.length > 1 && y.length > 1 ? { v: r1(media(x)), dif: r1(media(x) - media(y)), desde: suma(l, -7), media: true } : cambio('kg', l, fin)
+}
 export function semanaDe(l) {
   const ds = [0, 1, 2, 3, 4, 5, 6].map((i) => suma(l, i)), fin = ds[6], ent = hechos.value.filter((e) => e.fecha >= l && e.fecha <= fin), co = ds.map(comido).filter(Boolean), sabidos = co.filter((d) => d.entero && !d.libre)
   const an = ds.flatMap((f) => dias.value[f]?.antojos ?? []), cer = an.filter((x) => x.fin), hab = Object.fromEntries(HABITOS.map((k) => [k, r1(media(ds.map((f) => dias.value[f]?.[k])))]))
   return {
     l, fin, dias: ds, entrenos: { n: diasEntrenados(ent, l, fin), min: ent.reduce((s, e) => s + minutos(e), 0), kcal: ent.reduce((s, e) => s + kcalDe(e), 0), esfuerzo: r1(media(ent.map((e) => e.esfuerzo))), l: ent },
     comida: { apuntados: co.length, enteros: co.filter((d) => d.plan).length, sabidos: sabidos.length, kcal: media(sabidos.map((d) => d.kcal)), meta: media(sabidos.map((d) => d.meta)), p: media(sabidos.map((d) => d.p)), metaP: media(sabidos.map((d) => d.metaP)), fuera: co.reduce((s, d) => s + d.fuera, 0) },
-    antojos: { n: cer.length, bien: cer.filter((x) => x.fin !== 'comi').length }, kg: cambio('kg', l, fin), cintura: cambio('cintura', l, fin), hab, cerrados: ds.filter(cerrado).length, fiestas: ds.filter((f) => f <= hoy()).map((f) => ({ f, ...fiestaDe(f) })).filter((x) => x.que),
+    antojos: { n: cer.length, bien: cer.filter((x) => x.fin !== 'comi').length }, kg: cambioPeso(l, fin), cintura: cambio('cintura', l, fin), hab, cerrados: ds.filter(cerrado).length, fiestas: ds.filter((f) => f <= hoy()).map((f) => ({ f, ...fiestaDe(f) })).filter((x) => x.que),
     hay: ent.length > 0 || co.length > 0 || cer.length > 0 || ds.some(cerrado) || medidas.value.some((m) => m.fecha >= l && m.fecha <= fin),
   }
 }
