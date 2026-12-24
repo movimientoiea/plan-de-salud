@@ -1,0 +1,50 @@
+# Plan de salud
+
+App web personal (PWA) de entreno, comida y progreso, pensada para abrirse desde el icono del iPhone. En este repositorio solo están las pantallas y sus pruebas, con datos inventados. Los datos, las fotos, las claves y el código del servidor viven en Supabase y no se guardan aquí.
+
+## Cómo está hecha
+
+- **Pantallas:** Preact y señales, sin servidor propio. `src/main.jsx` elige la pantalla según la dirección (`#/hoy`, `#/entrenos`, `#/comida`, `#/progreso/<parte>`, `#/yo`).
+- **Datos:** `src/lib/datos.js`. Todo se guarda primero en el móvil (IndexedDB) y se sube cuando hay cobertura, con una cola. Lo que se toca queda marcado al instante como pendiente, para que lo que esté bajando no lo pise. Cada persona solo lee y escribe lo suyo (reglas RLS).
+- **Cuentas:** `calculo.js` (calorías y marcas), `alimentos.js` (tabla propia de alimentos), `semana.js` (la semana y lo que recibe la IA), `fiestas.js` (los días de fiesta: esa comida no se cuenta y la meta es no coger peso), `camara.js` (compara lo que ve la IA con platos ya pesados y corrige el tamaño a partir de 10 fotos).
+- **Copia de seguridad:** `llave.js` (la llave y cómo se abre una copia) y `copia.js` (encenderla, ver la última y devolver lo que falte). La llave se crea en el móvil y se enseña una vez; a la nube solo va su mitad pública, que sirve para cerrar.
+- **Servidor (Supabase):** tablas `perfil`, `entrenos`, `medidas`, `retratos`, `dietas`, `dias`, `platos`, `semanas`, `avisos`, `copias`; cajón privado `fotos`; y cuatro funciones:
+  - `alta`: crea el acceso con una invitación de un solo uso.
+  - `ia`: `leer` (la tabla del gimnasio), `dieta` (capturas), `plato` (la foto de lo que se come), `consulta` (qué pedir de una carta, qué hacer con lo que hay en casa o una duda), `analizar` (cada entreno), `semana` (el informe) y `estado`. Deja el resultado en la base de datos y corta al llegar al tope de gasto del mes.
+  - `avisar`: los avisos en el móvil (Web Push). La base de datos la llama cada 5 minutos.
+  - `copia`: junta los datos y las fotos en un ZIP y lo cierra con la llave pública de cada persona. Cada semana lo recoge quien lo guarda fuera.
+- **Sin cobertura:** `construir.mjs` genera el service worker, que guarda la app y pinta los avisos.
+
+## Trabajar con ella
+
+```
+npm install
+node construir.mjs          # genera docs/
+./pruebas/todas.sh          # pasa todas las pruebas con una nube de mentira
+./pruebas/todas.sh semana   # solo una
+./pruebas/cambio.sh         # pasa de la versión publicada a esta con cosas sin subir, y no se pierde nada
+```
+
+Las pruebas arrancan las funciones de verdad con Deno, así que hacen falta en `funciones/<nombre>/index.ts`. No están en el repositorio: se bajan de Supabase.
+
+`pruebas/carrera.py` toca muchas cosas seguidas mientras se sube y se baja, y comprueba que no se pierde ningún toque.
+
+`pruebas/copia.py` hace la copia como la hace el servidor, la abre también con otra biblioteca (Python, `cryptography`), pierde la nube entera y lo recupera todo en una cuenta nueva: datos y fotos, idénticos.
+
+`pruebas/medir.py` mide cada pantalla a cuatro anchos, en claro y en oscuro: contraste sobre los píxeles, tamaño de lo que se pulsa y desbordes. Tiene que dar 0 fallos antes de publicar.
+
+## Abrir una copia sin la app
+
+`abrir-copia.html` es una página suelta, con todo dentro y sin conexión a nada: se guarda al lado de las copias y sirve aunque la app ya no exista. El formato de un archivo `.copia`: la línea `PLANDESALUD`, una línea de JSON con la cabecera y el ZIP cifrado con AES-256-GCM. La clave sale de ECDH con la curva P-256 (`epk` de la cabecera y la llave) y HKDF-SHA-256 (`sal`, info `plan-de-salud copia 1`), y las dos primeras líneas van como datos autenticados. La llave son 32 bytes y 3 de control en base 32 de Crockford.
+
+## Publicar
+
+La web sale de la rama `gh-pages`, que es una copia de `docs/`. Antes de subir: cambia `version` en `package.json`, pasa las pruebas y comprueba que no va nada personal ni ninguna clave. Al abrir la app, el móvil avisa de que hay una versión nueva.
+
+## Lo que no cambia
+
+- Nada personal ni ninguna clave en este repositorio: es público.
+- Las fotos del cuerpo no pasan por la IA.
+- La dieta la decide el nutricionista: la app ayuda a cumplirla y no la cambia.
+- La app nunca propone ayunar, saltarse comidas ni recortar para compensar.
+- La IA orienta; no diagnostica.

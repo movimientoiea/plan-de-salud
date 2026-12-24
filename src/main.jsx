@@ -1,0 +1,60 @@
+import { render } from 'preact'
+import { useEffect } from 'preact/hooks'
+import { signal } from '@preact/signals'
+import { Icono, ir, ruta } from './piezas/basicas.jsx'
+import { arrancar, listo, perfil, primeraBajada, quien, sinc, toast } from './lib/datos.js'
+import { Hoy } from './pantallas/hoy.jsx'
+import { Cerrar, Entreno } from './pantallas/entreno.jsx'
+import { Entrenos, Progreso } from './pantallas/lista.jsx'
+import { Bienvenida, Puerta, Yo } from './pantallas/yo.jsx'
+import { Comida, Dieta, Dietas } from './pantallas/comida.jsx'
+import { Plato } from './pantallas/plato.jsx'
+import { Preguntar } from './pantallas/quecomo.jsx'
+import { Camara } from './pantallas/camara.jsx'
+import { Copia } from './pantallas/copia.jsx'
+import { repasarAvisos } from './lib/avisos.js'
+import { repasarCopias } from './lib/copia.js'
+
+const nueva = signal(null)
+const MENU = [['/hoy', 'barra', 'Hoy'], ['/entrenos', 'lista', 'Entrenos'], ['/comida', 'plato', 'Comida'], ['/progreso', 'progreso', 'Progreso'], ['/yo', 'yo', 'Yo']]
+
+function App() {
+  const r = ruta.value, [, a, b, c] = r.split('/')
+  useEffect(() => { document.querySelector('main h1')?.setAttribute('tabindex', '-1') }, [r])
+  if (!listo.value) return null
+  if (a === 'alta' && b) return <Puerta codigo={b} key="alta" />
+  if (!quien.value) return <Puerta key="entrar" />
+  if (!perfil.value?.peso_kg) {
+    if (!primeraBajada.value && sinc.value !== 'sinred' && sinc.value !== 'error') return <main class="pantalla"><p class="nota" role="status">Trayendo tus datos…</p></main>
+    return <><Bienvenida /><Toast /></>
+  }
+  const dentro = a === 'entreno'
+  return (<>
+    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : <Comida />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : <Yo />) : <Hoy abre={a === 'hoy' ? b : null} />}
+    {!dentro && <nav class="menu" aria-label="Secciones">{MENU.map(([h, i, t]) => { const si = r.startsWith(h); return <a key={h} href={'#' + h} class={si ? 'si' : ''} aria-current={si ? 'page' : undefined}><Icono n={i} /><span>{t}</span></a> })}</nav>}
+    <Toast dentro={dentro} />
+  </>)
+}
+function Toast({ dentro }) {
+  const t = toast.value
+  return (<div class={`toast ${dentro ? 'dentro' : ''}`} role="status" aria-live="polite">
+    {nueva.value && !t && <p><span>Hay una versión nueva</span><button type="button" onClick={() => { nueva.value.postMessage('saltar') }}>Actualizar</button></p>}
+    {t && <p key={t.id}><span>{t.texto}</span>{t.accion && <button type="button" onClick={() => { toast.value = null; t.hacer?.() }}>{t.accion}</button>}</p>}
+  </div>)
+}
+addEventListener('error', (e) => console.error('app', e.message))
+arrancar().then(() => Promise.all([repasarAvisos(), repasarCopias()])).catch((e) => { console.error('arranque', e); document.getElementById('app').innerHTML = '<main class="puerta"><div><h1>No he podido abrir tus datos</h1><p>Cierra la app del todo y vuelve a abrirla. Si sigue igual, dímelo en el chat.</p></div></main>' })
+render(<App />, document.getElementById('app'))
+
+if ('serviceWorker' in navigator && location.protocol === 'https:' || new URLSearchParams(location.search).has('sw')) {
+  let recargado = false
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recargado && nueva.value) { recargado = true; location.reload() } })
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.ir) ir(e.data.ir) })
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const mira = (w) => w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) nueva.value = w })
+    if (reg.waiting && navigator.serviceWorker.controller) nueva.value = reg.waiting
+    reg.addEventListener('updatefound', () => mira(reg.installing))
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}) })
+  }).catch((e) => console.error('sw', e.message))
+}
+export { ir }

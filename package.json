@@ -1,0 +1,21 @@
+{
+  "name": "plan-de-salud",
+  "private": true,
+  "version": "1.8.0",
+  "type": "module",
+  "scripts": {
+    "construir": "node construir.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.2.0",
+    "@fontsource/barlow-condensed": "^5.2.0",
+    "@fontsource/kalam": "^5.2.0",
+    "@preact/signals": "^2.0.0",
+    "@supabase/supabase-js": "^2.105.0",
+    "preact": "^10.27.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "deno": "^2.5.0"
+  }
+}
