@@ -40,8 +40,8 @@ const LEE = [
   ['Peso', <>Y otra con <T>Peso</T>, <T>Fecha de inicio</T>, <T>es hoy</T>, ordenada por la más reciente y con el límite en 1.</>],
 ]
 // Los nombres exactos de los campos: el servidor los busca así
-const CAMPOS = [['llave', 'la llave que has copiado'], ['pasos', 'las muestras de los pasos'], ['peso', 'las del peso']]
-const DEL_SUENO = [['sueno', 'las del sueño, eligiendo «Valor»'], ['sueno_de', 'las del sueño, «Fecha de inicio»'], ['sueno_a', 'las del sueño, «Fecha de fin»']]
+const CAMPOS = [['llave', 'la llave que has copiado'], ['pasos', <>déjalo vacío: se rellena en el paso siguiente</>], ['peso', <>vacío también</>]]
+const DEL_SUENO = [['sueno', 'la etiqueta azul del sueño, con «Valor»'], ['sueno_de', 'la misma, con «Fecha de inicio»'], ['sueno_a', 'la misma, con «Fecha de fin»']]
 const Campos = ({ l }) => <dl class="campos">{l.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
 function Guia({ que, hay }) {
   const [k, setK] = useState(llaveDeAqui()), [mal, setMal] = useState(''), foto = que === 'foto'
@@ -60,7 +60,11 @@ function Guia({ que, hay }) {
           : LEE.map(([n, t]) => <li key={n}><p>{t}</p></li>)}
         <li><p>Añade <T>Obtener contenido de URL</T> y pega la dirección.</p><Boton tipo="borde" onClick={() => copia(DIRECCION, 'Dirección copiada')}>Copiar la dirección</Boton></li>
         <li><p>Ábrela con su flecha. Pon el método <T>POST</T> y, en el cuerpo de la solicitud, <T>{foto ? 'Formulario' : 'JSON'}</T>.</p></li>
-        <li><p>Añade estos campos, con el nombre tal cual{foto ? '' : ' y todos de tipo «Texto»'}:</p><Campos l={foto ? [['llave', 'de tipo «Texto», la llave que has copiado'], ['foto', 'de tipo «Archivo», la imagen convertida']] : CAMPOS} /><Boton tipo="borde" onClick={() => copia(k, 'Llave copiada')}>Copiar la llave</Boton></li>
+        <li><p>Añade estos campos, con el nombre tal cual{foto ? '' : ' y todos de tipo «Texto»'}:</p><Campos l={foto ? [['llave', 'de tipo «Texto», la llave que has copiado'], ['foto', 'de tipo «Archivo», la variable de la imagen convertida: se elige, no se escribe']] : CAMPOS} /><Boton tipo="borde" onClick={() => copia(k, 'Llave copiada')}>Copiar la llave</Boton></li>
+        {!foto && <li><p>Ahora, los dos vacíos. Aquí no se escribe nada: se elige.</p>
+          <p>Toca el hueco de <T>pasos</T> y, encima del teclado, <T>Seleccionar variable</T>. Sube y toca la etiqueta azul que sale debajo de la búsqueda de <T>Pasos</T>.</p>
+          <p>Haz lo mismo en <T>peso</T>, con la etiqueta de la búsqueda de <T>Peso</T>.</p>
+          <p>Está bien si en cada hueco se ve una etiqueta de color, y no letras sueltas. Si no te salen las etiquetas, falta alguna búsqueda o está debajo: las dos van por encima de <T>Obtener contenido de URL</T>.</p></li>}
         {foto ? <>
           <li><p>Añade <T>Mostrar resultado</T>, para ver las calorías.</p></li>
           <li><p>Pruébalo con el botón de reproducir. Después, en <T>Ajustes › Accesibilidad › Tocar › Tocar atrás</T>, toca <T>Tocar dos veces</T> y elige este atajo. Si tu iPhone tiene botón de acción, también vale: <T>Ajustes › Botón de acción</T>.</p></li></>
@@ -69,6 +73,6 @@ function Guia({ que, hay }) {
           <li><p>Para que vaya solo: en <T>Automatización</T>, toca el <T>+</T>, elige <T>App</T>, la de tu báscula y otra que abras cada noche, <T>Se cierra</T> y <T>Ejecutar inmediatamente</T>. Aplomo no vale para esto. Tiene que ser una app porque, con el iPhone bloqueado, Salud no deja leer nada.</p></li>
           <li><p>Si algún día no salta, abre <T>Atajos</T> y tócalo tú: no pasa nada por mandarlo dos veces.</p></li></>}
       </ol>
-      {!foto && <details class="mas"><summary>Si duermes con reloj o anillo</summary><p>Sin ellos, el iPhone no sabe cuánto duermes. Después del peso, añade otra acción <T>Buscar muestras de Salud</T> con <T>Sueño</T>, el filtro <T>Fecha de fin</T>, <T>es hoy</T>, y sin agrupar. Luego añade también estos campos:</p><Campos l={DEL_SUENO} /></details>}</>}
+      {!foto && <details class="mas"><summary>Si duermes con reloj o anillo</summary><p>Sin ellos, el iPhone no sabe cuánto duermes. Después del peso, añade otra acción <T>Buscar muestras de Salud</T> con <T>Sueño</T>, el filtro <T>Fecha de fin</T>, <T>es hoy</T>, y sin agrupar. Luego añade también estos campos, eligiéndolos con <T>Seleccionar variable</T>. Para cambiar entre el valor y las fechas, toca la etiqueta ya puesta:</p><Campos l={DEL_SUENO} /></details>}</>}
     {mal && <p class="mal" role="alert">{mal}</p>}</>)
 }
