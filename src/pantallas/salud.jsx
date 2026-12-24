@@ -73,11 +73,12 @@ function Guia({ que, hay }) {
           <li><p>Pruébalo con el botón de reproducir. Después, en <T>Ajustes › Accesibilidad › Tocar › Tocar atrás</T>, toca <T>Tocar dos veces</T> y elige este atajo. Si tu iPhone tiene botón de acción, también vale: <T>Ajustes › Botón de acción</T>.</p></li></>
           : <>
           <li><p>Pruébalo con el botón de reproducir y di que sí a los permisos de Salud. Si contesta que Salud no ha dado nada y hoy ya has andado o te has pesado, falta el permiso: abre la app <T>Salud</T>, toca tu perfil, <T>Apps</T> y <T>Atajos</T>, y enciende <T>Pasos</T> y <T>Peso</T>. Recién pasada la medianoche es normal: aún no hay nada de hoy. Al cerrar esta hoja te digo qué ha llegado.</p></li>
-          <li><p>Ponle un nombre que reconozcas: toca el que sale arriba del todo, elige <T>Renombrar</T> y escribe «Salud a Aplomo». Después, vuelve atrás hasta ver tus atajos.</p></li>
-          <li><p>Para que vaya solo, toca <T>Automatización</T>, abajo. Si no la ves, estás dentro de una carpeta: toca la flecha de volver, arriba a la izquierda. Luego toca el <T>+</T>.</p>
-            <p>Vas bien si sale una lista de momentos que empieza por <T>Hora del día</T>. Si ves acciones, como «Enviar mensaje», estás dentro de un atajo: ciérralo y vuelve a <T>Automatización</T>.</p>
-            <p>Baja y toca <T>App</T>. Elige una que abras todos los días, como WhatsApp, y también la de tu báscula. Aplomo no vale para esto.</p>
-            <p>Marca <T>Se abre</T> y <T>Se cierra</T>, y <T>Ejecutar inmediatamente</T>. Toca <T>Siguiente</T> y elige «Salud a Aplomo».</p>
+          <li><p>Ponle un nombre que reconozcas: toca el que sale arriba del todo, elige <T>Renombrar</T> y escribe «Salud a Aplomo».</p></li>
+          <li><p>Para que vaya solo, sin salir del atajo, toca <T>Automatización</T>, el botón azul del panel de abajo. Si ya lo habías cerrado, vuelve a él con <T>Editar</T>.</p>
+            <p>Vas bien si sale una lista de momentos, como <T>Rutina diaria</T> o <T>Momento del día</T>. Si ves acciones, como «Enviar mensaje», es el buscador de acciones: ciérralo con su aspa.</p>
+            <p>Toca <T>App</T>, elige una que abras todos los días, como WhatsApp, y pon que salte al abrirla y al cerrarla. Aplomo no vale para esto.</p>
+            <p>Está bien si arriba del todo queda un bloque que dice <T>Al abrir o cerrar WhatsApp</T>, con <T>Automatización</T> encendida. Deja <T>Notificaciones</T> apagada, para que no te avise cada vez.</p>
+            <p>En un iPhone sin actualizar, ese botón no está: la automatización se crea en la pestaña <T>Automatización</T>, abajo, fuera del atajo.</p>
             <p>Va con una app, y no con una hora, porque con el iPhone bloqueado Salud no deja leer nada. Mandarlo muchas veces no suma de más: me quedo con la cifra más alta de pasos del día.</p></li>
           <li><p>Si algún día no salta, abre <T>Atajos</T> y tócalo tú.</p></li></>}
       </ol>
