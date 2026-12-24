@@ -19,7 +19,7 @@ const cmp = (a, b) => typeof a === 'number' ? a - Number(b) : String(a).localeCo
 function filtra(l, sp) {
   for (const [k, v] of sp) {
     if (['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'].includes(k)) continue
-    const [, no, o, x] = v.match(/^(not\.)?(\w+)\.(.*)$/s); const [k0, k1] = k.split(/->>?/), val = (r) => k1 ? r[k0]?.[k1] : r[k0]; const f = { eq: (r) => String(val(r)) === x, neq: (r) => String(r[k]) !== x, gt: (r) => cmp(r[k], x) > 0, gte: (r) => cmp(r[k], x) >= 0, lt: (r) => cmp(r[k], x) < 0, lte: (r) => cmp(r[k], x) <= 0, is: (r) => String(val(r) ?? null) === x }[o]
+    const [, no, o, x] = v.match(/^(not\.)?(\w+)\.(.*)$/s); const [k0, k1] = k.split(/->>?/), val = (r) => k1 ? r[k0]?.[k1] : r[k0]; const f = { eq: (r) => String(val(r)) === x, neq: (r) => String(r[k]) !== x, gt: (r) => cmp(r[k], x) > 0, gte: (r) => cmp(r[k], x) >= 0, lt: (r) => cmp(r[k], x) < 0, lte: (r) => cmp(r[k], x) <= 0, is: (r) => String(val(r) ?? null) === x, in: (r) => x.slice(1, -1).split(',').includes(String(val(r))) }[o]
     l = l.filter((r) => no ? !f(r) : f(r))
   }
   return l

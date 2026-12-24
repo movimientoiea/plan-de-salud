@@ -6,6 +6,7 @@ import { activarDieta, avisar, cola, dias, dieta, dietas, guardar, guardarDia, l
 import { di, dias as entre, enLetra, hoy, leerNum, lista, mayus, minus, num, suma as suma_ } from '../lib/fechas.js'
 import { prepararFoto } from '../lib/foto.js'
 import { comidasDe, enFiestas, fiestaDe } from '../lib/fiestas.js'
+import { horaDe } from '../lib/turno.js'
 import { DiaDeFiesta, Tira } from './fiestas.jsx'
 import { BotonQueComo } from './quecomo.jsx'
 import { ParaAfinar, invitaCamara } from './camara.jsx'
@@ -30,7 +31,7 @@ export function dietaDe(f) {
 }
 export function cuentas(f = hoy()) {
   const d = dietaDe(f), dia = dias.value[f] ?? { comidas: {}, extras: [] }, menu = d?.menus?.[menuDe(d, f)], fi = fiestaDe(f), suyas = fi ? comidasDe(fi.que, (menu?.comidas ?? []).map((c) => c.nombre)) : []
-  const comidas = (menu?.comidas ?? []).map((c) => { const r = dia.comidas?.[c.nombre] ?? {}, op = Math.min(r.op ?? costumbre(menu.nombre, c.nombre), c.opciones.length - 1), o = c.opciones[op] ?? { alimentos: [] }, al = r.alimentos ?? o.alimentos, n = r.hecha && r.n ? r.n : r.alimentos ? propias(r.alimentos, o) : nutre(o); return { ...c, r, op, o, al, n, hecha: !!r.hecha, libre: !!r.libre, fiesta: suyas.includes(c.nombre), platos: r.hecha && r.platos?.length ? r.platos : null } })
+  const comidas = (menu?.comidas ?? []).map((c, i, todas) => { const r = dia.comidas?.[c.nombre] ?? {}, op = Math.min(r.op ?? costumbre(menu.nombre, c.nombre), c.opciones.length - 1), o = c.opciones[op] ?? { alimentos: [] }, al = r.alimentos ?? o.alimentos, n = r.hecha && r.n ? r.n : r.alimentos ? propias(r.alimentos, o) : nutre(o); return { ...c, hora: horaDe(c.hora, i === todas.length - 1, f), r, op, o, al, n, hecha: !!r.hecha, libre: !!r.libre, fiesta: suyas.includes(c.nombre), platos: r.hecha && r.platos?.length ? r.platos : null } })
   const lleva = suma(...comidas.filter((c) => c.hecha && !c.libre && !c.fiesta).map((c) => c.n), ...(dia.extras ?? [])), meta = suma(...comidas.filter((c) => !c.fiesta).map((c) => nutre(c.opciones[c.r.base] ?? c.o)))
   // El objetivo del día no se mueve al cuadrar lo que queda (base es la opción que tenías). Lo que falta es lo que queda de tu plan: si te has salido, no se te resta de la cena.
   // La comida de una fiesta no cuenta en ninguno de los dos

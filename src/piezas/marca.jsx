@@ -88,3 +88,17 @@ export const Espera = ({ children }) => <div class="espera" role="status"><span 
 
 // Tres plomadas colgadas de la misma barra: rectas si todo va en su sitio, inclinadas si algo se va
 export const TresPlomadas = ({ l }) => <ul class="tres-plomadas">{l.map(([t, v, d, va]) => <li key={t}><b>{t}</b><span class="cuelga" aria-hidden="true"><svg width="110" height="170" viewBox="0 0 110 170"><g transform={`rotate(${va * -13} 55 0)`}><path d="M55 0V109" class="s-tinta" stroke-width="4" /><path d="M37 116a18 18 0 0 1 36 0c0 18-10.100 36-18 50.400c-7.900-14.400-18-32.400-18-50.400z" class="f-tinta" /></g></svg></span><b class="dato">{v}</b><span class="gris">{d}</span></li>)}</ul>
+
+// El día de un turno en un reloj de 24 horas: el arco es el turno y la plomada, lo que toca
+export function Reloj24({ de, a, toca, dice }) {
+  const R = 175, g = (h) => { const [x, y] = h.split(':').map(Number); return (x * 60 + y) / 4 }, A = g(de), B = g(a), [x, y] = pol(R * .6, A, R), [X, Y] = pol(R * .6, B, R), t = toca ? g(toca.h) : 180, k = toca ? 'f-rojo' : 'f-tinta'
+  return (
+    <div class={`esfera ${toca ? '' : 'reposo'}`} role="img" aria-label={dice} style={{ '--talla': '350px' }}>
+      <div class="metal"><svg viewBox="0 0 350 350" aria-hidden="true"><Rayas n={12} />
+        {[[0, R, 41], [6, 315, R + 6], [12, R, 321], [18, 35, R + 6]].map(([n, px, py]) => <text key={n} x={px} y={py} text-anchor="middle" font-size="19" class="f-tinta">{n}</text>)}
+        <path d={`M${f1(x)} ${f1(y)}A${R * .6} ${R * .6} 0 ${(B - A + 360) % 360 > 180 ? 1 : 0} 1 ${f1(X)} ${f1(Y)}`} class="s-tinta" stroke-width="21" />
+        <g class="cae"><g class="aguja" style={{ transform: `rotate(${t}deg)` }}><path d={`M${f1(R * .712)} ${f1(R * .784)}L${R} ${f1(R * .12)}L${f1(R * 1.288)} ${f1(R * .784)}z`} class={`${k} s-filo`} stroke-width="3" /></g></g>
+        <circle cx={R} cy={R} r="63" class={k} /></svg></div>
+      <div class="centro" aria-hidden="true"><b style={{ fontSize: '32px' }}>{toca ? toca.h : 'Hecho'}</b>{toca && <span>{toca.corto}</span>}</div>
+    </div>)
+}

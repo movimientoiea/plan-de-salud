@@ -11,6 +11,8 @@ import { AjustesFiestas } from './fiestas.jsx'
 import { cuanto } from './camara.jsx'
 import { bajarArchivo, diceCopia } from './copia.jsx'
 import { laLlave, repasarCopias } from '../lib/copia.js'
+import { puestos } from '../lib/turno.js'
+import { AjustesTurnos } from './turno.jsx'
 
 const NACE = [String(new Date().getFullYear() - 100) + '-01-01', String(new Date().getFullYear() - 14) + '-12-31']
 export function Datos({ alAcabar, nuevo }) {
@@ -43,7 +45,7 @@ export function Datos({ alAcabar, nuevo }) {
 export const Bienvenida = () => <main class="pantalla"><Cabecera titulo="Unos datos y empezamos" /><p>{medidas.value.length ? 'Ya he metido lo que me has contado. Repásalo y pon lo que falte: la altura me sirve para calcular tu grasa con la cinta.' : 'Con el peso me basta para las calorías. Lo demás afina lo que te digo, y puedes dejarlo para luego.'}</p><Datos nuevo alAcabar={() => { ir('/hoy', true); scrollTo(0, 0) }} /></main>
 
 export function Yo() {
-  const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(false), [fi, setFi] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
+  const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(false), [fi, setFi] = useState(false), [tu, setTu] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
   useEffect(() => { estadoIA(); repasarAvisos(); repasarCopias() }, [])
   const bajar = async () => bajarArchivo(await copiaDeDatos(), `Aplomo ${new Date().toISOString().slice(0, 10)}.json`)
   const avisos = p.avisos?.si && aqui.value, fiestas = enFiestas(navidad()?.desde), copia = laLlave(), dd = p.dias_semana ?? 3, parte = i ? Math.min(100, i.gastado / (i.tope || 1) * 100) : 0
@@ -55,6 +57,7 @@ export function Yo() {
       <section><h2>Tu plan</h2><ul class="filas">
         <Fila icono="yo" hacer={() => setEdita(true)} t="Tus datos y tu objetivo" d="Peso, altura y lo que buscas" />
         <Con ic="campana" t="Avisos" si={avisos} hacer={() => setAv(true)} d={avisos ? mayus(['antojo', 'noche', 'medirse'].filter((k) => p.avisos[k]?.si).map((k) => k === 'medirse' ? 'medirte' : `${k === 'antojo' ? 'hora mala' : 'cierre'} a las ${p.avisos[k].h}`).join(', ')) || 'Ninguno puesto' : 'Tu hora mala, el cierre y medirte'} />
+        <Con ic="luna" t="Mis turnos" si={puestos()} hacer={() => setTu(true)} cambia={() => puestos() ? guardarPerfil({ turnos: { ...p.turnos, si: false } }) : setTu(true)} d={puestos() ? 'Cada mañana, en Hoy, un toque' : 'Oficina, sala de día, de noche o libre'} />
         {(navidad() || enFiestas()) && <Con ic="fiesta" t="Modo Navidad" si={fiestas} hacer={() => setFi(true)} d={fiestas ? `Puesto, con ${Object.keys(conf().dias).length} días de fiesta` : 'Hasta Reyes, la meta es mantenerte'} />}</ul></section>
       <section><h2>Tus datos</h2><ul class="filas">
         <Fila icono="nube" hacer={() => sincronizar()} t="Tu nube" d={sinc.value === 'subiendo' ? 'Subiendo…' : n ? `${n === 1 ? 'Falta 1 cosa' : `Faltan ${n} cosas`} por subir` : 'Todo guardado'} />
@@ -69,6 +72,7 @@ export function Yo() {
       <p class="nota">{correo.value}<br /><Version /></p>
       <Hoja titulo="Avisos en este móvil" abierta={av} alCerrar={() => setAv(false)}><Avisos alAcabar={() => setAv(false)} /></Hoja>
       <Hoja titulo="Modo Navidad" abierta={fi} alCerrar={() => setFi(false)}>{fi && <AjustesFiestas alAcabar={() => setFi(false)} />}</Hoja>
+      <Hoja titulo="Mis turnos" abierta={tu} alCerrar={() => setTu(false)}>{tu && <AjustesTurnos alAcabar={() => setTu(false)} />}</Hoja>
       <Hoja titulo="Tus datos" abierta={edita} alCerrar={() => setEdita(false)}><Datos alAcabar={() => setEdita(false)} /></Hoja>
       <Hoja titulo="¿Cerrar sesión en este aparato?" abierta={fuera} alCerrar={() => setFuera(false)}><p>{n ? 'Hay cosas sin subir a la nube: si cierras ahora, se pierden. Busca cobertura y espera a que ponga «Todo guardado».' : 'Tus entrenos siguen en la nube. Para volver, entra con tu correo y tu contraseña.'}</p><Boton tipo={n ? 'tinta' : 'lleno'} onClick={async () => { setFuera(false); await olvidar(); await salir(); ir('/hoy', true) }}>{n ? 'Cerrar y perderlo' : 'Cerrar sesión'}</Boton></Hoja>
     </main>)

@@ -1,0 +1,53 @@
+# Mejora 6: el día según el turno. Todo inventado
+import asyncio, json, urllib.request, uuid, datetime as dt, re
+from pathlib import Path
+from playwright.async_api import async_playwright
+U='http://localhost:8080/'; N='http://127.0.0.1:9100'
+def ronda(): return json.loads(urllib.request.urlopen(urllib.request.Request(N+'/functions/v1/avisar',data=b'{"accion":"ronda"}',headers={'x-ronda':'ronda-de-prueba'},method='POST')).read())
+def pide(r,c=None): return json.loads(urllib.request.urlopen(urllib.request.Request(N+r,data=json.dumps(c).encode() if c is not None else None,method='POST' if c is not None else 'GET')).read() or '{}')
+ok=0; mal=[]
+def ve(n,c,extra=''):
+    global ok
+    ok+=bool(c)
+    if not c: mal.append(n); print('  MAL:',n,extra)
+Path('/tmp/v').mkdir(exist_ok=True); F=lambda d: d.isoformat(); HOY=dt.datetime.now().date(); AYER=HOY-dt.timedelta(days=1)
+al=lambda t: [{'gr':int(x.split('|')[0]),'n':x.split('|')[1]} for x in t.split(',')]
+DIETA=dict(id=str(uuid.uuid4()),nombre='De prueba',activa=True,leida=True,capturas=0,suplementos=[],menus=[{'nombre':'Todos los días','comidas':[{'nombre':'Comida','hora':'14:30','nota':'','opciones':[{'kcal':1100,'alimentos':al('200|Boniato,250|Lomo de cerdo')}]},{'nombre':'Cena','hora':'21:30','nota':'','opciones':[{'kcal':900,'alimentos':al('240|Bacalao,90|Pan integral')}]}]}])
+async def main():
+    pide('/_modo',{'dura':86400})
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); cx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,locale='es-ES',timezone_id='Europe/Madrid'); pg=await cx.new_page(); err=[]
+        pg.on('pageerror',lambda e: err.append(str(e))); pg.on('console',lambda m: err.append(m.text) if m.type=='error' else None); S=lambda n: pg.screenshot(path=f'/tmp/v/{n}.png',full_page=True); B=lambda t: pg.get_by_role('button',name=t)
+        await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(17,0))); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); await pg.wait_for_timeout(600); k=0
+
+        ve('sin turnos, Hoy no cambia', await pg.locator('.de-turno').count()==0)
+        pide('/_sembrar',{'dietas':[DIETA]}); await pg.goto(U+'?v=1#/yo'); await pg.wait_for_timeout(1500)
+        # 1. Se encienden en Yo
+        await pg.get_by_role('button',name=re.compile('^Mis turnos')).first.click(); await pg.wait_for_timeout(300); H=pg.locator('.hoja[open]'); await S('t1-ajustes'); await H.get_by_label('Cierras el día').fill('14:30'); await H.get_by_label('Cierras el día').blur(); await H.get_by_label('Tu hora mala').fill('19:00'); await H.get_by_label('Tu hora mala').blur(); await H.get_by_role('button',name='Listo').click(); await pg.wait_for_timeout(700)
+        p=pide('/_ver')['T']['perfil'][0]['turnos']; ve('guarda las horas', p.get('si') is True and p['noche']=={'cierre':'14:30','mala':'19:00'}, p)
+        await pg.goto(U+'?v=1#/hoy'); await pg.wait_for_timeout(600); G=pg.get_by_role('group',name='Cómo es tu día'); ve('salen los cuatro, sin marcar', await G.get_by_role('button').count()==4 and await G.locator('[aria-pressed=true]').count()==0); ve('y sin marcar, el botón de comida sigue igual', await pg.get_by_role('link',name=re.compile('Comida 14:30')).count()==1); await S('t2-sin-marcar')
+        # 2. Noche de sala
+        T=lambda: pg.locator('main').inner_text()
+        await G.get_by_role('button',name='Sala de noche').click(); await pg.wait_for_timeout(700); t=await T(); ve('noche de sala', await pg.locator('h1').inner_text()=='Noche de sala' and 'Cena, antes de las 12' in t and '21:30' in t and 'Agua o infusión' in t and 'El cierre del día pasa a las 14:30' in t, t[:500]); ve('y se guarda', [d['turno'] for d in pide('/_ver')['T']['dias']]==['noche']); await S('t3-noche')
+        await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(22,45))); await pg.reload(); await pg.wait_for_timeout(900); t=await T(); ve('no pide cerrar el día a mitad de la noche', 'Cierra el día' not in t, t[:300]); ve('toca lo de madrugada', 'agua, a las 3:00' in await pg.locator('.esfera').get_attribute('aria-label'), await pg.locator('.esfera').get_attribute('aria-label'))
+        # De madrugada sigue siendo la misma noche
+        M=HOY+dt.timedelta(days=1)
+        await pg.clock.set_system_time(dt.datetime.combine(M,dt.time(2,30))); await pg.reload(); await pg.wait_for_timeout(900); ve('de madrugada, sigue la noche', await pg.locator('h1').inner_text()=='Noche de sala' and await G.locator('[aria-pressed=true]').inner_text()=='Sala de noche')
+        await pg.clock.set_system_time(dt.datetime.combine(M,dt.time(14,35))); await pg.reload(); await pg.wait_for_timeout(900); t=await T(); ve('al despertarte, ofrece cerrar ayer', 'Ayer se quedó sin cerrar' in t and await pg.locator('h1').inner_text()!='Noche de sala', t[:300]); await pg.goto(U+'?v=2#/hoy/cierre-ayer'); await pg.wait_for_timeout(700); ve('y el aviso lo abre', await pg.get_by_role('heading',name='¿Cómo fue ayer?').is_visible()); await pg.keyboard.press('Escape')
+        # 3. Una cena muy tarde pasa a las 23:30; un día de sala
+        await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(10,0))); tarde=json.loads(json.dumps(DIETA)); tarde['id']=str(uuid.uuid4()); tarde['menus'][0]['comidas'][1]['hora']='23:55'
+        await pg.goto(U+'?v=3#/hoy'); await pg.wait_for_timeout(700); await G.get_by_role('button',name='Sala de día').click(); await pg.wait_for_timeout(500); t=await T(); ve('día de sala', 'Día de sala' in t and 'Comida, en la sala' in t and 'Cena a las 21:30' in t, t[:500]); await S('t4-dia')
+        await G.get_by_role('button',name='Oficina').click(); await pg.wait_for_timeout(500); ve('oficina, la semana de siempre', await pg.locator('h1').inner_text() not in ('Día de sala','Noche de sala') and 'Tu semana' in await pg.locator('.esfera').get_attribute('aria-label')); await G.get_by_role('button',name='Oficina').click(); await pg.wait_for_timeout(500); ve('tocar otra vez lo quita', await G.locator('[aria-pressed=true]').count()==0)
+        pide('/_poner',{'limpia':['dietas']}); pide('/_sembrar',{'dietas':[tarde]}); await G.get_by_role('button',name='Sala de noche').click(); await pg.goto(U+'?v=4#/hoy'); await pg.wait_for_timeout(1500); t=await T(); ve('la cena nunca pasa de las 23:30', '23:30' in t and '23:55' not in t, t[:500])
+        # 4. Apagarlos lo deja todo como estaba
+        await pg.goto(U+'?v=4#/yo'); await pg.wait_for_timeout(500); await pg.get_by_role('switch',name='Mis turnos').click(); await pg.wait_for_timeout(500); await pg.goto(U+'?v=4#/hoy'); await pg.wait_for_timeout(500); ve('apagados, no queda nada', await pg.locator('.de-turno').count()==0 and 'Noche de sala' not in await T())
+        # 5. Los avisos van a las horas del turno. Se prueba con la hora de verdad
+        ya=dt.datetime.now(); h=(ya-dt.timedelta(minutes=2)).strftime('%H:%M'); lejos='00:01' if ya.hour>2 else '23:50'
+        def pon(turnos,dd): pide('/_poner',{'limpia':['dias','avisos_hechos','avisos'],'perfil':{'turnos':turnos,'avisos':{'si':True,'antojo':{'si':True,'h':lejos},'noche':{'si':True,'h':lejos}}}}); pide('/_sembrar',{'dias':[dict(id=str(uuid.uuid4()),fecha=F(f),menu=None,comidas={},extras=[],antojos=[],suplementos={},turno=x) for f,x in dd]})
+        que=lambda: sorted(x['que'] for x in pide('/_ver')['T']['avisos_hechos'])
+        pon({'si':True,'dia':{'mala':h}},[(HOY,'dia')]); ronda(); ve('la hora mala del turno avisa', que()==['antojo'], que())
+        pon({'si':False,'dia':{'mala':h}},[(HOY,'dia')]); ronda(); ve('con los turnos apagados, no', que()==[], que())
+        pon({'si':True,'noche':{'cierre':h}},[(AYER,'noche')]); ronda(); ve('el cierre de la noche avisa al día siguiente', que()==(['noche-ayer'] if ya.hour<16 else []), que())
+        pon({'si':True,'noche':{'cierre':h}},[(HOY,'noche')]); ronda(); ve('y no el mismo día', que()==([] if ya.hour<16 else ['noche']), que())
+        print('ERRORES',err); print(f'OK {ok} · MAL {mal}'); await b.close()
+asyncio.run(main())

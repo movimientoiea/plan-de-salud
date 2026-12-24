@@ -64,12 +64,12 @@ export const avisar = (texto, accion, hacer) => { const id = Date.now(); toast.v
 
 // ---------- Lo que escribe la app (lo demás es del servidor) ----------
 const CAMPOS = {
-  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'tope_ia_usd', 'avisos', 'fiestas', 'camara', 'copia'],
+  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'tope_ia_usd', 'avisos', 'fiestas', 'camara', 'copia', 'turnos'],
   entrenos: ['id', 'fecha', 'empezado', 'tabla_desde', 'titulo', 'tipo', 'bloques', 'texto', 'calentamiento_min', 'tabla_min', 'esfuerzo', 'peso_kg', 'kcal', 'kcal_reloj', 'nota', 'fase', 'tiene_foto', 'leida', 'borrado'],
   medidas: ['id', 'fecha', 'kg', 'grasa', 'cintura', 'pecho', 'cadera', 'cuello', 'brazo_i', 'brazo_d', 'muslo_i', 'muslo_d', 'hombros', 'antebrazo_i', 'antebrazo_d', 'gemelo_i', 'gemelo_d', 'origen', 'borrado'],
   retratos: ['id', 'fecha', 'pose', 'ancho', 'alto', 'borrado'],
   dietas: ['id', 'nombre', 'desde', 'hasta', 'activa', 'menus', 'suplementos', 'nota', 'capturas', 'leida', 'borrado'],
-  dias: ['id', 'fecha', 'menu', 'comidas', 'extras', 'antojos', 'suplementos', 'agua', 'sueno', 'pasos', 'animo', 'energia', 'hambre', 'nota', 'fiesta', 'borrado'],
+  dias: ['id', 'fecha', 'menu', 'comidas', 'extras', 'antojos', 'suplementos', 'agua', 'sueno', 'pasos', 'animo', 'energia', 'hambre', 'nota', 'fiesta', 'turno', 'borrado'],
   semanas: ['id', 'lunes', 'resumen', 'borrado'],
   platos: ['id', 'fecha', 'hora', 'comida', 'fotos', 'nota', 'titulo', 'items', 'kcal', 'p', 'h', 'g', 'leida', 'apuntado', 'antes', 'elegida', 'contexto', 'afina', 'real', 'ajuste', 'borrado'],
 }

@@ -15,23 +15,26 @@ import { diceBalance, enFiestas, fiestaDe, tocaPesarse } from '../lib/fiestas.js
 import { AjustesFiestas, DiaDeFiesta, LineaDeFiestas, avisosDeFiestas } from './fiestas.jsx'
 import { deAnoche } from './quecomo.jsx'
 import { LineaDeCopia, copiaParada } from './copia.jsx'
+import { ahoraMismo, cierraMañana, turnoDe } from '../lib/turno.js'
+import { DiaDeTurno, MarcaTurno, conReloj } from './turno.jsx'
 
 export async function conFoto(archivo) {
   try { const e = await nuevoEntreno({ foto: await prepararFoto(archivo) }); ir(`/entreno/${e.id}`) } catch { avisar('Esa imagen no se puede abrir. Prueba con otra foto.') }
 }
 export function Hoy({ abre }) {
+  const tn = ahoraMismo(), enSala = conReloj(tn)
   const [escribe, setEscribe] = useState(false), [pesa, setPesa] = useState(false), [otro, setOtro] = useState(false), [hoja, setHoja] = useState(null), [cierra, setCierra] = useState(null), [fiestas, setFiestas] = useState(false)
   const [sinIcono, setSinIcono] = useState(() => esIphone && !instalada() && !localStorage.getItem('plan-sin-icono'))
   const h = hechos.value, p = perfil.value || {}, dia = hoy(), sem = semana(h), n = sem.filter((d) => d.n).length, meta = p.dias_semana || 3
   const medio = aMedias.value[0], deHoy = h.find((e) => e.fecha === dia), ultimo = h[0], peso = medidas.value.find((m) => m.kg)
-  const faltan = meta - n, hora = new Date().getHours(), ayer = suma(dia, -1), cenando = ['cena', 'dos'].includes(fiestaDe(dia)?.que), deNoche = hora >= 20 && !cerrado(dia) && !cenando, deAyer = hora < 14 && !cerrado(ayer) && !!dias.value[ayer]
+  const faltan = meta - n, hora = new Date().getHours(), ayer = suma(dia, -1), cenando = ['cena', 'dos'].includes(fiestaDe(dia)?.que), deNoche = hora >= 20 && !cerrado(dia) && !cenando && !cierraMañana(turnoDe(dia)), deAyer = hora < (cierraMañana(turnoDe(ayer)) ? 18 : 14) && !cerrado(ayer) && !!dias.value[ayer]
   // La semana que acaba de terminar, hasta el miércoles y mientras no la hayas abierto
   const pasada = suma(lunes(dia), -7), verla = sem.findIndex((d) => d.hoy) < 3 && localStorage.getItem('plan-semana-vista') !== pasada && !semanas.value[pasada]?.informe && ((s) => s.entrenos.n + s.comida.apuntados + s.cerrados > 0)(semanaDe(pasada))
   // Lo que abre un aviso al tocarlo
-  useEffect(() => { if (abre === 'antojo' && dieta.value) setHoja('antojo'); if (abre === 'cierre') setCierra(dia); if (abre === 'medirse') setPesa(true) }, [abre])
+  useEffect(() => { if (abre === 'antojo' && dieta.value) setHoja('antojo'); if (abre === 'cierre') setCierra(dia); if (abre === 'cierre-ayer') setCierra(ayer); if (abre === 'medirse') setPesa(true) }, [abre])
   const deja = (f) => () => { f(); if (abre) ir('/hoy', true) }
   const fi = fiestaDe(dia), cambio = loQueCambia(), quedaHoy = !deHoy && !medio && faltan > 0, nombre = (e) => minus(e.titulo || TIPOS[e.tipo])
-  const titulo = fi ? fi.nombre : !h.length ? 'Empieza por una foto' : medio?.fecha === dia ? `Hoy, ${medio.titulo ? minus(medio.titulo) : 'entreno'}` : deHoy ? 'Hoy, hecho' : faltan <= 0 ? 'Semana hecha' : 'Hoy, entreno'
+  const titulo = enSala && !fi && medio?.fecha !== dia ? tn.t === 'noche' ? 'Noche de sala' : 'Día de sala' : fi ? fi.nombre : !h.length ? 'Empieza por una foto' : medio?.fecha === dia ? `Hoy, ${medio.titulo ? minus(medio.titulo) : 'entreno'}` : deHoy ? 'Hoy, hecho' : faltan <= 0 ? 'Semana hecha' : 'Hoy, entreno'
   const frase = !h.length ? 'Haz una foto a la tabla de tu gimnasio. Yo la leo, y al acabar tú solo me dices el esfuerzo y los minutos.' : faltan <= 0 ? deHoy ? 'Semana hecha. Ahora, a descansar.' : 'Lo que hagas ahora, de regalo.' : deHoy ? `Te ${faltan === 1 ? 'queda otro' : `quedan otros ${enLetra(faltan)}`} esta semana.` : faltan === 1 ? 'Con otro más, semana hecha.' : n ? `Con otros ${enLetra(faltan)}, semana hecha.` : `Esta semana tocan ${enLetra(faltan)}.`
   const olvidado = h.length >= 4 ? musculos(h).filter((m) => m.dias >= 10 && m.dias < 60 && !['cardio', 'lumbar', 'gemelo'].includes(m.grupo)).sort((a, b) => b.dias - a.dias)[0] : null
   // Un solo botón rojo: el entreno a medias, elegir los caprichos, cerrar el día por la noche o la foto de la tabla. En una fiesta con los caprichos ya elegidos no queda nada pendiente
@@ -59,7 +62,8 @@ export function Hoy({ abre }) {
     <main class="pantalla">
       <Cabecera titulo={titulo} dato={di(dia, 'dia')} />
       <Nube />
-      {fi ? <DiaDeFiesta fi={fi} key={dia} alAjustar={() => setFiestas(true)} /> : <Esfera puntos={sem.map((d) => d.letra)} hechos={dias7} toca={quedaHoy ? sem.findIndex((d) => d.hoy) : -1} n={faltan > 0 && !deHoy ? faltan : n} de={faltan > 0 && !deHoy ? 'por hacer' : `de ${meta}`} talla={350}
+      <MarcaTurno f={tn?.f ?? dia} />
+      {fi ? <DiaDeFiesta fi={fi} key={dia} alAjustar={() => setFiestas(true)} /> : enSala ? <DiaDeTurno a={tn} /> : <Esfera puntos={sem.map((d) => d.letra)} hechos={dias7} toca={quedaHoy ? sem.findIndex((d) => d.hoy) : -1} n={faltan > 0 && !deHoy ? faltan : n} de={faltan > 0 && !deHoy ? 'por hacer' : `de ${meta}`} talla={350}
         dice={`Tu semana: ${dias7.length ? `has entrenado ${lista(dias7.map((i) => `el ${NOM[i]}`))}` : 'aún no has entrenado'}. ${n} de ${meta}`} />}
       <div class="junto acciones">
         {!fi && <p>{frase}</p>}
