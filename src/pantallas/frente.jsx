@@ -96,7 +96,7 @@ function Motivos({ f, alAcabar }) {
 function Momentos({ f, alAcabar }) {
   const [v, set] = useState([0, 1].map((i) => f.momentos?.[i] ?? { h: '', que: null })), pon = (i, c) => set(v.map((x, j) => j === i ? { ...x, ...c } : x)), lleno = v.filter((x) => x.que && vale(x.h)), aMedias = v.some((x) => !!x.que !== vale(x.h)), bien = lleno.length > 0 && !aMedias
   return (<form onSubmit={async (e) => { e.preventDefault(); if (!bien) return; await cambia({ momentos: lleno }); alAcabar() }}><p>Los dos ratos del día en que más te cuesta. Te aviso un poco antes.</p>
-    {v.map((x, i) => <fieldset class="momento" key={i}><legend class="etiqueta">{i ? 'El segundo, si lo hay' : 'El primero'}</legend><Fichas etiqueta={i ? 'Segundo momento' : 'Primer momento'} opciones={PRE} valor={x.que} alCambiar={(que) => pon(i, x.que === que ? { que: null, h: '' } : { que })} />{x.que && <Campo t="A qué hora suele ser"><input type="time" value={x.h} onInput={(e) => pon(i, { h: e.currentTarget.value })} /></Campo>}</fieldset>)}
+    {v.map((x, i) => <fieldset class="momento" key={i}><legend class="etiqueta">{i ? 'El segundo, si lo hay' : 'El primero'}</legend><Fichas etiqueta={i ? 'Segundo momento' : 'Primer momento'} opciones={PRE} valor={x.que} alCambiar={(que) => pon(i, x.que === que ? { que: null, h: '' } : { que })} />{x.que && <Campo t="A qué hora suele ser" ayuda={vale(x.h) ? null : 'Toca el recuadro y elige la hora.'}><input type="time" value={x.h} onInput={(e) => pon(i, { h: e.currentTarget.value })} /></Campo>}</fieldset>)}
     <Boton type="submit" disabled={!bien}>Guardar</Boton></form>)
 }
 function Cita({ alAcabar }) {
@@ -113,12 +113,12 @@ function Dia({ f, alAcabar }) {
   const [d, set] = useState(f.dia ?? ''), [g, setG] = useState(f.gasto ? num(f.gasto, 2) : ''), max = suma(hoy(), 60), bien = d >= hoy() && d <= max, gasto = leerNum(g)
   if (!puedeFijar()) return <><p>Antes de elegir el día, habla con tu médico.</p><Boton tipo="borde" onClick={async () => { await cambia({ medico: 'hablado' }); avisar('Bien. Ya puedes elegir tu día.') }}>Ya lo he hablado</Boton></>
   return (<form onSubmit={async (e) => { e.preventDefault(); if (!bien) return; await cambia({ dia: d, gasto: gasto > 0 && gasto <= 1000 ? gasto : null }); alAcabar(); avisar(`Tu día: ${diceDia(d)}`) }}><p>Uno normal, sin fiestas ni viajes, en las dos próximas semanas. Ese día ya no fumas.</p>
-    <Campo t="Mi día"><input type="date" min={hoy()} max={max} value={d} required onInput={(e) => set(e.currentTarget.value)} /></Campo>
+    <Campo t="Mi día" ayuda={d ? null : 'Toca el recuadro y elige el día.'}><input type="date" min={hoy()} max={max} value={d} required onInput={(e) => set(e.currentTarget.value)} /></Campo>
     <Campo t="Lo que gastas en tabaco a la semana (€)" ayuda="Solo si quieres ver lo que ahorras. Es aproximado."><input inputMode="decimal" value={g} onInput={(e) => setG(e.currentTarget.value)} /></Campo>
     <Boton type="submit" disabled={!bien}>Este es mi día</Boton></form>)
 }
 const HOJAS = { medico: ['Antes de nada', Comprueba], motivos: ['Tus motivos', Motivos], momentos: ['Tus dos momentos', Momentos], cita: ['Una cita que ayuda', Cita], cafe: ['El café y la casa', Cafe], dia: ['Tu día', Dia] }
-const dicePaso = (k, f) => ({ motivos: f.motivos?.trim() && 'Escritos', momentos: f.momentos?.length && mayus(losMomentos().map((m) => `${minus(MOMENTOS[m.que][0])}, ${m.h.replace(/^0/, '')}`).join(' · ')), cita: f.cita && (f.cita === 'pedida' ? 'Pedida' : 'De momento, sin ella'), cafe: f.cafe && 'Hecho', dia: f.dia && di(f.dia, 'larga') }[k])
+const dicePaso = (k, f) => ({ motivos: f.motivos?.trim() && 'Escritos', momentos: f.momentos?.length && mayus(losMomentos().map((m) => `${minus(MOMENTOS[m.que][0])}, ${m.h.replace(/^0/, '')}`).join(' · ')), cita: f.cita && (f.cita === 'pedida' ? 'Pedida' : 'De momento, sin ella'), cafe: f.cafe && 'Hecho', dia: f.dia && mayus(di(f.dia, 'larga')) }[k])
 
 // ---------- La pantalla del programa ----------
 const FASES = [['Preparación', 'Cinco pasos, uno al día, de un minuto'], ['Las 4 primeras semanas', 'Un toque al día y un aviso antes de tus dos peores ratos'], ['Hasta los 3 meses', 'Un repaso a la semana, que sustituye al cierre'], ['Hasta el año', 'Un repaso al mes']]
