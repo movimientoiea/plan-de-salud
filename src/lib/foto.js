@@ -1,4 +1,5 @@
 // La foto se encoge en el móvil: se lee igual de bien y sube en un segundo con poca cobertura.
+import { hoy, suma } from './fechas.js'
 const cargar = (f) => new Promise((ok, mal) => { const i = new Image(), u = URL.createObjectURL(f); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 1000) }; i.onerror = mal; i.src = u })
 export async function prepararFoto(archivo, max = 2000) { return (await encoger(archivo, max)).foto }
 export async function encoger(archivo, max, calidad = 0.84) {
@@ -13,6 +14,8 @@ export async function encoger(archivo, max, calidad = 0.84) {
   if (!b) throw new Error('foto')
   return r
 }
+// El día de una foto de otro día, para apuntarla en el suyo. Si es de hoy, muy vieja o no lleva fecha, null
+export async function diaDe(archivo, tope) { const f = await fechaDe(archivo); return f && f < hoy() && f >= suma(hoy(), -tope) ? f : null }
 // La fecha en que se hizo la foto, que viaja escondida dentro del archivo (EXIF). null si no la lleva.
 export async function fechaDe(archivo) {
   try {

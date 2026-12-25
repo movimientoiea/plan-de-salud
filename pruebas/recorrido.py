@@ -35,7 +35,7 @@ async def main():
         await pg.wait_for_selector('text=Press banca',timeout=15000); await pg.wait_for_timeout(500); await S('05-tabla')
         ve('título de la lectura', (await pg.locator('h1').inner_text())=='Pecho y hombro'); ve('6 ejercicios', await pg.locator('.tabla .fila-e,.tabla .actual').count()==6)
         await pg.get_by_role('textbox',name='Kilos de Press banca').fill('62,5'); await pg.keyboard.press('Tab')
-        await pg.get_by_role('button',name='Corregir la tabla').click(); await pg.wait_for_timeout(300); await pg.locator('.hoja[open]').get_by_role('button',name='Plancha').click(); await pg.wait_for_timeout(300); await S('06-corregir')
+        await pg.get_by_role('button',name='Corregir la tabla').click(); await pg.wait_for_timeout(300); await pg.locator('.hoja[open]').get_by_role('button',name=__import__('re').compile('^Plancha')).click(); await pg.wait_for_timeout(300); await S('06-corregir')
         await pg.get_by_label('Series').fill('3'); await pg.locator('.hoja').get_by_role('button',name='Guardar').click(); await pg.wait_for_timeout(300)
         ve('corregido', await T('3×40 s').is_visible()); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300); ve('quita la duda', await pg.locator('.duda').count()==0)
         # 4. Cronómetro y cierre

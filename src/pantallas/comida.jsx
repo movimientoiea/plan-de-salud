@@ -9,6 +9,7 @@ import { comidasDe, enFiestas, fiestaDe } from '../lib/fiestas.js'
 import { horaDe } from '../lib/turno.js'
 import { DiaDeFiesta, Tira } from './fiestas.jsx'
 import { BotonQueComo } from './quecomo.jsx'
+import { Cierre } from './semana.jsx'
 import { ParaAfinar, invitaCamara } from './camara.jsx'
 import { BotonPlato, OtraCosa, Repetir, hayRepetidos, nombrePlatos, palabra, platosAMedias } from './plato.jsx'
 
@@ -47,7 +48,7 @@ const foto = (n) => ({ kcal: Math.round(n.kcal), p: Math.round(n.p), h: Math.rou
 export const conArticulo = (c) => /^(snack|desayuno|almuerzo|postre|t[eé]ntempi)/i.test(c) ? `el ${minus(c)}` : `la ${minus(c)}`
 const corta = (n) => n.length < 5 ? n : n.slice(0, 3)
 export function Comida() {
-  const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [compra, setCompra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [repite, setRepite] = useState(false), [ve, setVe] = useState(null), [atras, setAtras] = useState(0), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f), antojo = useAntojo()
+  const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [compra, setCompra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [repite, setRepite] = useState(false), [ve, setVe] = useState(null), [atras, setAtras] = useState(0), [fue, setFue] = useState(false), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f), antojo = useAntojo()
   if (!d || !menu) return <SinDieta />
   const quedan = comidas.filter((c) => !c.hecha && !c.fiesta), hechas = comidas.filter((c) => c.hecha), sig = quedan[0], pon = (n, c) => guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }), abierta = ve && comidas.find((c) => c.nombre === ve)
   const titulo = fi ? fi.nombre : atras && quedan.length ? `${num(lleva.kcal)} de ${num(meta.kcal)} kcal` : !quedan.length ? 'Todo comido' : quedan.length === 1 ? `Falta ${conArticulo(sig.nombre)}` : quedan.length === comidas.length && !dia.extras?.length ? `Hoy tocan ${num(meta.kcal)} kcal` : `Faltan ${enLetra(quedan.length, true)} comidas`
@@ -73,11 +74,13 @@ export function Comida() {
         {dia.extras?.map((x, i) => <Fila key={i} antes={<Marca />} t={x.n} d={`Fuera del plan, ${minus(x.cuanto)}`} b={num(x.kcal)} {...(x.plato ? { href: `#/comida/plato/${x.plato}` } : { hacer: () => quitaExtra(i), signo: 'cerrar', etiqueta: `Quitar ${x.n}, ${num(x.kcal)} kcal` })} />)}</ul></section>}
       {!atras && <div class="dos"><Boton tipo="borde" onClick={() => setGanas(true)}>Tengo antojo</Boton><Boton tipo="borde" onClick={() => setExtra(true)}>Me he salido</Boton></div>}
       {d.suplementos?.length > 0 && <Suplementos l={d.suplementos} dia={dia} f={f} />}
-      <ul class="filas"><Fila icono="carro" hacer={() => setCompra(true)} t="Lista de la compra" d="Lo que falta para esta semana" />
+      <ul class="filas">{atras > 0 && <Fila icono="luna" hacer={() => setFue(true)} t="Cómo fue ese día" d="Hambre, energía, sueño y lo demás" />}
+        <Fila icono="carro" hacer={() => setCompra(true)} t="Lista de la compra" d="Lo que falta para esta semana" />
         {hayRepetidos() && <Fila icono="repetir" hacer={() => setRepite(true)} t="Repetir un plato" d="Sin foto, de un toque" />}
         <Fila icono="carta" href="#/comida/dietas" t="Tu dieta" d={d.desde ? `Desde el ${di(d.desde, 'suelta')}` : d.nombre || 'La de ahora'} /></ul>
       <p class="nota">Las calorías de cada opción son las de tu nutricionista. La proteína, los hidratos y la grasa los estimo yo con tablas de alimentos.</p>
       <Hoja titulo={abierta ? mayus(conArticulo(abierta.nombre)) : ''} abierta={!!abierta} alCerrar={() => setVe(null)}>{abierta && <Plato c={abierta} pon={pon} alCerrar={() => setVe(null)} alCambiar={(i) => setCambia({ c: abierta, i })} alOtra={() => { setOtra(abierta.nombre); setVe(null) }} afina={!atras} />}</Hoja>
+      <Hoja titulo="¿Cómo fue ese día?" abierta={fue} alCerrar={() => setFue(false)}>{fue && <Cierre f={f} alAcabar={() => setFue(false)} />}</Hoja>
       <Hoja titulo="Cambiar alimento" abierta={!!cambia} alCerrar={() => setCambia(null)}>{cambia && <Cambio {...cambia} alAcabar={(al) => { pon(cambia.c.nombre, { op: cambia.c.op, alimentos: al }); setCambia(null) }} />}</Hoja>
       <Hoja titulo="He comido otra cosa" abierta={!!otra} alCerrar={() => setOtra(null)}>{otra && <OtraCosa f={f} comida={otra} alAcabar={() => setOtra(null)} />}</Hoja>
       <Hoja titulo="Repetir un plato" abierta={repite} alCerrar={() => setRepite(false)}>{repite && <Repetir f={f} sinTitulo comida={sig?.nombre ?? null} alAcabar={() => setRepite(false)} />}</Hoja>

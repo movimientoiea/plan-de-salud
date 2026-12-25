@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { signal, computed } from '@preact/signals'
 import { calorias } from './calculo.js'
+import { juntaOpciones } from './tabla.js'
 import { correccion, corrige } from './camara.js'
 import { hoy } from './fechas.js'
 
@@ -115,11 +116,11 @@ export async function guardarPerfil(cambios) {
 }
 
 // ---------- Entrenos ----------
-export async function nuevoEntreno({ foto, texto, base } = {}) {
+export async function nuevoEntreno({ foto, texto, base, fecha = hoy() } = {}) {
   const id = crypto.randomUUID()
   if (foto) await bd.poner('fotos', foto, id)
   const e = await guardar('entrenos', {
-    id, fecha: hoy(), fase: 'borrador', titulo: base?.titulo ?? '', tipo: base?.tipo ?? 'fuerza', bloques: base ? structuredClone(base.bloques) : [],
+    id, fecha, fase: 'borrador', titulo: base?.titulo ?? '', tipo: base?.tipo ?? 'fuerza', bloques: base ? structuredClone(base.bloques) : [],
     leida: !!base, tiene_foto: !!foto, texto: texto ?? null, empezado: null, tabla_desde: null, calentamiento_min: null, tabla_min: null, esfuerzo: null, kcal: null, kcal_reloj: null, nota: null, peso_kg: null,
   })
   if (foto) await encolar(`foto:${id}`)
@@ -266,7 +267,13 @@ async function mezclar(t, f) {
   if (t === 'platos') await ponerPlato(fila)
 }
 let n = 0
-const conId = (bloques) => (bloques || []).map((b) => ({ ...b, ejercicios: (b.ejercicios || []).map((x) => ({ k: x.k ?? `${Date.now().toString(36)}${n++}`, ...x })) }))
+// Leer otra vez la foto de una tabla que ya estaba leída: la de antes se puede recuperar
+export async function releer(e) {
+  const antes = { bloques: e.bloques, titulo: e.titulo, tipo: e.tipo, leida: true }
+  await guardar('entrenos', { id: e.id, leida: false, bloques: [], titulo: '' }); await pedirIA('leer', e.id)
+  return () => guardar('entrenos', { id: e.id, ...antes })
+}
+const conId = (bloques) => (bloques || []).map((b) => ({ ...b, ejercicios: juntaOpciones(b.ejercicios).map((x) => ({ k: x.k ?? `${Date.now().toString(36)}${n++}`, ...x })) }))
 async function ponerLectura(e) {
   if (e.lectura_estado !== 'lista' || e.leida || !e.lectura) return
   const vacia = !(e.bloques || []).some((b) => b.ejercicios?.length)

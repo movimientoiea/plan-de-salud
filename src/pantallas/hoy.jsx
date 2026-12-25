@@ -3,10 +3,11 @@ import { Aviso, Avisos, Boton, BotonFoto, Cabecera, Campo, Fichas, Fila, Hoja, I
 import { Esfera } from '../piezas/marca.jsx'
 import { TIPOS, kcalDe, minutos, musculos, semana } from '../lib/calculo.js'
 import { esIphone, instalada } from '../lib/avisos.js'
-import { aMedias, avisar, dias, dieta, hechos, ia, medidas, nuevoEntreno, perfil, retratos, semanas, sinc, cola } from '../lib/datos.js'
+import { aMedias, avisar, dias, dieta, guardar, hechos, ia, medidas, nuevoEntreno, perfil, retratos, semanas, sinc, cola } from '../lib/datos.js'
 import { cuando, di, enLetra, hace, hoy, lista, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
 import { cerrado, semanaDe } from '../lib/semana.js'
-import { prepararFoto } from '../lib/foto.js'
+import { diaDe, prepararFoto } from '../lib/foto.js'
+import { Dia, deDia } from '../piezas/dia.jsx'
 import { Medirse } from './cuerpo.jsx'
 import { HojasDeComida, conArticulo, cuentas, useAntojo } from './comida.jsx'
 import { platosAMedias } from './plato.jsx'
@@ -22,7 +23,11 @@ import { ahoraMismo, cierraMañana, turnoDe } from '../lib/turno.js'
 import { DiaDeTurno, FilasDeTurno, MarcaTurno, conReloj } from './turno.jsx'
 
 export async function conFoto(archivo) {
-  try { const e = await nuevoEntreno({ foto: await prepararFoto(archivo) }); ir(`/entreno/${e.id}`) } catch { avisar('Esa imagen no se puede abrir. Prueba con otra foto.') }
+  try {
+    // Una foto de la fototeca lleva su día: el entreno va a ese, y se puede cambiar
+    const fecha = await diaDe(archivo, 60), e = await nuevoEntreno({ foto: await prepararFoto(archivo), ...(fecha ? { fecha } : {}) }); ir(`/entreno/${e.id}`)
+    if (fecha) avisar(`La foto es ${deDia(fecha)}: lo pongo en ese día`, 'Es de hoy', () => guardar('entrenos', { id: e.id, fecha: hoy() }))
+  } catch { avisar('Esa imagen no se puede abrir. Prueba con otra foto.') }
 }
 export function Hoy({ abre }) {
   const tn = ahoraMismo(), enSala = conReloj(tn)
@@ -96,7 +101,7 @@ export function Hoy({ abre }) {
       <Hoja titulo="Tengo ganas" abierta={hoja === 'ganas'} alCerrar={deja(() => setHoja(null))}>{hoja === 'ganas' && <Ganas alAcabar={deja(() => setHoja(null))} />}</Hoja>
       <Hoja titulo="He fumado" abierta={!!fume} alCerrar={() => setFume(null)}>{fume && <Recaida f={fume} alAcabar={() => setFume(null)} />}</Hoja>
       {hoja && hoja !== 'ganas' && <HojasDeComida que={hoja} alCerrar={deja(() => setHoja(null))} />}
-      <Hoja titulo={cierra === ayer ? '¿Cómo fue ayer?' : 'Cierra el día'} abierta={!!cierra} alCerrar={deja(() => setCierra(null))}>{cierra && <Cierre f={cierra} alAcabar={deja(() => setCierra(null))} />}</Hoja>
+      <Hoja titulo={cierra === ayer ? '¿Cómo fue ayer?' : cierra && cierra !== dia ? '¿Cómo fue ese día?' : 'Cierra el día'} abierta={!!cierra} alCerrar={deja(() => setCierra(null))}>{cierra && <><Dia f={cierra} alCambiar={setCierra} d="El día que cierras" /><Cierre key={cierra} f={cierra} alAcabar={deja(() => setCierra(null))} /></>}</Hoja>
       <Hoja titulo="Escribe o dicta tu tabla" abierta={escribe} alCerrar={() => setEscribe(false)}><Escribir alAcabar={() => setEscribe(false)} /></Hoja>
       <Hoja titulo="Modo Navidad" abierta={fiestas} alCerrar={() => setFiestas(false)}>{fiestas && <AjustesFiestas alAcabar={() => setFiestas(false)} />}</Hoja>
       <Hoja titulo="Peso y cintura" abierta={pesa} alCerrar={deja(() => setPesa(false))}><Medirse corta alAcabar={deja(() => setPesa(false))} /></Hoja>

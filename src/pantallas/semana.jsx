@@ -25,7 +25,7 @@ export function Cierre({ f = hoy(), alAcabar }) {
     if ([v.sueno, v.agua, pasos, v.hambre, v.energia, v.animo].every((x) => x == null)) return avisar('Toca al menos una cosa')
     // Lo que ha entrado solo no se escribe aquí: se apunta con el total del día, cuando termina
     const { sueno, pasos: _, ...resto } = v, dormiste = sueno ?? solo.sueno
-    await guardarDia(f, { ...resto, ...(solo.sueno == null ? { sueno } : {}), ...(solo.pasos == null ? { pasos } : {}), nota: v.nota.trim() || null }); alAcabar(); avisar(dormiste != null && dormiste < 6.5 ? 'Día cerrado. Hoy, a la cama antes: dormir poco da hambre.' : 'Día cerrado. Hasta mañana.')
+    await guardarDia(f, { ...resto, ...(solo.sueno == null ? { sueno } : {}), ...(solo.pasos == null ? { pasos } : {}), nota: v.nota.trim() || null }); alAcabar(); avisar(f < suma(hoy(), -1) ? 'Guardado en su día' : dormiste != null && dormiste < 6.5 ? 'Día cerrado. Hoy, a la cama antes: dormir poco da hambre.' : 'Día cerrado. Hasta mañana.')
   }
   return (
     <form onSubmit={envia}>

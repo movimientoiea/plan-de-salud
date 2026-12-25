@@ -29,7 +29,7 @@ async def main():
         async def txt(n): return re.sub(r'\s+',' ',(await fila(n).inner_text()).replace('\xa0',' '))
         # 1. Te guardaste tres: sube
         t=await con([ent(3,ANTES(),7),ent(10,[ej('Curl femoral',40,['femoral'],s=3)],9),ent(0,TABLA(),fase='borrador',i=ID)],R)
-        ve('sube lo que se puede', '142,5 kg' in await txt('Prensa') and 'Sube: te guardaste tres' in await txt('Prensa') and '52,5 kg' in await txt('Remo'), t[:400]); ve('las mancuernas, de kilo en kilo', '13 kg' in await txt('mancuernas')); ve('repite si te guardaste una', '40 kg' in await txt('femoral') and 'Repite: te guardaste una' in await txt('femoral')); ve('lo que no tiene kilos, aparte', 'Sin kilos de otras veces: plancha.' in t, t[:600])
+        ve('sube lo que se puede', '142,5 kg' in await txt('Prensa') and 'Sube: te guardaste tres' in await txt('Prensa') and '52,5 kg' in await txt('Remo'), t[:400]); ve('las mancuernas, de kilo en kilo', '13 kg' in await txt('mancuernas')); ve('repite si te guardaste una', '40 kg' in await txt('femoral') and 'Repite: te guardaste una' in await txt('femoral')); ve('la plancha va sin kilos: aquí no pinta nada', 'Sin kilos de otras veces' not in t, t[:600])
         ve('las series, con las de hoy', re.search(r'Espalda 8',t) and re.search(r'Femoral 3',t), t[:900]); ve('dice qué se queda corto', 'Se queda corto el femoral. La próxima vez, tres series más.' in t, t[-300:]); ve('y que mande el médico', 'mandan tu médico o tu fisio' in t); await S('f1-probar')
         await B('Empezar con estos pesos').click(); await pg.wait_for_timeout(900); e=[x for x in pide('/_ver')['T']['entrenos'] if x['id']==ID][0]; l=e['bloques'][0]['ejercicios']; ve('guarda esos kilos y empieza', e['fase']=='calentando' and [x['kg'] for x in l]==[142.5,52.5,13,40,None], (e['fase'],[x['kg'] for x in l])); await S('f2-empieza')
         # Lo que no llegas a hacer no cuenta
@@ -49,7 +49,8 @@ async def main():
         t=await con([ent(3,medio,7),ent(0,TABLA(),fase='borrador',i=ID)],R); ve('lo que no marcaste no cuenta', await pg.locator('.probar li').count()==1 and 'remo' in t.split('Sin kilos')[1][:60], t[:300])
         # 4. Sin nada con que comparar, como siempre
         t=await con([ent(0,TABLA(),fase='borrador',i=ID)],R); ve('sin historial, la tabla de siempre', 'Qué probar hoy' not in t and await B('Empiezo a calentar').is_visible() and await pg.locator('.tabla li').count()==5, t[:200])
+        t=await con([ent(3,ANTES(),7),ent(0,TABLA()+[ej('Press francés',None,['tríceps'])],fase='borrador',i=ID)],R); ve('lo que no tiene kilos, aparte', 'Sin kilos de otras veces: curl femoral y press francés.' in t, t[:600])
         dud=TABLA(); dud[0]['dudoso']=True
-        t=await con([ent(3,ANTES(),7),ent(0,dud,fase='borrador',i=ID)],R); ve('con algo mal leído, primero se corrige', 'Qué probar hoy' not in t and 'Se leía mal' in t)
+        t=await con([ent(3,ANTES(),7),ent(0,dud,fase='borrador',i=ID)],R); ve('con algo mal leído, primero se corrige', 'Qué probar hoy' not in t and 'No lo tengo claro' in t)
         print('ERRORES',err); print(f'OK {ok} · MAL {mal}'); await b.close()
 asyncio.run(main())

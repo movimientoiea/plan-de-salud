@@ -4,6 +4,7 @@ import { Chispa, Cifra, Espera } from '../piezas/marca.jsx'
 import { avisar, guardar, guardarMedida, guardarRetrato, medidas, perfil, retratoDe, retratos } from '../lib/datos.js'
 import { di, dias, enLetra, hace, hoy, iso, leerNum, mayus, num } from '../lib/fechas.js'
 import { encoger, fechaDe } from '../lib/foto.js'
+import { Dia, HojaDia, alDia } from '../piezas/dia.jsx'
 
 // ---------- Qué se mide ----------
 // s: cada semana · r: en la revisión de cada 4 semanas · o: solo si quieres
@@ -72,12 +73,22 @@ export function Cuerpo() {
   </>)
 }
 function Detalle({ k }) {
-  const s = serie(k), u = porClave[k]?.[2] ?? '%', [todo, setTodo] = useState(false), l = [...s].reverse()
+  const s = serie(k), u = porClave[k]?.[2] ?? '%', [todo, setTodo] = useState(false), [mueve, setMueve] = useState(null), l = [...s].reverse()
   const quita = async (x) => { const antes = medidas.value.find((m) => m.id === x.id)?.[k], otras = MEDIDAS.some(([q]) => q !== k && medidas.value.find((m) => m.id === x.id)?.[q] != null); await guardar('medidas', { id: x.id, [k]: null, borrado: !otras }); avisar('Dato quitado', 'Deshacer', () => guardar('medidas', { id: x.id, [k]: antes, borrado: false })) }
+  // Se pasa todo lo que mediste ese día. Si el otro ya tenía medidas, se juntan, y nunca se pisa un dato
+  const pasa = async (x, f) => {
+    const m = medidas.value.find((y) => y.id === x.id), otro = medidas.value.find((y) => y.fecha === f && y.id !== m.id), suyas = MEDIDAS.map(([q]) => q).filter((q) => m[q] != null)
+    if (otro && suyas.some((q) => otro[q] != null)) return avisar('Ese día ya tiene esos datos. Quita antes los que sobren.')
+    if (!otro) { await guardarMedida({ id: m.id, fecha: f }); return avisar(`Pasado ${alDia(f)}`, 'Deshacer', () => guardarMedida({ id: m.id, fecha: x.fecha })) }
+    const trae = Object.fromEntries(suyas.map((q) => [q, m[q]])), vuelve = Object.fromEntries(suyas.map((q) => [q, null]))
+    await guardar('medidas', { id: m.id, borrado: true }); await guardarMedida({ id: otro.id, ...trae })
+    avisar(`Pasado ${alDia(f)}`, 'Deshacer', async () => { await guardar('medidas', { id: otro.id, ...vuelve }); await guardarMedida({ id: m.id, borrado: false }) })
+  }
   return (<>
     {s.length > 1 && <Curva s={s} u={u} />}
-    <ul class="filas">{(todo ? l : l.slice(0, 8)).map((x, i, a) => { const ant = l[i + 1]; return <li key={x.id}><div><span><b>{mayus(di(x.fecha, 'corta'))}</b></span><span class="dato">{num(x.v, 1)} {u}{ant && <small>{signo(Math.round((x.v - ant.v) * 10) / 10, u)}</small>}</span>{k !== 'contornos' && <button type="button" class="redondo" aria-label={`Quitar el dato del ${di(x.fecha, 'corta')}`} onClick={() => quita(x)}><Icono n="papelera" t={20} /></button>}</div></li> })}</ul>
-    {l.length > 8 && !todo && <Boton tipo="texto" onClick={() => setTodo(true)}>Ver los {l.length}</Boton>}</>)
+    <ul class="filas">{(todo ? l : l.slice(0, 8)).map((x, i, a) => { const ant = l[i + 1]; return <li key={x.id}><div><span><b>{mayus(di(x.fecha, 'corta'))}</b></span><span class="dato">{num(x.v, 1)} {u}{ant && <small>{signo(Math.round((x.v - ant.v) * 10) / 10, u)}</small>}</span>{k !== 'contornos' && medidas.value.find((m) => m.id === x.id)?.origen !== 'salud' && <button type="button" class="redondo" aria-label={`Cambiar el día del dato del ${di(x.fecha, 'corta')}`} onClick={() => setMueve(x)}><Icono n="lapiz" t={20} /></button>}{k !== 'contornos' && <button type="button" class="redondo" aria-label={`Quitar el dato del ${di(x.fecha, 'corta')}`} onClick={() => quita(x)}><Icono n="papelera" t={20} /></button>}</div></li> })}</ul>
+    {l.length > 8 && !todo && <Boton tipo="texto" onClick={() => setTodo(true)}>Ver los {l.length}</Boton>}
+    <HojaDia abierta={!!mueve} f={mueve?.fecha} alCambiar={(f) => pasa(mueve, f)} alCerrar={() => setMueve(null)} /></>)
 }
 // La línea del peso, con sus guías, y la tendencia en puntos: del primer día al último
 export function Curva({ s, u }) {
@@ -111,7 +122,7 @@ export function Fotos() {
     <p class="nota"><Icono n="candado" t={16} /> Solo las ves tú: están en tu espacio privado y no pasan por la IA.</p>
     {dd.map((f) => <section key={f} class="semana-fotos"><h3>{mayus(di(f, 'corta'))} <small>{junto(f)}</small></h3><div class="tres-fotos">{POSES.map(([p, t]) => { const x = r.filter((y) => y.fecha === f && y.pose === p); return x.length ? x.map((y) => <button type="button" key={y.id} onClick={() => setVe(y)}><Img id={y.id} mini alt={`${t}, ${di(f, 'corta')}`} /></button>) : <span key={p} class="sin-foto">{t}</span> })}</div></section>)}
     <Hoja titulo={sube ? 'Revisa y guarda' : ''} abierta={!!sube} alCerrar={() => setSube(null)}>{sube && <Importar archivos={sube} alAcabar={() => setSube(null)} />}</Hoja>
-    <Hoja titulo={ve ? `${mayus(ve.pose)}, ${di(ve.fecha, 'corta')}` : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <><Img id={ve.id} alt={`${ve.pose}, ${di(ve.fecha, 'corta')}`} clase="entera" /><p class="nota">{junto(ve.fecha)}</p><Boton tipo="texto" icono="papelera" onClick={() => quita(ve)}>Quitar esta foto</Boton></>}</Hoja>
+    <Hoja titulo={ve ? `${mayus(ve.pose)}, ${di(ve.fecha, 'corta')}` : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <><Img id={ve.id} alt={`${ve.pose}, ${di(ve.fecha, 'corta')}`} clase="entera" /><p class="nota">{junto(ve.fecha)}</p><Dia f={ve.fecha} d="El día de la foto" alCambiar={async (f) => { const antes = ve.fecha; await guardar('retratos', { id: ve.id, fecha: f }); setVe({ ...ve, fecha: f }); avisar(`Pasada ${alDia(f)}`, 'Deshacer', () => { guardar('retratos', { id: ve.id, fecha: antes }); setVe(null) }) }} /><Boton tipo="texto" icono="papelera" onClick={() => quita(ve)}>Quitar esta foto</Boton></>}</Hoja>
   </>)
 }
 function Comparar({ r }) {

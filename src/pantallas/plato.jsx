@@ -5,7 +5,8 @@ import { Cifra, Espera, Margen } from '../piezas/marca.jsx'
 import { deAlimento, encuentra, nutre, suma } from '../lib/alimentos.js'
 import { avisar, calculando, calcularPlato, cola, dias, fotoPlato, guardar, guardarDia, nuevoPlato, platos, ponerFotos } from '../lib/datos.js'
 import { di, hoy, leerNum, mayus, num } from '../lib/fechas.js'
-import { prepararFoto } from '../lib/foto.js'
+import { diaDe, prepararFoto } from '../lib/foto.js'
+import { Dia, alDia, deDia } from '../piezas/dia.jsx'
 import { fiestaDe } from '../lib/fiestas.js'
 import { Macros, conArticulo, cuentas, limpio, reparto } from './comida.jsx'
 import { Consulta, Elegido, enConsulta } from './quecomo.jsx'
@@ -27,7 +28,13 @@ export function cualToca(f = hoy()) {
 }
 const abre = async (f, comida, mas) => ir(`/comida/plato/${await nuevoPlato({ fecha: f, hora: f === hoy() ? ahora() : null, comida: comida === undefined ? cualToca(f) : comida, ...mas })}`)
 export const encoge = async (l) => { const r = []; for (const a of l.slice(0, 4)) r.push(await prepararFoto(a, 1280)); return r }
-export const conPlato = async (archivos, f = hoy(), comida) => { try { await abre(f, comida, { fotos: await encoge(archivos) }) } catch { avisar('Esa imagen no se puede abrir. Prueba con otra foto.') } }
+export const conPlato = async (archivos, f = hoy(), comida) => {
+  try {
+    // La foto de la cena de ayer va a ayer, salvo que la hayas hecho desde una comida concreta
+    const suyo = f === hoy() && comida === undefined ? await diaDe(archivos[0], 13) : null; await abre(suyo ?? f, comida, { fotos: await encoge(archivos) })
+    if (suyo) avisar(`La foto es ${deDia(suyo)}: lo pongo en ese día`)
+  } catch { avisar('Esa imagen no se puede abrir. Prueba con otra foto.') }
+}
 export const BotonPlato = ({ f, comida, tipo, icono, children }) => <BotonFoto varias tipo={tipo} icono={icono} alElegir={(l) => conPlato(l, f, comida)}>{children}</BotonFoto>
 
 // Lo que sale al tocar «He comido otra cosa» en una comida de tu plan
@@ -78,6 +85,14 @@ export async function quitar(x) {
   await guardar('platos', { id: x.id, borrado: true }); ir('/comida', true)
   avisar(x.antes && !x.apuntado ? 'Quitado' : 'Plato quitado', 'Deshacer', async () => { await guardar('platos', { id: x.id, borrado: false }); if (x.apuntado) await apuntar(x) })
 }
+
+// Pasarlo a otro día: sale de las cuentas de uno y entra en las del otro. Si allí esa comida ya está hecha con tu plan, entra como algo de más
+export async function pasarPlato(x, f, comida = x.comida) {
+  const c = cuentas(f).comidas.find((y) => y.nombre === comida), cabe = c && (!c.hecha || c.r.platos), estaba = platos.value.find((y) => y.id === x.id)
+  if (estaba.apuntado) await guardarDia(estaba.fecha, sinPlato(dias.value[estaba.fecha], x.id))
+  const y = await guardar('platos', { id: x.id, fecha: f, comida: cabe ? comida : null }); if (estaba.apuntado) await apuntar(y)
+}
+const DiaDelPlato = ({ x }) => (x.antes && !x.apuntado) || x.afina ? null : <Dia f={x.fecha} d="El día que te lo comiste" alCambiar={async (f) => { const { fecha, comida } = x; await pasarPlato(x, f); avisar(`Pasado ${alDia(f)}`, 'Deshacer', () => pasarPlato(x, fecha, comida)) }} />
 
 // ---------- Cuadrar lo que queda ----------
 // Primero, otra opción de tu propio plan. Si no llega, un poco menos de hidratos o grasa. La proteína no se toca y ninguna comida se salta.
@@ -145,7 +160,7 @@ function Cuentame({ x, alAcabar }) {
     <Fotos x={x} cambia />
     <Campo t={x.fotos ? 'Cuéntame lo que la foto no dice' : 'Cuéntamelo a tu manera'} ayuda="Escríbelo o díctalo. Lo que digas manda sobre la foto."><textarea rows={2} maxLength={600} value={n} onInput={(e) => set(e.currentTarget.value)} placeholder={x.fotos ? 'Medio plato y casi toda la salsa…' : 'Un montadito de lomo, media ración de bravas y una caña…'} /></Campo>
     {x.fotos > 0 && <div class="fichas">{RAPIDAS.map((t) => <button type="button" key={t} onClick={() => set((v) => v.includes(t) ? v : [v.trim().replace(/\.$/, ''), t].filter(Boolean).join('. '))}>{t}</button>)}</div>}
-    <Donde x={x} />
+    <DiaDelPlato x={x} /><Donde x={x} />
     <Boton disabled={!x.fotos && !n.trim()} onClick={va}>{mal || dejado ? 'Calcularlo otra vez' : 'Calcular'}</Boton>
     <Boton tipo="texto" onClick={async () => { await guardar('platos', { id: x.id, leida: true, nota: n.trim() || null }); alAcabar() }}>Prefiero ponerlo yo a mano</Boton>
     {x.fotos > 0 && <p class="nota">Con el plato entero y un cubierto al lado mido mejor, y sin nadie en la foto. Si has dejado algo, hazle otra y lo resto.</p>}
@@ -190,7 +205,7 @@ function Cuenta({ x, alGuardar, alContar }) {
       <div class="fichas">{t.trim() ? hall.map((a) => <button type="button" key={a.n} onClick={() => mas(a, a.c === 'grasa' ? 10 : 100)}>{a.n}</button>) : !x.items.some((i) => /aceite/i.test(i.n)) && <button type="button" onClick={() => mas({ ...aceite, n: 'Aceite de oliva' }, 10)}>Una cucharada de aceite</button>}</div>
       {t.trim().length > 2 && !hall.length && <p class="nota">Ese no lo tengo. Cuéntamelo y lo calculo con la IA.</p>}</section>
     {l?.dudas && <Aviso icono="ojo">{l.dudas}</Aviso>}
-    <Donde x={x} />
+    <DiaDelPlato x={x} /><Donde x={x} />
     <div class="junto"><Boton icono="bien" disabled={!x.items.length} onClick={guarda}>{!x.items.length ? 'Pon al menos una cosa' : x.comida ? `Apuntar en ${conArticulo(x.comida)}` : `Apuntar ${num(tot.kcal)} kcal`}</Boton>
       {!x.antes && <Boton tipo="borde" icono="lapiz" onClick={alContar}>{l?.items ? 'Contarme algo más' : 'Contarme qué es'}</Boton>}
       {!x.apuntado && (portada ? <div class="dos"><BotonFoto varias tipo="borde" alElegir={otraFoto}>Otra foto</BotonFoto><Boton tipo="borde" onClick={() => quitar(x)}>No apuntarlo</Boton></div> : <Boton tipo="texto medio-c" onClick={() => quitar(x)}>No apuntarlo</Boton>)}</div>
@@ -204,6 +219,7 @@ function Apuntado({ x, alCorregir }) {
     <section><h2>{x.titulo}</h2>{!x.antes && <Fotos x={x} />}<p class="gris">{x.comida ? `En vez de tu ${x.comida.toLowerCase()}` : 'Fuera de tu plan'}{x.hora ? `, a las ${x.hora}` : ''}</p>
       <ul class="filas">{x.items.map((i, k) => <Fila key={k} t={i.n} d={`${i.un ? `${num(i.un, 1)} ${palabra(i.un, i.de)}, ` : ''}${num(i.gr)} g`} b={`${num(deAlimento(i).kcal)} kcal`} />)}
         <Fila t="En total" d={`${num(x.p)} g de proteína, ${num(x.h)} de hidratos y ${num(x.g)} de grasa`} b={`${num(x.kcal)} kcal`} /></ul></section>
+    <DiaDelPlato x={x} />
     <div class="junto"><Boton tipo="borde" onClick={() => ir('/comida')}>Volver a Comida</Boton><div class="dos"><Boton tipo="borde" icono="lapiz" onClick={alCorregir}>Corregirlo</Boton><Boton tipo="borde" icono="papelera" onClick={() => quitar(x)}>Quitarlo</Boton></div></div></main>)
 }
 // En Comida: lo que fotografiaste y aún no has apuntado

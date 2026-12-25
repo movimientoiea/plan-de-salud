@@ -1,5 +1,6 @@
 import { ejercicios, mismo } from './calculo.js'
 import { hoy, dias, suma } from './fechas.js'
+import { llevaPeso, porElegir } from './tabla.js'
 
 // ---------- Con qué kilos probar hoy ----------
 // Sube un poco solo si la última vez lo acabaste y te guardaste dos repeticiones o más. En todo lo demás, los mismos kilos.
@@ -36,6 +37,7 @@ function ultimaVez(hechos, nombre, id, dia) {
   return r
 }
 export function propuesta(hechos, x, { cuidado = '', id, dia = hoy() } = {}) {
+  if (porElegir(x) || !llevaPeso(x)) return null
   const u = ultimaVez(hechos, x.nombre, id, dia); if (!u) return null
   const antes = u.x.kg, igual = (por) => ({ antes, kg: antes, por }), zona = frena(x, cuidado), e = u.e.esfuerzo || 0
   // La tabla de hoy trae sus propios kilos: mandan, salvo que pidan más donde hay que tener cuidado
