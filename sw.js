@@ -1,4 +1,4 @@
-const V="plan-2.12.0-5246969f59",A=["./","abrir-copia.html","app-Z3HKY4AD.js","app.webmanifest","estilo-YANMP332.css","icono-180.png","icono-192.png","icono-512-r.png","icono-512.png","letra/archivo.woff2","simbolo.svg"];
+const V="plan-2.13.0-0c6482dfac",A=["./","abrir-copia.html","app-K2PXTQ2J.js","app.webmanifest","estilo-MT7HWZJ6.css","icono-180.png","icono-192.png","icono-512-r.png","icono-512.png","letra/archivo.woff2","simbolo.svg"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(A.map(u=>new Request(u,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('plan-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data==='saltar')self.skipWaiting()});
