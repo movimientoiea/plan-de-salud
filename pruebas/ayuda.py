@@ -10,6 +10,8 @@ def ve(n,c,extra=''):
     ok+=bool(c)
     if not c: mal.append(n); print('  MAL:',n,extra)
 Path('/tmp/v').mkdir(exist_ok=True); F=lambda d: d.isoformat(); HOY=dt.date(2026,11,20)
+NUEVO=re.search(r"t: '([^']+)'.*va: \['[^']*', '([^']*)'\]",Path('src/lib/novedades.js').read_text().split('NOVEDADES = [')[1].split('\n')[1]).groups() # el título de lo último y el botón que enseña
+DIETA=dict(id=str(uuid.uuid4()),nombre='Dieta de prueba',desde='2026-11-01',hasta=None,activa=True,suplementos=[],capturas=0,leida=True,menus=[dict(nombre='Todos los días',comidas=[dict(nombre=n,hora=h,nota='',opciones=[dict(kcal=600,alimentos=[dict(n='Pechuga de pollo',gr=180),dict(n='Arroz integral (crudo)',gr=70),dict(n='Calabacín',gr=200)])]) for n,h in (('Comida','14:30'),('Cena','21:30'))])])
 
 ej=lambda n,kg,m,r='10',s=4,**k: dict(k=str(uuid.uuid4())[:8],nombre=n,series=s,reps=r,kg=kg,detalle='',musculos=m,dudoso=False,**k)
 def ent(hace,ejs,e=8,fase='hecho',tipo='fuerza',i=None): return dict(id=i or str(uuid.uuid4()),fecha=F(HOY-dt.timedelta(days=hace)),fase=fase,titulo='Cuerpo entero',tipo=tipo,bloques=[{'nombre':'','formato':'','ejercicios':ejs}],calentamiento_min=10,tabla_min=50,esfuerzo=e if fase=='hecho' else None,peso_kg=82,kcal=300 if fase=='hecho' else None,leida=True,tiene_foto=False)
@@ -19,8 +21,8 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); cx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,locale='es-ES',timezone_id='Europe/Madrid'); pg=await cx.new_page(); err=[]
         pg.on('pageerror',lambda e: err.append(str(e))); pg.on('console',lambda m: err.append(m.text) if m.type=='error' else None); S=lambda n: pg.screenshot(path=f'/tmp/v/{n}.png',full_page=True); B=lambda t: pg.get_by_role('button',name=t)
         await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(20,30))); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); await pg.wait_for_timeout(900); k=0
-        async def con(e,ruta,cuidado=None):
-            nonlocal k; k+=1; pide('/_poner',{'limpia':['dias','medidas','entrenos','dietas']}); pide('/_poner',{'perfil':{'cuidado':cuidado or '','actualizado':dt.datetime.now(dt.timezone.utc).isoformat()}}); pide('/_sembrar',{'entrenos':e}); await pg.evaluate("async()=>{for(const d of await indexedDB.databases()){const x=await new Promise(r=>{const q=indexedDB.open(d.name);q.onsuccess=()=>r(q.result)});const n=['dias','medidas','entrenos','dietas'].filter(y=>x.objectStoreNames.contains(y));if(n.length){const t=x.transaction(n,'readwrite');n.forEach(y=>t.objectStore(y).clear());await new Promise(r=>t.oncomplete=r)}x.close()}}")
+        async def con(e,ruta,cuidado=None,dieta=None):
+            nonlocal k; k+=1; pide('/_poner',{'limpia':['dias','medidas','entrenos','dietas']}); pide('/_poner',{'perfil':{'cuidado':cuidado or '','actualizado':dt.datetime.now(dt.timezone.utc).isoformat()}}); pide('/_sembrar',{'entrenos':e,'dietas':dieta or []}); await pg.evaluate("async()=>{for(const d of await indexedDB.databases()){const x=await new Promise(r=>{const q=indexedDB.open(d.name);q.onsuccess=()=>r(q.result)});const n=['dias','medidas','entrenos','dietas'].filter(y=>x.objectStoreNames.contains(y));if(n.length){const t=x.transaction(n,'readwrite');n.forEach(y=>t.objectStore(y).clear());await new Promise(r=>t.oncomplete=r)}x.close()}}")
             await pg.goto(U+f'?v={k}{ruta}'); await pg.wait_for_timeout(1600); return re.sub(r'\s+',' ',(await pg.locator('main').inner_text()).replace('\xa0',' '))
         H=pg.locator('.hoja[open]').last; A=pg.locator('.ayuda'); L=lambda t,**k: H.get_by_role('button',name=t,**k)
         async def M(): return re.sub(r'\s+',' ',(await pg.locator('main').inner_text()).replace('\xa0',' '))
@@ -56,10 +58,10 @@ async def main():
         await S('ay9-icono'); ve('los pasos de Safari', 'Abrir como app web' in await M()); await B('Ya está').click(); await pausa(); ve('y no vuelve a salir', 'Ponla en tu pantalla' not in await M())
         # 5. Quien ya la usaba: lo nuevo, una vez
         await pg.evaluate("localStorage.removeItem('plan-version-vista');localStorage.removeItem('plan-primeros')")
-        t=await con([ent(n,[ej('Prensa',100,['cuádriceps'])]) for n in (2,4,9)],'#/hoy'); await S('ay10-nuevo'); ve('a quien ya la usa, sin primeros pasos', 'Tu primera semana' not in t, t); ve('le cuenta lo nuevo', 'Letra más grande y papelera' in t, t)
+        t=await con([ent(n,[ej('Prensa',100,['cuádriceps'])]) for n in (2,4,9)],'#/hoy',dieta=[DIETA]); await S('ay10-nuevo'); ve('a quien ya la usa, sin primeros pasos', 'Tu primera semana' not in t, t); ve('le cuenta lo nuevo', NUEVO[0] in t, t)
         x=B(re.compile('^Qué ha cambiado')); 
         if await x.count(): await x.click(); await pausa()
-        await B('Enséñamelo').click(); await pausa(900); ve('y se lo enseña', 'Letra' in await pg.locator('.senalado').inner_text()); await B('Entendido').click(); await pg.goto(U+'?v=90#/hoy'); await pausa(900); ve('una sola vez', 'Letra más grande y papelera' not in await M())
+        await B('Enséñamelo').click(); await pausa(900); ve('y se lo enseña', NUEVO[1] in await pg.locator('.senalado').inner_text()); await B('Entendido').click(); await pg.goto(U+'?v=90#/hoy'); await pausa(900); ve('una sola vez', NUEVO[0] not in await M())
         await pg.goto(U+'?v=0#/yo/novedades'); await pausa(); await S('ay11-novedades'); ve('todo lo nuevo', await pg.locator('.nuevo li').count()>=5)
         # 6. La primera semana se marca sola y se quita
         await pg.evaluate("localStorage.setItem('plan-primeros','1')"); t=await con([ent(1,[ej('Prensa',100,['cuádriceps'])])],'#/hoy'); ve('se marca sola', await pg.locator('.primeros .si').count()==1 and 'Tu primera semana' in t, t); await S('ay12-semana')

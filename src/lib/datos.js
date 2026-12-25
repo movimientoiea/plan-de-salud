@@ -460,7 +460,7 @@ export async function alta(codigo, email, clave) {
   if (r.error) { const c = await r.error.context?.json?.().catch(() => null); throw Object.assign(new Error('alta'), { codigo: c?.error ?? 'red' }) }
   await entrar(email, clave)
 }
-export async function salir() { await nube.auth.signOut({ scope: 'local' }).catch(() => {}); await vaciarTodo(); localStorage.removeItem('plan-quien'); localStorage.removeItem('plan-llave-salud'); quien.value = null }
+export async function salir() { await nube.auth.signOut({ scope: 'local' }).catch(() => {}); await vaciarTodo(); for (const k of ['plan-cocina', 'plan-cocina-gustos', 'plan-tanda', 'plan-manana']) localStorage.removeItem(k); localStorage.removeItem('plan-quien'); localStorage.removeItem('plan-llave-salud'); quien.value = null }
 
 export async function arrancar() {
   const [e, m, t, dt, ds, se, pl, sa, tb, c, p, i] = await Promise.all([...TABLAS.map(bd.todos), bd.todos('cola'), bd.leer('kv', 'perfil'), bd.leer('kv', 'ia')])

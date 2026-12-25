@@ -9,6 +9,7 @@ import { comidasDe, enFiestas, fiestaDe } from '../lib/fiestas.js'
 import { horaDe } from '../lib/turno.js'
 import { opDeMesa } from '../lib/mesa.js'
 import { filaDePrevision } from './ritmo.jsx'
+import { ComoSePrepara, Explica, filaDeTanda } from './cocina.jsx'
 import { DiaDeFiesta, Tira } from './fiestas.jsx'
 import { BotonQueComo } from './quecomo.jsx'
 import { tieneMios } from '../lib/suplementos.js'
@@ -69,7 +70,7 @@ export function Comida({ abre }) {
       {fi ? <><Tira c={enFiestas(f)} f={f} /><DiaDeFiesta f={f} fi={fi} key={f} sinEsfera /></> : <>
         <Esfera puntos={comidas.slice(0, 7).map((c) => corta(c.nombre))} hechos={comidas.map((c, i) => c.hecha ? i : -1).filter((i) => i >= 0)} toca={atras || !sig ? -1 : comidas.indexOf(sig)} n={num(quedan.length && !atras ? falta.kcal : lleva.kcal)} de="kcal" letra={(quedan.length && !atras ? falta.kcal : lleva.kcal) >= 1000 ? 44 : 56}
           dice={quedan.length && !atras ? `Te quedan ${num(falta.kcal)} kcal y llevas ${num(lleva.kcal)} de ${num(meta.kcal)}. Falta: ${lista(quedan.map((c) => c.nombre.toLowerCase()))}` : `Has comido ${num(lleva.kcal)} kcal de ${num(meta.kcal)}`} />
-        <Macros lleva={lleva} meta={meta} /></>}
+        <Macros lleva={lleva} meta={meta} al={comidas.flatMap((c) => c.fiesta || c.libre ? [] : c.al)} /></>}
       <div class="dos ancha-2"><BotonPlato f={f} tipo={fi && !atras && (!fi.listo || !sig) ? 'borde' : 'lleno'}>Foto</BotonPlato>{atras ? <Boton tipo="borde igual" onClick={() => setExtra(true)}>Me salí del plan</Boton> : <BotonQueComo tipo="borde igual" icono="carta" />}</div>
       <Avisos l={[!atras && antojo, ...platosAMedias(f), !atras && !fi && invitaCamara()].filter(Boolean)} />
       {d.menus.length > 1 && <Fichas etiqueta={atras ? 'Qué menú tocaba' : 'Qué menú toca hoy'} opciones={d.menus.map((m) => [m.nombre, m.nombre])} valor={menu.nombre} alCambiar={(m) => guardarDia(f, { menu: m })} />}
@@ -85,6 +86,7 @@ export function Comida({ abre }) {
       <ul class="filas">{atras > 0 && <Fila icono="luna" hacer={() => setFue(true)} t="Cómo fue ese día" d="Hambre, energía, sueño y lo demás" />}
         {!atras && filaDePrevision()}
         <Fila icono="carro" href="#/comida/mesa" t="Tu semana en la mesa" d="Siete días decididos, con su compra" />
+        {!atras && !fi && filaDeTanda()}
         {hayRepetidos() && <Fila icono="repetir" hacer={() => setRepite(true)} t="Repetir un plato" d="Sin foto, de un toque" />}
         {!tieneMios() && <Fila icono="reloj" href="#/comida/suplementos" t="Mis suplementos" d="Los que tomas, a su hora" />}
         <Fila icono="carta" href="#/comida/dietas" t="Tu dieta" d={d.desde ? `Desde el ${di(d.desde, 'suelta')}` : d.nombre || 'La de ahora'} /></ul>
@@ -100,20 +102,23 @@ export function Comida({ abre }) {
 }
 export const limpio = (n) => n.replace(/\s+-\s+.*$/, '').replace(/ %/g, '\u00a0%')
 const LADOS = [['p', 'Proteína'], ['h', 'Hidratos'], ['g', 'Grasa']]
-export const Macros = ({ lleva, meta }) => <ul class="macros3">{LADOS.map(([k, t]) => <li key={k} class="macro"><span>{t}</span><b>{num(lleva[k])}</b><span>de {num(meta[k])} g</span><span class="barrita" aria-hidden="true"><i style={{ width: `${Math.min(100, meta[k] ? lleva[k] / meta[k] * 100 : 0)}%` }} /></span></li>)}</ul>
+// Cada número se toca y se explica
+export function Macros({ lleva, meta, al }) { const [k, setK] = useState(null); return <><ul class="macros3">{LADOS.map(([k, t]) => <li key={k}><button type="button" class="macro" aria-label={`${t}: ${num(lleva[k])} de ${num(meta[k])} g. Qué quiere decir`} onClick={() => setK(k)}><span>{t}</span><b>{num(lleva[k])}</b><span>de {num(meta[k])} g</span><span class="barrita" aria-hidden="true"><i style={{ width: `${Math.min(100, meta[k] ? lleva[k] / meta[k] * 100 : 0)}%` }} /></span></button></li>)}</ul><Explica k={k} al={al} donde="En tu día" alCerrar={() => setK(null)} /></> }
 const LaDeFiesta = ({ c, fi }) => <section class="plato"><header><h2>{c.nombre}{c.hora && <small> {c.hora}</small>}</h2><span class="dato">Fiesta</span></header><p>Lo que haya, con tus dos caprichos{fi.caprichos.length === 2 ? `: ${fi.caprichos.join(' y ').toLowerCase()}` : ''}. No se cuenta nada.</p></section>
 // Cada plato, con su nombre: sus tres primeros alimentos
 export const quePlato = (o) => { const l = o.alimentos.filter((x) => !/^(aceite|agua|sal\b|especias)/i.test(x.n)).slice(0, 3).map((x) => limpio(x.n).toLowerCase()); return mayus(lista(l)) || 'Sin leer' }
 // Una comida abierta: sus opciones, sus gramos y lo que se puede hacer con ella
 function Plato({ c, pon, alCerrar, alCambiar, alOtra, afina }) {
-  const hecha = c.hecha
+  const hecha = c.hecha, [num3, setNum3] = useState(null)
   return (<div class="junto plato-hoja">
     <p class="cifra-grande"><b style={{ fontSize: '64px' }}>{c.libre ? 'Libre' : num(c.n.kcal)}</b>{!c.libre && <span>kcal, con {num(c.n.p)} g<br />de proteína</span>}</p>
     {c.nota && <p class="nota">{c.nota}</p>}
     {!hecha && c.opciones.length > 1 && <Fichas clase="platos" etiqueta={`Opciones de ${c.nombre}`} opciones={c.opciones.map((o, i) => [i, `${quePlato(o)}, ${num(nutre(o).kcal)} kcal`])} valor={c.op} alCambiar={(op) => pon(c.nombre, { op, alimentos: null, base: null })} />}
     {!c.libre && <ul class="alimentos">{c.al.map((x, i) => { const puede = !hecha && busca(x.n) && equivalentes(x).length > 0; return <li key={i}><span class="g">{num(x.gr)} g</span><span>{limpio(x.n)}{x.por && <small> en vez de {limpio(x.por).toLowerCase()}</small>}</span>{puede && <button type="button" class="redondo" aria-label={`Cambiar ${limpio(x.n)} por otro alimento`} onClick={() => alCambiar(i)}><Icono n="cambio" t={22} /></button>}</li> })}</ul>}
     {!c.libre && c.n.falta > 0 && <p class="nota">Aquí faltan unas {num(Math.round(c.n.falta / 10) * 10)} kcal: en la captura había algún alimento más.</p>}
-    {!c.libre && <p class="nota">También lleva {num(c.n.h)} g de hidratos y {num(c.n.g)} de grasa.</p>}
+    {!c.libre && <div class="tercios">{LADOS.map(([k, t]) => <button type="button" key={k} aria-label={`${t}: ${num(c.n[k])} g. Qué quiere decir`} onClick={() => setNum3(k)}><b>{num(c.n[k])} g</b><small>{t}</small></button>)}</div>}
+    <Explica k={num3} al={c.al} alCerrar={() => setNum3(null)} />
+    {!hecha && afina && <ComoSePrepara c={c} />}
     {hecha ? <Boton tipo="borde" icono="repetir" onClick={() => { pon(c.nombre, { hecha: false, libre: false, n: null }); alCerrar() }}>Al final no me la he comido</Boton> : <>
       <Boton icono="bien" onClick={() => { pon(c.nombre, { hecha: true, libre: false, op: c.op, n: foto(c.n) }); alCerrar() }}>Hecha</Boton>
       <div class="dos"><Boton tipo="borde" onClick={() => { pon(c.nombre, { hecha: true, libre: true, op: c.op }); alCerrar() }}>Comida libre</Boton><Boton tipo="borde" onClick={alOtra}>Otra cosa</Boton></div>

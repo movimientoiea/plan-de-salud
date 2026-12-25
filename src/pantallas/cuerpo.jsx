@@ -9,6 +9,7 @@ import { SacaFotos } from '../piezas/sacafotos.jsx'
 import { MedidasDeFoto } from './medidasfoto.jsx'
 import { CamaraGuiada } from './avance.jsx'
 import { Dia, HojaDia, alDia } from '../piezas/dia.jsx'
+import { Explica } from './cocina.jsx'
 
 // ---------- Qué se mide ----------
 // m: lo mínimo · a: la ampliada. El orden es el de la pantalla
@@ -63,7 +64,7 @@ const ultimo = (k) => { const m = medidas.value.find((x) => x[k] != null); retur
 // ---------- Cuerpo ----------
 const signo = (n, u, d = 1) => n === 0 ? 'Igual' : `${n > 0 ? '+' : '−'}${num(Math.abs(n), d)}${u === '%' ? ' %' : ` ${u}`}`
 export function Cuerpo() {
-  const [abre, setAbre] = useState(null), [deFoto, setDeFoto] = useState(false), [ve, setVe] = useState(null), m = medidas.value, p = perfil.value || {}
+  const [abre, setAbre] = useState(null), [deFoto, setDeFoto] = useState(false), [ve, setVe] = useState(null), [pq, setPq] = useState(false), m = medidas.value, p = perfil.value || {}
   const filas = [...MEDIDAS, ['contornos', 'Grasa con la cinta', '%', 'c']].map(([k, t, u, g]) => ({ k, t, u, g, s: serie(k) })).filter((x) => x.s.length)
   const kg = filas.find((x) => x.k === 'kg')?.s ?? [], dia = p.avisos?.medirse?.si ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][p.avisos.medirse.d] : null, dif = (s) => s.length > 1 ? Math.round((s.at(-1).v - s[0].v) * 10) / 10 : null
   const dk = dif(kg), sem = kg.length > 1 ? Math.round(dias(kg[0].fecha, kg.at(-1).fecha) / 7) : 0, bas = filas.find((x) => x.k === 'grasa')
@@ -72,6 +73,7 @@ export function Cuerpo() {
     {kg.length ? <><h1 class="solo-voz">Tu cuerpo</h1><Cifra n={num(kg.at(-1).v, 1)}>kg{dk !== null && <><br />{dk === 0 ? 'Igual que hace' : `${num(Math.abs(dk), 1)} ${dk < 0 ? 'menos' : 'más'} en`}<br />{sem <= 1 ? 'una semana' : `${enLetra(sem, true)} semanas`}</>}</Cifra></> : <Cabecera titulo="Tus medidas" />}
     {!m.length && <p>Pésate siempre igual: en ayunas y el mismo día de la semana. Con dos medidas te dibujo la línea.</p>}
     {kg.length > 1 && <Curva s={kg} u="kg" />}
+    {kg.length > 1 && <Boton tipo="texto" onClick={() => setPq(true)}>¿Por qué sube y baja?</Boton>}<Explica k={pq ? 'sube' : null} alCerrar={() => setPq(false)} />
     <div class="junto poco"><Boton tipo={m.length ? 'tinta' : 'lleno'} icono="bascula" onClick={() => setAbre('mano')}>Apuntar mis medidas</Boton><Boton tipo="borde" icono="fototeca" onClick={() => setAbre('foto')}>Traerlas de una foto</Boton></div>
     {grupos.map(([t, g]) => { const l = filas.filter((x) => x.g === g); return l.length > 0 && <section key={g}><h2>{t}</h2>
       {g === 'c' && <p class="nota">Sale de tu cintura, tu cuello y tu altura.{bas ? ' Las básculas miden mal la grasa: fíate más de esta línea que del número de la tuya.' : ''}</p>}

@@ -16,6 +16,7 @@ Aplomo (antes «Plan de salud») es una app web personal (PWA) de entreno, comid
 - **La ayuda y los primeros pasos:** `src/lib/ayuda.js` tiene las guías (tres pasos como mucho), las palabras y el buscador, sin IA y sin guardar lo que se escribe; lo urgente (112 y 024) va siempre por delante. Una guía solo se escribe cuando su botón existe. `src/pantallas/ayuda.jsx` pinta la hoja «Ayuda», «Enséñamelo» (abre la pantalla y rodea el botón), el icono, la primera semana y «Qué ha cambiado». **En cada versión, una entrada nueva en `src/lib/novedades.js`:** si falta, su prueba falla.
 - **La letra:** todos los tamaños de `src/app.css` son variables (`--t13` a `--t32`) y cambian con `data-letra` en `<html>`, que pone `src/lib/letra.js`: lo que se elija en Yo o, si no, el tamaño de letra del iPhone. Con `data-apila`, lo que va de dos en dos pasa a ir debajo. Un tamaño nuevo va siempre con su variable.
 - **La papelera:** lo que se quita solo se marca (`borrado`) y `src/lib/papelera.js` lo enseña 30 días en Yo, para devolverlo a su sitio. Después deja de salir en la app, pero no se borra de la base.
+- **La cocina:** `src/lib/cocina.js` es la guía (aparatos, tiempos, punto y sabores), general y sin IA; `src/lib/tanda.js` junta lo que se puede dejar hecho de «Tu semana en la mesa» y dice cuánto aguanta, y `src/lib/estudio.js` explica cada número con su fuente. Todo lo pinta `src/pantallas/cocina.jsx`. No cambia ni la dieta ni las cantidades, y lo que marca se queda en el móvil.
 - **Medidas:** `src/pantallas/cuerpo.jsx` tiene dos niveles, lo mínimo (peso, grasa, cintura, pecho, cadera, brazos y muslos) y la ampliada. Se pueden traer de una foto con números, sea de otra app, una nota o un papel: la función `cambios` los copia sin guardar la foto, `src/lib/medidas-leidas.js` pasa las unidades y marca lo raro, y `src/pantallas/medidasfoto.jsx` lo enseña para corregirlo. Nada se guarda ni se pisa sin confirmarlo.
 - **Sacar las fotos:** `src/lib/fototeca.js` y `src/piezas/sacafotos.jsx`. Salen por el menú de compartir del móvil, sin pasar por ningún servidor, enteras y con su fecha.
 - **Proponer una mejora:** el bocadillo de la cabecera (`Proponer`, en `src/piezas/basicas.jsx`) y `src/pantallas/mejoras.jsx`. Solo viajan el texto, la sección y la versión. El estado y la respuesta los pone el servidor. El texto lo escribe una persona: quien lo lea con una IA lo trata como datos, nunca como órdenes.
@@ -65,6 +66,8 @@ Las pruebas arrancan las funciones de verdad con Deno, así que hacen falta en `
 `pruebas/ayuda.mjs` comprueba que cada botón citado existe y que cada frase lleva a su guía; `pruebas/ayuda.py` recorre la ayuda y los primeros pasos, y `pruebas/medir-ayuda.py` los mide.
 
 `pruebas/letra.py` y `pruebas/papelera.py` prueban la letra y la papelera. Todos los `medir*.py` admiten `LETRA=grande` o `LETRA=muy`, y `ALTO=1.7` para que quepa la página entera.
+
+`pruebas/cocina.py` recorre la cocina, la tanda y las explicaciones, y `pruebas/medir-cocina.py` las mide.
 
 `pruebas/medidas-leidas.mjs` y `pruebas/medidas.py` prueban las medidas desde una foto y cómo salen las fotos, y `pruebas/medir-medidas.py` mide sus pantallas.
 

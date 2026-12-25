@@ -36,6 +36,7 @@ import { PlanDeHoy, Tira, invitaASemana } from './plan.jsx'
 import { HojaDeCambios } from './cambios.jsx'
 import { elHilo, horaDeEntrenar, horaDeHecho } from '../lib/agenda.js'
 import { Apuntar, Hilo, TocaComer, nombreAhora } from './ahora.jsx'
+import { avisoDeManana } from './cocina.jsx'
 import { aplicaTurno } from '../lib/mesa.js'
 
 export async function conFoto(archivo) {
@@ -95,7 +96,7 @@ export function Hoy({ abre, todo: entero }) {
     ...platosAMedias(dia), ...deAnoche(), copiaParada(),
     ia.value && !ia.value.clave && { k: 'clave', t: 'Falta la clave de la IA', d: 'Mientras tanto, guardo tus fotos', v: <Aviso tono="ojo" icono="candado">Falta la clave de la IA. Mientras tanto, guardo tus fotos y las leo en cuanto esté puesta.</Aviso> },
     sinIcono && { k: 'icono', t: 'Ponla en tu pantalla de inicio', d: 'Se abre como una app más', v: <section class="medio"><h2>Ponla en tu pantalla de inicio</h2><p>Se abre como una app más. Es un minuto y se hace una vez.</p><Boton tipo="tinta" onClick={() => ir('/yo/icono')}>Ver cómo se hace</Boton><Boton tipo="texto medio-c" onClick={() => { localStorage.setItem('plan-sin-icono', '1'); setSinIcono(false) }}>Ahora no</Boton></section> },
-    ...deFiestas.filter((x) => x.k === 'fiestas'), novedad(h.length > 0, () => otraVez((n) => n + 1)),
+    ...deFiestas.filter((x) => x.k === 'fiestas'), novedad(h.length > 0, () => otraVez((n) => n + 1)), dieta.value && !fi && avisoDeManana(),
   ].filter(Boolean)
   const apuntar = <Apuntar abierta={apunta} alCerrar={() => setApunta(false)} conFoto={conFoto} hacer={{ antojo: dieta.value && (() => setHoja('antojo')), plato: dieta.value && (() => ir('/comida')), escribe: () => setEscribe(true), tabla: tablas.value.some((t) => t.bloques?.length) && (() => setTablas(true)), juega: () => setJuega(true), anda: () => setAnda(true), sale: x && (() => setSale(true)), pesa: () => setPesa(true) }} />
   const hojas = <>
