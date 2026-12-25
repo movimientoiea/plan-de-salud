@@ -273,11 +273,11 @@ export async function releer(e) {
   await guardar('entrenos', { id: e.id, leida: false, bloques: [], titulo: '' }); await pedirIA('leer', e.id)
   return () => guardar('entrenos', { id: e.id, ...antes })
 }
-const conId = (bloques) => (bloques || []).map((b) => ({ ...b, ejercicios: juntaOpciones(b.ejercicios).map((x) => ({ k: x.k ?? `${Date.now().toString(36)}${n++}`, ...x })) }))
+const conId = (bloques, choques) => (bloques || []).map((b) => ({ ...b, ejercicios: juntaOpciones(b.ejercicios, choques).map((x) => ({ k: x.k ?? `${Date.now().toString(36)}${n++}`, ...x })) }))
 async function ponerLectura(e) {
   if (e.lectura_estado !== 'lista' || e.leida || !e.lectura) return
   const vacia = !(e.bloques || []).some((b) => b.ejercicios?.length)
-  await guardar('entrenos', { id: e.id, leida: true, ...(vacia ? { bloques: conId(e.lectura.bloques), tipo: e.lectura.tipo, titulo: e.titulo || e.lectura.titulo } : {}) })
+  await guardar('entrenos', { id: e.id, leida: true, ...(vacia ? { bloques: conId(e.lectura.bloques, e.lectura.choques), tipo: e.lectura.tipo, titulo: e.titulo || e.lectura.titulo } : {}) })
 }
 
 // ---------- Comida ----------

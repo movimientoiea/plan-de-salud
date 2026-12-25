@@ -15,6 +15,19 @@ export function llevaPeso(x) {
   return !(SIN.test(n) || FONDO.test(r) || (!x.series && parseInt(r, 10) >= 40))
 }
 
+// ---------- Lo que choca con lo que cuidas ----------
+// La lectura avisa aparte y no toca la tabla. Aquí el aviso se pega a su ejercicio, con el cambio que propone: «ojo» es el porqué
+function conChoque(x, choques) {
+  const l = (choques || []).filter((c) => mismo(c.nombre) === mismo(x.nombre)), justo = l.find((c) => mismo(c.reps) === mismo(x.reps)), c = justo ?? l[0]; if (!c) return x
+  // Si el aviso era de otras repeticiones, el cambio se hace con las de esta fila
+  return { ...x, ojo: c.por, cambio: c.cambio && (justo ? c.cambio : { ...c.cambio, series: x.series, reps: x.reps }) }
+}
+export const choca = (x) => !!x.ojo && !x.visto && !porElegir(x)
+// Hacer el cambio guarda el de la tabla dentro, para poder volver a él
+export const cambiado = ({ cambio, ...x }) => ({ ...cambio, kg: null, puesto: false, dudoso: false, ojo: null, cambio: null, visto: false, antes: { nombre: x.nombre, series: x.series ?? null, reps: x.reps, kg: x.kg ?? null, detalle: x.detalle, musculos: x.musculos, peso: x.peso, dudoso: !!x.dudoso, ojo: x.ojo, cambio } })
+// Al volver, el aviso ya se ha visto: no se repite
+export const comoEstaba = (x) => ({ ...x.antes, puesto: false, visto: true, antes: null })
+
 // ---------- Cuando la tabla da a elegir ----------
 // La lectura trae cada opción suelta y con el número de su grupo. Aquí se quedan en una sola fila, con todas dentro, hasta que se elige
 // Los metros de carrera se pueden hacer en máquina: los mismos en remo y en ski, y el doble en bici
@@ -23,9 +36,9 @@ function enMaquina(x, i) {
   const n = Number(m[1].replace(/\./g, '').replace(',', '.')), u = m[2] === 'km' ? 'km' : 'm', de = (nombre, v) => ({ ...x, nombre, reps: `${num(v, 2)} ${u}`, kg: null, peso: false, musculos: ['cardio'], dudoso: false, opcion: x.opcion ?? `metros ${i}` })
   return [de('Remo', n), de('Ski', n), de('Bici', n * 2), de('Carrera', n)]
 }
-export function juntaOpciones(l) {
+export function juntaOpciones(l, choques) {
   const grupos = {}, r = []
-  for (const { opcion, ...x } of (l || []).flatMap(enMaquina)) {
+  for (const { opcion, ...x } of (l || []).flatMap(enMaquina).map((x) => conChoque(x, choques))) {
     if (opcion == null) { r.push(x); continue }
     if (grupos[opcion]) grupos[opcion].opciones.push(x)
     else r.push(grupos[opcion] = { ...x, opciones: [x] })

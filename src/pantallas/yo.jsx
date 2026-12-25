@@ -39,7 +39,7 @@ export function Datos({ alAcabar, nuevo }) {
       <span class="etiqueta">Tu sesión de siempre</span>
       <div class="contadores"><Contador etiqueta="Calentamiento" valor={v.cal} max={60} alCambiar={(n) => set({ ...v, cal: n })} /><Contador etiqueta="En total" valor={v.ses} max={240} alCambiar={(n) => set({ ...v, ses: n })} /></div>
       <Campo t="¿Qué buscas?" ayuda="Perder grasa, ganar fuerza, llegar bien al verano…"><input value={v.objetivo} maxLength={300} onInput={c('objetivo')} /></Campo>
-      <Campo t="¿Algo que deba tener en cuenta?" ayuda="Una lesión, una operación, algo que te han prohibido. Solo lo ves tú, y se lo paso a la IA al analizar cada entreno."><textarea rows={3} maxLength={1000} value={v.cuidado} onInput={c('cuidado')} /></Campo>
+      <Campo t="¿Algo que deba tener en cuenta?" ayuda="Una lesión, una operación, algo que te han prohibido. Solo lo ves tú, y se lo paso a la IA al leer tu tabla, para avisarte antes de entrenar, y cuando te aconseja."><textarea rows={3} maxLength={1000} value={v.cuidado} onInput={c('cuidado')} /></Campo>
       {mal && <p class="mal" role="alert">{mal}</p>}
       <Boton type="submit">{nuevo ? 'Empezar' : 'Guardar'}</Boton>
     </form>)

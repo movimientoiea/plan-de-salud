@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, BotonFoto, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, ir, useReloj, volver } from '../piezas/basicas.jsx'
 import { EsferaEsfuerzo, Espera, Marca, Margen, Peso } from '../piezas/marca.jsx'
-import { Elige, Pizarra, cambiaEn, elQueToca, hecho } from '../piezas/pizarra.jsx'
+import { Choques, Elige, Pizarra, cambiaEn, elQueToca, hecho } from '../piezas/pizarra.jsx'
 import { ESFUERZO, TIPOS, calorias, ejercicios, kcalDe } from '../lib/calculo.js'
 import { avisar, cambiarFoto, cerrarEntreno, fotoDe, guardar, hechos, nuevoEntreno, pedirIA, pensando, perfil, primeraBajada, releer, toast, todos } from '../lib/datos.js'
 import { RAYA, propuesta, seriesDe } from '../lib/fuerza.js'
@@ -73,6 +73,7 @@ function Sesion({ e }) {
       <Cabecera titulo={e.titulo || (e.fecha === hoy() ? 'Tu tabla de hoy' : `Tu tabla ${cuando(e.fecha).replace(/^el /, 'del ')}`)} atras={() => ir('/hoy')}><Foto e={e} /></Cabecera>
       {e.fase === 'borrador' && <Dia f={e.fecha} alCambiar={(f) => pasar(e, f)} d="El día del entreno" />}
       <Lectura e={e} />
+      {!pasado && !tabla && !espera && <Choques e={e} alCambiar={(bloques, dicho) => { const antes = e.bloques; pon({ bloques }); avisar(dicho, 'Deshacer', () => pon({ bloques: antes })) }} />}
       {prueba.length > 0 && <Probar e={e} l={prueba} />}
       {(hay || !espera) && <Pizarra e={e} sin={prueba.length > 0} ahora={toca?.k} antes={calienta} hoja={corrige} alCerrarHoja={() => setCorrige(false)} alCambiar={(bloques) => pon({ bloques })} />}
       <div class="junto poco">{hay && <Boton tipo="texto" onClick={() => setCorrige(true)}>Corregir la tabla</Boton>}
@@ -138,7 +139,7 @@ function Ficha({ e }) {
   const [corrige, setCorrige] = useState(false), [estrena] = useState(() => { const s = sessionStorage.getItem('estrena') === e.id; if (s) sessionStorage.removeItem('estrena'); return s })
   const a = e.analisis, k = calorias(e), pon = (c) => guardar('entrenos', { id: e.id, ...c })
   const borrar = async () => { await pon({ borrado: true }); ir('/entrenos', true); avisar('Entreno quitado', 'Deshacer', () => pon({ borrado: false })) }
-  const repetir = async () => { const n = await nuevoEntreno({ base: { ...e, bloques: (e.bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map(({ hecho: _, puesto: __, ...x }) => x) })) } }); ir(`/entreno/${n.id}`) }
+  const repetir = async () => { const n = await nuevoEntreno({ base: { ...e, bloques: (e.bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map(({ hecho: _, puesto: __, visto: ___, ...x }) => x) })) } }); ir(`/entreno/${n.id}`) }
   const falla = e.analisis_estado === 'error' || e.analisis_estado === 'leyendo', cal = e.calentamiento_min ?? 0, tab = e.tabla_min ?? 0
   return (
     <main class="pantalla aire">
