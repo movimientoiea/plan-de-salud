@@ -1,6 +1,6 @@
 // Tercera tanda: respirar con la plomada, el día en que sales de noche y tu banco de sueño, la previsión del antojo y la semana en la mesa con su compra
 import { useEffect, useState } from 'preact/hooks'
-import { Aviso, Boton, Cabecera, Fichas, Fila, Hoja, ir, useReloj } from '../piezas/basicas.jsx'
+import { Aviso, Boton, Cabecera, Campo, Fichas, Fila, Hoja, ir, useReloj } from '../piezas/basicas.jsx'
 import { Horas, Marca, Plomada } from '../piezas/marca.jsx'
 import { aqui } from '../lib/avisos.js'
 import { avisar, dias, dieta, hechos, perfil } from '../lib/datos.js'
@@ -9,6 +9,7 @@ import { di, enLetra, hoy, lista, lunes, mayus, minus, num, suma } from '../lib/
 import { ocupa } from '../lib/frente.js'
 import { cambiaMesa, cambiaTurno, laMesa, meVale, quitaMesa } from '../lib/mesa.js'
 import { ANTOJOS, DIAS, aprendido, olvida, olvidado, prevision } from '../lib/prevision.js'
+import { CABEN, LARGO, apunta, borra, lleno, sabido, vuelve } from '../lib/sabe.js'
 import { diaDePlan, maloDe, metaDe, tocaHoy } from '../lib/plan.js'
 import { diasEntrenados, entrena } from '../lib/calculo.js'
 import { fiestaDe } from '../lib/fiestas.js'
@@ -70,7 +71,7 @@ export function filaDePrevision() {
 }
 export function Prevision() {
   const x = prevision(), av = perfil.value?.avisos, a = ajuste()
-  const Pie = () => <ul class="filas"><Fila icono="pulso" href="#/progreso/aprendido" t="Lo que he aprendido de ti" d="Coincidencias en tus días" /></ul>
+  const Pie = () => <ul class="filas"><Fila icono="pulso" href="#/progreso/aprendido" t="Lo que sé de ti" d="Lo que me dejas recordar y lo que veo" /></ul>
   if (!x) return <><Cabecera titulo="Tus antojos" atras="/comida" /><p>Estos días no te hago previsión. Bastante tienes.</p></>
   if (x.falta) return <><Cabecera titulo="Tus antojos" atras="/comida" /><p>Aún no sé bastante de ti. Me hacen falta {DIAS} días con algo apuntado y {ANTOJOS} antojos: llevas {x.van} y {x.antojos}.</p><p class="gris">Cada vez que toques «Tengo antojo», aprendo la hora.</p></>
   const ini = Math.max(0, Math.min(17, x.h - 4)), snack = cuentas().comidas.find((c) => !c.hecha && !c.fiesta && !c.fuera && /snack|merienda|media/i.test(c.nombre)), m = x.h * 60 - 15, aviso = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, ahora = new Date().getHours() * 60 + new Date().getMinutes()
@@ -85,14 +86,19 @@ export function Prevision() {
     <Pie /></>)
 }
 export function Aprendido() {
-  const [, pinta] = useState(0), x = aprendido()
+  const [, pinta] = useState(0), [n, set] = useState(''), x = aprendido(), l = sabido()
   const quita = (k) => { const antes = olvidado(); olvida([...antes, k]); pinta((n) => n + 1); avisar('Olvidada', 'Deshacer', () => { olvida(antes); pinta((n) => n + 1) }) }
+  const envia = (e) => { e.preventDefault(); if (n.trim().length < 3) return; apunta(n); set(''); avisar('Guardado') }
   return (<>
-    <Cabecera titulo="Lo que he aprendido de ti" atras="/progreso/semana" />
-    {x.falta ? <p>Aún es pronto. Con {x.falta === 1 ? 'un día más' : `${x.falta} días más`} apuntados podré comparar.</p> : !x.l.length ? <p>De momento no veo nada claro en tus días. Prefiero no decirte nada a inventarlo.</p> : <>
-      <ul class="filas">{x.l.map((y) => <Fila key={y.k} t={y.t} d={y.d} hacer={() => quita(y.k)} signo="cerrar" etiqueta={`Olvidar: ${y.t}`} />)}</ul>
-      <Aviso>Son coincidencias en tus días, no una prueba de que lo uno cause lo otro.</Aviso>
-      <p class="nota">¿Alguna no es verdad? Tócala y la olvido.</p></>}</>)
+    <Cabecera titulo="Lo que sé de ti" atras="/progreso/semana" />
+    <section><h2>Lo que me has dejado guardar</h2>
+      {l.length ? <><ul class="filas">{l.map((y) => <Fila key={y.id} t={y.dice} d={`${y.l ? 'Te lo propuse yo' : 'Lo escribiste tú'}, el ${di(y.f, 'suelta')}`} signo="cerrar" etiqueta={`Borrar: ${y.dice}`} hacer={() => { borra(y.id); avisar('Borrado', 'Deshacer', () => vuelve(y)) }} />)}</ul><p class="nota">Lo tengo en cuenta al aconsejarte. Toca una para borrarla.</p></>
+        : <p>Nada todavía. Algún domingo te propondré una costumbre que vea en tus semanas, y solo la guardo si me dices que sí.</p>}
+      {lleno() ? <p class="nota">Aquí caben {CABEN}. Para añadir otra, borra una.</p> : <form class="otra-idea" onSubmit={envia}><Campo t="Cuéntame algo que deba saber" ayuda="Si es una molestia o algo de salud, ponlo en Yo, en «Tus datos»."><input value={n} maxLength={LARGO} autocomplete="off" onInput={(e) => set(e.currentTarget.value)} placeholder="Los viernes ceno en familia" /></Campo><Boton tipo="borde" type="submit" disabled={n.trim().length < 3}>Guardar</Boton></form>}</section>
+    <section><h2>Lo que veo en tus días</h2>
+      {x.falta ? <p>Aún es pronto. Con {x.falta === 1 ? 'un día más' : `${x.falta} días más`} apuntados podré comparar.</p> : !x.l.length ? <p>De momento no veo nada claro. Prefiero no decirte nada a inventarlo.</p> : <>
+        <ul class="filas">{x.l.map((y) => <Fila key={y.k} t={y.t} d={y.d} hacer={() => quita(y.k)} signo="cerrar" etiqueta={`Olvidar: ${y.t}`} />)}</ul>
+        <p class="nota">Son coincidencias en tus días, no una prueba de que lo uno cause lo otro. ¿Alguna no es verdad? Tócala y la olvido.</p></>}</section></>)
 }
 
 // ---------- La semana en la mesa ----------

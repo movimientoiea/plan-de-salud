@@ -5,6 +5,7 @@ import { Chispa, Peso } from '../piezas/marca.jsx'
 import { Cuerpo, Fotos } from './cuerpo.jsx'
 import { DeComida, Semana } from './semana.jsx'
 import { Carta, LaBarra, TuContraTi } from './avance.jsx'
+import { Repaso } from './mes.jsx'
 import { Aprendido, Banco } from './ritmo.jsx'
 import { Voy } from './voy.jsx'
 import { Hallado, aHistoria } from './historia.jsx'
@@ -57,6 +58,7 @@ function Mes({ mes, l }) {
 export function Progreso({ parte, mas }) {
   if (!parte) return <main class="pantalla"><Voy /></main>
   if (parte === 'sueno' || parte === 'aprendido') return <main class="pantalla">{parte === 'sueno' ? <Banco /> : <Aprendido />}</main>
+  if (parte === 'mes') return <Repaso mes={mas} key={mas} />
   if (['barra', 'carta', 'antes'].includes(parte)) return <main class="pantalla">{parte === 'barra' ? <LaBarra /> : parte === 'carta' ? <Carta l={mas} key={mas} /> : <TuContraTi />}</main>
   return (
     <main class="pantalla">

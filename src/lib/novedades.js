@@ -1,5 +1,6 @@
 // Qué ha cambiado, en una frase por versión: la más nueva, arriba. `va`: [ruta, botón que se señala]
 export const NOVEDADES = [
+  { v: '2.32.0', t: 'Tu mes, listo para tu nutricionista', d: 'Una hoja con lo que has comido, entrenado y descansado, y tus preguntas. Y en «Lo que sé de ti», lo que me dejas recordar.', va: ['/progreso/mes', 'Compartir la hoja'] },
   { v: '2.31.0', t: 'Pregúntame lo que quieras', d: 'Escríbelo o díctalo. Antes de contestar miro tus entrenos, tus días y tu dieta, y te digo una cosa que hacer y en qué me baso.', va: ['/pregunta', 'Preguntar'] },
   { v: '2.30.0', t: 'La compra, en envases enteros', d: 'Te digo cuántos paquetes, botes o docenas coger, y al lado lo que te hace falta de verdad. Si tu paquete es de otro tamaño, lo cambias.', va: ['/comida/compra', 'Tamaño de tus envases'] },
   { v: '2.29.0', t: 'Con un antojo, dos toques', d: 'Toca «+», di qué te pide el cuerpo y ya tienes tu salida. Y «+» está ahora en todas las secciones, para apuntar lo que sea sin volver a Hoy.', va: ['/comida', 'Apuntar algo'] },

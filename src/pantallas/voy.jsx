@@ -33,7 +33,8 @@ export function Voy() {
       <Fila icono="camara" href="#/progreso/fotos" t="Tus fotos" d="Solo las ves tú" />
       <Fila icono="progreso" href="#/progreso/antes" t="Tú, contra ti" d="Tus últimos 14 días, frente a los de hace un mes" />
       <FilaDeBarra />
-      <Fila icono="pulso" href="#/progreso/aprendido" t="Lo que he aprendido de ti" d="Coincidencias en tus días" /></ul></section>
+      <Fila icono="pulso" href="#/progreso/aprendido" t="Lo que sé de ti" d="Lo que me dejas recordar y lo que veo" />
+      <Fila icono="carta" href="#/progreso/mes" t="Repaso del mes" d="Para llevárselo a tu nutricionista" /></ul></section>
     <p class="nota">Son cuentas con lo que apuntas, no un consejo médico. La dieta la decide tu nutricionista.</p>
     <Proponer />
     <Hoja titulo="Tu objetivo" abierta={ob} alCerrar={() => setOb(false)}>{ob && <Objetivo alAcabar={() => setOb(false)} />}</Hoja>

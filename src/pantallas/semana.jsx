@@ -15,6 +15,7 @@ import { ocupa } from '../lib/frente.js'
 import { metaDe } from '../lib/plan.js'
 import { hayCarta } from '../lib/entrenador.js'
 import { DeLaSemana } from '../piezas/consejos.jsx'
+import { apunta, contestado, lleno } from '../lib/sabe.js'
 import { Regla, veredicto } from './regla.jsx'
 import { bajarArchivo } from './copia.jsx'
 
@@ -95,7 +96,7 @@ export function Semana({ desde }) {
     {sem && <h2 class="titular">{titular({ ...s, fiestas: [] }, esta)}</h2>}
     <Esfera puntos={dd.map((d) => d.letra)} hechos={hh} reposo n={s.entrenos.n} de={`de ${meta}`} talla={330} dice={`Días entrenados: ${s.entrenos.n} de ${meta}${hh.length ? `. ${mayus(lista(hh.map((i) => di(dd[i].fecha, 'dia'))))}` : ''}`} />
     {s.hay ? <Informe l={l} s={s} esta={esta} key={l}>{numeros}</Informe> : <p>{esta ? 'Aquí se junta todo lo que apuntas: entreno, comida, antojos, cuerpo y descanso.' : 'Esa semana no apuntaste nada.'}</p>}
-    <ul class="filas">{sem && hayCarta(l) && <Fila icono="carta" href={`#/progreso/carta/${l}`} t="Carta de tu entrenador" d="Tu semana, en un minuto" />}<Fila icono="barra" href="#/progreso/barra" t="Tu barra" d="Los kilos de lo que vas haciendo" /><Fila icono="progreso" href="#/progreso/antes" t="Tú, contra ti" d="Tus últimos 14 días, frente a los de hace un mes" /><Fila icono="luna" href="#/progreso/sueno" t="Banco de sueño" d="Lo que llevas dormido esta semana" /><Fila icono="pulso" href="#/progreso/aprendido" t="Lo que he aprendido de ti" d="Coincidencias en tus días" /></ul>
+    <ul class="filas">{sem && hayCarta(l) && <Fila icono="carta" href={`#/progreso/carta/${l}`} t="Carta de tu entrenador" d="Tu semana, en un minuto" />}<Fila icono="barra" href="#/progreso/barra" t="Tu barra" d="Los kilos de lo que vas haciendo" /><Fila icono="progreso" href="#/progreso/antes" t="Tú, contra ti" d="Tus últimos 14 días, frente a los de hace un mes" /><Fila icono="luna" href="#/progreso/sueno" t="Banco de sueño" d="Lo que llevas dormido esta semana" /><Fila icono="pulso" href="#/progreso/aprendido" t="Lo que sé de ti" d="Lo que me dejas recordar y lo que veo" /><Fila icono="carta" href="#/progreso/mes" t="Repaso del mes" d="Para llevárselo a tu nutricionista" /></ul>
     {s.hay && <Boton tipo="borde" icono="bajar" onClick={() => guardarImagen(l, s).catch((e) => { console.error('imagen', e.message); avisar('No he podido hacer la imagen') })}>Guardar como imagen</Boton>}
   </>)
 }
@@ -132,6 +133,7 @@ function DeLaIA({ l, s, esta, children }) {
     <section><h2>{i.titular}</h2>
       {i.frena && <><h3>Lo que te frena</h3><p>{i.frena}</p></>}
       <h3>Entreno</h3><p>{i.entreno}</p><h3>Comida</h3><p>{i.comida}</p></section>
+    {i.recuerda && <Recuerda l={l} dice={i.recuerda} />}
     {clave && entre(s.fin, hoy()) <= 10 && <Boton tipo="texto" onClick={pide}>Escribirlo otra vez con lo último</Boton>}
   </div>)
   if (w?.informe_estado === 'error') return <Aviso tono="ojo" icono="ojo" accion={['tope', 'reserva'].includes(w.informe_error) ? null : 'Volver a intentarlo'} hacer={pide}>{MAL_IA[w.informe_error] ?? MAL_IA.fallo}</Aviso>
@@ -139,6 +141,15 @@ function DeLaIA({ l, s, esta, children }) {
   if (!bastan) return <p class="gris">Con 3 días de comida apuntados o un entreno, te escribo aquí el informe de la semana.</p>
   if (ia.value && !clave) return <p class="gris">Cuando la IA tenga su clave, aquí te digo qué ha ido bien, qué te frena y qué cambiar.</p>
   return <Boton tipo="borde" onClick={pide}>Escribir el informe de la semana</Boton>
+}
+
+// Una costumbre que ha visto. No se guarda nada hasta que dices que sí
+function Recuerda({ l, dice }) {
+  const x = contestado(l)
+  if (x) return x.si ? <ul class="filas"><Fila icono="bien" href="#/progreso/aprendido" t="Guardado" d="Lo tienes en «Lo que sé de ti»" /></ul> : null
+  if (lleno()) return null
+  return (<section class="banda"><h3>¿Me lo guardo?</h3><h2 class="titular">{dice}</h2><p>Si es verdad, lo tendré en cuenta en mis consejos. Lo borras cuando quieras.</p>
+    <div class="dos"><Boton onClick={() => { apunta(dice, true, l); avisar('Guardado') }}>Sí, guárdalo</Boton><Boton tipo="borde" onClick={() => { apunta(dice, false, l); avisar('No lo guardo ni te lo vuelvo a proponer') }}>No</Boton></div></section>)
 }
 
 // ---------- La comida, en Progreso ----------
