@@ -49,9 +49,15 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); res=[]; vistas=0; primero=True; est=None
         pide('/_modo',{'dura':86400})
+        def cuenta(): # también si se corta a medias: lo medido hasta ahí
+            vis={}
+            for r in res: vis.setdefault((r[1],)+tuple(r[2:]),[]).append(r[0])
+            for k,v in list(vis.items())[:80]: print(k,'→',len(v),v[:3])
+            print('VISTAS',vistas,'· FALLOS',len(res))
+        __import__('atexit').register(cuenta)
         for tema in os.environ.get('TEMA','light dark').split():
             for w in map(int,os.environ.get('ANCHO','390 360 768 1024').split()):
-                cx=await b.new_context(viewport={'width':w,'height':3400},device_scale_factor=2,color_scheme=tema,locale='es-ES',timezone_id='Europe/Madrid',reduced_motion='reduce',storage_state=None); pg=await cx.new_page(); d=f'{tema[:1]}{w}'; await pg.clock.set_system_time(dt.datetime.combine(dt.date.today(),dt.time(19,40)))
+                cx=await b.new_context(viewport={'width':w,'height':int(3400*float(__import__('os').environ.get('ALTO','1')))},device_scale_factor=2,color_scheme=tema,locale='es-ES',timezone_id='Europe/Madrid',reduced_motion='reduce',storage_state=None); await cx.add_init_script("try{localStorage.setItem('plan-letra','%s')}catch(e){}"%os.environ.get('LETRA','normal')); pg=await cx.new_page(); d=f'{tema[:1]}{w}'; await pg.clock.set_system_time(dt.datetime.combine(dt.date.today(),dt.time(19,40)))
                 if primero:
                     await pg.goto(U); await pg.get_by_label('Correo').wait_for(); await mide(pg,d+' entrar',w,res); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.reload(); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await mide(pg,d+' alta',w,res); await pg.get_by_role('button',name='Crear mi acceso').click()
                     await pg.wait_for_selector('text=Unos datos'); await mide(pg,d+' datos',w,res); await pg.get_by_label('Cómo te llamo').fill('Alex'); await pg.get_by_label('Peso (kg)').fill('82,4'); await pg.get_by_role('button',name='Empezar').click(); await pg.wait_for_timeout(900)
@@ -96,7 +102,7 @@ async def main():
                     if toca: await HB.get_by_role('button',name=toca,exact=True).click()
                     await mide(pg,f'{d} hoja {n}',w,res); vistas+=1; await pg.keyboard.press('Escape'); await pg.wait_for_timeout(120)
                 await pg.goto(U+'#/comida/dieta/'+DI); await pg.wait_for_timeout(150); await pg.get_by_role('button',name=re.compile('^(?!Añadir).* g ')).first.click(); await mide(pg,d+' hoja opción',w,res); vistas+=1; await pg.keyboard.press('Escape')
-                await pg.goto(U+'#/hoy/dia'); await pg.wait_for_timeout(200); await pg.get_by_role('button',name='Escribirla').click(); await mide(pg,d+' hoja escribir',w,res); await pg.keyboard.press('Escape'); await pg.get_by_role('button',name='Peso y medidas').click(); await pg.wait_for_timeout(150); await pg.get_by_role('button',name='Hacer la revisión completa').click(); await mide(pg,d+' hoja peso',w,res); await pg.keyboard.press('Escape')
+                await pg.goto(U+'#/hoy/dia'); await pg.wait_for_timeout(200); await pg.get_by_role('button',name='Escribirla').click(); await mide(pg,d+' hoja escribir',w,res); await pg.keyboard.press('Escape'); await pg.get_by_role('button',name='Peso y medidas').click(); await pg.wait_for_timeout(150); x=HB.get_by_role('button',name=re.compile('ampliada')); await (x.first.click() if await x.count() else asyncio.sleep(0)); await mide(pg,d+' hoja peso',w,res); await pg.keyboard.press('Escape')
                 await pg.clock.set_system_time(min(dt.datetime.now(),dt.datetime.combine(dt.date.today(),dt.time(17,0)))); await pg.locator('.acciones input[type=file]').first.set_input_files('pruebas/pizarra.jpg'); await pg.wait_for_selector('text=Leyendo'); await mide(pg,d+' leyendo',w,res); await pg.wait_for_selector('text=Fondos',timeout=15000); await mide(pg,d+' sesión',w,res); await pg.get_by_role('button',name='Corregir la tabla').click(); await mide(pg,d+' hoja tabla',w,res); await HB.locator('.filas button').first.click(); await mide(pg,d+' hoja ejercicio',w,res)
                 if w==390 and tema=='dark': await pg.screenshot(path='/tmp/v/o_hoja.png',clip={'x':0,'y':1700,'width':390,'height':1300})
                 await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200); await pg.get_by_role('button',name='Quitar este entreno').click(); await mide(pg,d+' aviso',w,res); vistas+=7; await pg.wait_for_timeout(900)
@@ -107,11 +113,15 @@ async def main():
                 async def dia(f,h,r='/hoy/dia'): await pg.clock.set_system_time(dt.datetime.combine(f,dt.time(h,0))); await pg.goto(U+'#/yo'); await pg.wait_for_timeout(100); await pg.goto(U+'#'+r); await pg.wait_for_timeout(250)
                 FB=lambda t,**k: pg.get_by_role('button',name=t,**k); X=lambda q,al=1500: pg.screenshot(path=f'/tmp/v/f{w}_{q}.png',clip={'x':0,'y':0,'width':w,'height':al}) if w in(360,1024) and tema=='light' or w==390 and tema=='dark' else asyncio.sleep(0)
                 await dia(dt.date(2026,12,23),19)
-                fila=pg.locator('.filas button',has_text='Nochebuena es')
-                if await fila.count(): await mide(pg,d+' avisos en filas',w,res); await fila.click(); await pg.wait_for_timeout(150)
+                async def despliega(): # si hay más avisos, el de fiestas va plegado en una fila
+                    fila=pg.locator('.filas button',has_text=re.compile('Navidad|Nochebuena'))
+                    if await fila.count(): await mide(pg,d+' avisos en filas',w,res); await fila.first.click(); await pg.wait_for_timeout(150)
+                await despliega()
                 if await FB('Poner el Modo Navidad').count(): await mide(pg,d+' fiestas ofrece',w,res); await FB('Poner el Modo Navidad').click(); await pg.wait_for_timeout(300)
+                if not await FB('Cambiar mis días').count(): await despliega()
                 await mide(pg,d+' fiestas víspera',w,res); await FB('Cambiar mis días').click(); await pg.wait_for_timeout(200); await mide(pg,d+' hoja mis días',w,res); await X('dias',3000); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
                 await dia(dt.date(2026,12,24),11)
+                if not await FB('Turrón').count() and not await FB('Cambiar los caprichos').count(): await despliega()
                 if await FB('Cambiar los caprichos').count(): await FB('Cambiar los caprichos').click()
                 else: await mide(pg,d+' fiesta sin elegir',w,res); await FB('Turrón').click(); await FB('Embutido').click()
                 await mide(pg,d+' fiesta caprichos',w,res); await X('caprichos'); await FB('Estos dos').click(); await mide(pg,d+' fiesta elegidos',w,res); await dia(dt.date(2026,12,24),14,'/comida'); await mide(pg,d+' fiesta comida',w,res); await X('comida')
@@ -121,8 +131,5 @@ async def main():
                 vistas+=2
                 if w==390 and tema=='dark': await pg.screenshot(path='/tmp/v/o_avisos.png',clip={'x':0,'y':2200,'width':390,'height':800})
                 pide('/_poner',{'perfil':{'camara':{'si':True}}}); await cx.close()
-        vis={}
-        for r in res: vis.setdefault((r[1],)+tuple(r[2:]),[]).append(r[0])
-        for k,v in list(vis.items())[:80]: print(k,'→',len(v),v[:3])
-        print('VISTAS',vistas,'· FALLOS',len(res)); await b.close()
+        await b.close()
 asyncio.run(main())

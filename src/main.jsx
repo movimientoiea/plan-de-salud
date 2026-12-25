@@ -19,6 +19,7 @@ import { MisEjercicios } from './pantallas/ejercicios.jsx'
 import { HojaMejora, Propuestas } from './pantallas/mejoras.jsx'
 import { Dedo, Guia, Guias, HojaAyuda, Novedades, Palabras, PonerIcono } from './pantallas/ayuda.jsx'
 import { Copia } from './pantallas/copia.jsx'
+import { Papelera } from './pantallas/papelera.jsx'
 import { repasarAvisos } from './lib/avisos.js'
 import { Suplementos } from './pantallas/suplementos.jsx'
 import { Frente } from './pantallas/frente.jsx'
@@ -26,6 +27,9 @@ import { Salud } from './pantallas/salud.jsx'
 import { Compra, Mesa, Prevision, Respira } from './pantallas/ritmo.jsx'
 import { asentar } from './lib/salud.js'
 import { repasarCopias } from './lib/copia.js'
+import { arrancaLetra } from './lib/letra.js'
+
+arrancaLetra() // antes de pintar nada, para que no salte
 
 const nueva = signal(null)
 // El enlace del correo para poner otra contraseña, al abrir la app o con ella abierta
@@ -49,7 +53,7 @@ function App() {
   }
   const dentro = a === 'entreno' || a === 'respira'
   return (<>
-    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? (b === 'tablas' ? <MisTablas /> : b === 'tabla' ? <UnaTabla id={c} key={r} /> : b === 'reloj' ? <SoloReloj /> : <Entrenos />) : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida abre={b === 'abre' ? decodeURIComponent(c ?? '') : null} key={b} />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'ejercicios' ? <MisEjercicios /> : b === 'propuestas' ? <Propuestas id={c} key={r} /> : b === 'guias' ? <Guias /> : b === 'guia' ? <Guia id={c} key={r} /> : b === 'palabras' ? <Palabras /> : b === 'novedades' ? <Novedades /> : b === 'icono' ? <PonerIcono /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : a === 'hoy' && b === 'cuadrante' ? <Cuadrante /> : <Hoy abre={a === 'hoy' && b !== 'dia' ? b : null} todo={b === 'dia'} />}
+    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? (b === 'tablas' ? <MisTablas /> : b === 'tabla' ? <UnaTabla id={c} key={r} /> : b === 'reloj' ? <SoloReloj /> : <Entrenos />) : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida abre={b === 'abre' ? decodeURIComponent(c ?? '') : null} key={b} />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'papelera' ? <Papelera /> : b === 'copia' ? <Copia /> : b === 'ejercicios' ? <MisEjercicios /> : b === 'propuestas' ? <Propuestas id={c} key={r} /> : b === 'guias' ? <Guias /> : b === 'guia' ? <Guia id={c} key={r} /> : b === 'palabras' ? <Palabras /> : b === 'novedades' ? <Novedades /> : b === 'icono' ? <PonerIcono /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : a === 'hoy' && b === 'cuadrante' ? <Cuadrante /> : <Hoy abre={a === 'hoy' && b !== 'dia' ? b : null} todo={b === 'dia'} />}
     {!dentro && <nav class="menu" aria-label="Secciones">{MENU.map(([h, i, t]) => { const si = r.startsWith(h); return <a key={h} href={'#' + h} class={si ? 'si' : ''} aria-current={si ? 'page' : undefined}><Icono n={i} /><span>{t}</span></a> })}</nav>}
     <Dedo r={r} />
     <HojaAyuda /><HojaMejora />

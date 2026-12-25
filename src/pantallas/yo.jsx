@@ -15,6 +15,8 @@ import { llegado } from '../lib/salud.js'
 import { elFrente, fase, total } from '../lib/frente.js'
 import { puestos } from '../lib/turno.js'
 import { AjustesTurnos } from './turno.jsx'
+import { papelera } from '../lib/papelera.js'
+import { TAMANOS, delMovil, elegida, elige, tamano } from '../lib/letra.js'
 
 const NACE = [String(new Date().getFullYear() - 100) + '-01-01', String(new Date().getFullYear() - 14) + '-12-31']
 export function Datos({ alAcabar, nuevo }) {
@@ -46,8 +48,16 @@ export function Datos({ alAcabar, nuevo }) {
 }
 export const Bienvenida = () => <main class="pantalla"><Cabecera titulo="Unos datos y empezamos" /><p>{medidas.value.length ? 'Ya he metido lo que me has contado. Repásalo y pon lo que falte: la altura me sirve para calcular tu grasa con la cinta.' : 'Con el peso me basta para las calorías. Lo demás afina lo que te digo, y puedes dejarlo para luego.'}</p><Datos nuevo alAcabar={() => { localStorage.setItem('plan-primeros', '1'); ir('/hoy', true); scrollTo(0, 0) }} /></main>
 
+const deLetra = () => `${TAMANOS.find(([k]) => k === tamano())[1]}${!elegida.value && delMovil.value ? ', como en tu iPhone' : ''}`
+// Se ve el cambio al momento, en la propia hoja y en lo que hay detrás
+const Letra = () => <>
+  <div class="letras" role="group" aria-label="Tamaño de letra">{TAMANOS.map(([k, t]) => <button key={k} type="button" class={k} aria-pressed={tamano() === k} onClick={() => elige(k)}><b aria-hidden="true">Aa</b><span>{t}</span>{tamano() === k && <Icono n="bien" t={26} w={3} />}</button>)}</div>
+  <p>Hoy toca espalda. Empieza con 10 minutos suaves y mira que nada moleste.</p>
+  <p class="nota">Cambia en toda la app, solo en este aparato. Los dibujos y las cifras grandes se quedan igual.</p>
+  {delMovil.value && (elegida.value ? <Boton tipo="texto" onClick={() => elige(null)}>Usar la de mi iPhone</Boton> : <p class="nota">Ahora sigue la de tu iPhone.</p>)}</>
+
 export function Yo({ abre }) {
-  const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(abre === 'avisos'), [fi, setFi] = useState(false), [tu, setTu] = useState(false), [llave, setLlave] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
+  const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(abre === 'avisos'), [fi, setFi] = useState(false), [tu, setTu] = useState(false), [le, setLe] = useState(false), [llave, setLlave] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
   useEffect(() => { estadoIA(); repasarAvisos(); repasarCopias() }, [])
   const bajar = async () => bajarArchivo(await copiaDeDatos(), `Aplomo ${new Date().toISOString().slice(0, 10)}.json`)
   const avisos = p.avisos?.si && aqui.value, fiestas = enFiestas(navidad()?.desde), copia = laLlave(), dd = p.dias_semana ?? 3, parte = i ? Math.min(100, i.gastado / (i.tope || 1) * 100) : 0
@@ -58,6 +68,7 @@ export function Yo({ abre }) {
       <div class="yo-cab"><Disco /><div><h1>{p.nombre || 'Tus datos'}</h1><p>{dd === 1 ? 'Un día' : `${mayus(enLetra(dd))} días`}<br />por semana</p></div></div>
       <section><h2>Tu plan</h2><ul class="filas">
         <Fila icono="yo" hacer={() => setEdita(true)} t="Tus datos y tu objetivo" d="Peso, altura y lo que buscas" />
+        <Fila icono="letra" hacer={() => setLe(true)} t="Letra" d={deLetra()} />
         <Con ic="campana" t="Avisos" si={avisos} hacer={() => setAv(true)} d={avisos ? mayus(['antojo', 'paso', 'noche', 'medirse'].filter((k) => (p.avisos[k] ?? (k === 'paso' ? PASO : null))?.si).map((k) => k === 'medirse' ? 'medirte' : `${{ antojo: 'hora mala', paso: 'siguiente paso', noche: 'cierre' }[k]} a las ${(p.avisos[k] ?? PASO).h}`).join(', ')) || 'Ninguno puesto' : 'Tu hora mala, el cierre y medirte'} />
         <Con ic="luna" t="Mis turnos" si={puestos()} hacer={() => setTu(true)} cambia={() => puestos() ? guardarPerfil({ turnos: { ...p.turnos, si: false } }) : setTu(true)} d={puestos() ? 'Cada mañana, en Hoy, un toque' : 'Oficina, sala de día, de noche o libre'} />
         <Fila icono="pulso" href="#/yo/salud" t="Apple Salud" d={llegado.value ? `Entran solos ${enLista(['pasos', 'sueno', 'kg'].filter((k) => llegado.value[k]).map((k) => ({ pasos: 'los pasos', sueno: 'el sueño', kg: 'el peso' })[k]))}` : 'Pasos, sueño y peso, sin apuntarlos'} />
@@ -68,7 +79,8 @@ export function Yo({ abre }) {
         <Fila icono="nube" hacer={() => sincronizar()} t="Tu nube" d={sinc.value === 'subiendo' ? 'Subiendo…' : n ? `${n === 1 ? 'Falta 1 cosa' : `Faltan ${n} cosas`} por subir` : 'Todo guardado'} />
         <Con ic="candado" t="Copia de seguridad" si={copia} hacer={() => ir('/yo/copia')} d={copia ? diceCopia() : 'Cada domingo, cifrada, en tu Drive'} />
         <Fila icono="bajar" hacer={bajar} t="Descargar mis datos" d="Un archivo con todo" />
-        <Fila icono="candado" hacer={() => setLlave(true)} t="Cambiar la contraseña" d="La de entrar en la app" /></ul>
+        <Fila icono="candado" hacer={() => setLlave(true)} t="Cambiar la contraseña" d="La de entrar en la app" />
+        <Fila icono="papelera" href="#/yo/papelera" t="Papelera" d={papelera.value.length ? `${papelera.value.length === 1 ? 'Una cosa' : `${mayus(enLetra(papelera.value.length))} cosas`} que puedes recuperar` : 'Lo que quites, 30 días'} /></ul>
         {sinc.value === 'error' && <Aviso tono="ojo" icono="ojo" accion="Volver a intentarlo" hacer={() => sincronizar()}>Algo no se ha podido subir. Sigue guardado en este móvil.</Aviso>}</section>
       <section><h2>La app</h2><div><ul class="filas">
         {dieta.value && <Fila icono="camara" href="#/comida/camara" t="Tu cámara" d={!lista() ? medida.value.hechas ? `${medida.value.hechas} de ${META} fotos para afinarla` : 'Afínala con los platos que ya pesas' : config().sin ? 'Afinada, pero sin corregir' : cuanto() ? `Corrige ${cuanto()} de lo que ve` : 'Contigo acierta'} />}</ul>
@@ -79,6 +91,7 @@ export function Yo({ abre }) {
       <p class="nota">{correo.value}<br /><Version /></p>
       <Hoja titulo="Avisos en este móvil" abierta={av} alCerrar={() => setAv(false)}><Avisos alAcabar={() => setAv(false)} /></Hoja>
       <Hoja titulo="Modo Navidad" abierta={fi} alCerrar={() => setFi(false)}>{fi && <AjustesFiestas alAcabar={() => setFi(false)} />}</Hoja>
+      <Hoja titulo="Letra" abierta={le} alCerrar={() => setLe(false)}><Letra /></Hoja>
       <Hoja titulo="Mis turnos" abierta={tu} alCerrar={() => setTu(false)}>{tu && <AjustesTurnos alAcabar={() => setTu(false)} />}</Hoja>
       <Hoja titulo="Cambiar la contraseña" abierta={llave} alCerrar={() => setLlave(false)}>{llave && <CambiaClave alAcabar={() => setLlave(false)} />}</Hoja>
       <Hoja titulo="Tus datos" abierta={edita} alCerrar={() => setEdita(false)}><Datos alAcabar={() => setEdita(false)} /></Hoja>

@@ -15,7 +15,7 @@ const I = {
   camara: 'M3 8h4l2-3h6l2 3h4v11H3zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0',
   atras: 'M15 5l-7 7 7 7', sigue: 'M9 5l7 7-7 7', mas: 'M12 5v14M5 12h14', menos: 'M5 12h14', cerrar: 'M6 6l12 12M18 6L6 18', bien: 'M5 12.500l4.500 4.500L19 7.500',
   andar: 'M12 4.500a1.500 1.500 0 1 0 3 0a1.500 1.500 0 1 0-3 0M12.500 9l-1.500 6 3 2.500 1 4M11 15l-1.500 3.500L7 21M12.500 9 9 10.500 8 14M12.500 9l2 3 3 1',
-  pulso: 'M4 12h4l2-5 4 10 2-5h4', ojo: 'M12 9v4M12 16.500h.01M12 3.500L2.500 20h19z', lapiz: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', papelera: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  letra: 'M2.500 19L8 5l5.500 14M4.500 14.500h7M15 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0M21 12.500V19', pulso: 'M4 12h4l2-5 4 10 2-5h4', ojo: 'M12 9v4M12 16.500h.01M12 3.500L2.500 20h19z', lapiz: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', papelera: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   repetir: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5', fototeca: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.500 9.500h.01', nube: 'M7 18h10a4 4 0 0 0 .6-7.950A6 6 0 0 0 6.200 9.300 4.500 4.500 0 0 0 7 18z',
   carta: 'M6 3h12v18H6zM9.500 8h5M9.500 12h5M9.500 16h3', nevera: 'M7 3h10v18H7zM7 10h10M10 6v1.500M10 13v3', mover: 'M9 7l-5 5 5 5M15 7l5 5-5 5', cambio: 'M4 8h14l-3-3M20 16H6l3 3', carro: 'M3 4h2l2.500 11h10L20 7H6M9 20h.01M17 20h.01', reloj: 'M4 13a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 9v4l3 2M9 2h6',
   mudo: 'M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l4 5M21 9.500l-4 5',
@@ -71,7 +71,7 @@ export function Contador({ etiqueta, valor, alCambiar, paso = 5, min = 0, max = 
     <div class="contador">
       <span class="etiqueta">{etiqueta}</span>
       <button type="button" class="redondo borde" aria-label={`Quitar ${paso} ${unidad === 'min' ? 'minutos' : unidad} de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.floor(valor / paso) * paso : valor - paso)}><Icono n="menos" w={2.5} /></button>
-      <label class="cifra"><input inputMode="numeric" aria-label={`${unidad === 'min' ? 'Minutos' : unidad[0].toUpperCase() + unidad.slice(1)} de ${etiqueta.toLowerCase()}`} value={valor} style={{ width: `${Math.max(2, String(valor).length) * 17 + 2}px` }} onFocus={(e) => e.currentTarget.select()} onInput={(e) => { const n = parseInt(e.currentTarget.value, 10); if (Number.isFinite(n)) pon(n) }} onBlur={(e) => { e.currentTarget.value = valor }} /> {unidad}</label>
+      <label class="cifra"><input inputMode="numeric" aria-label={`${unidad === 'min' ? 'Minutos' : unidad[0].toUpperCase() + unidad.slice(1)} de ${etiqueta.toLowerCase()}`} value={valor} style={{ width: `${Math.max(2, String(valor).length) * .62 + .08}em` }} onFocus={(e) => e.currentTarget.select()} onInput={(e) => { const n = parseInt(e.currentTarget.value, 10); if (Number.isFinite(n)) pon(n) }} onBlur={(e) => { e.currentTarget.value = valor }} /> {unidad}</label>
       <button type="button" class="redondo borde" aria-label={`Añadir ${paso} ${unidad === 'min' ? 'minutos' : unidad} de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.ceil(valor / paso) * paso : valor + paso)}><Icono n="mas" w={2.5} /></button>
     </div>)
 }

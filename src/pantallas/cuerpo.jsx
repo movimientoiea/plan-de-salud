@@ -84,15 +84,21 @@ export function Cuerpo() {
 }
 function Detalle({ k }) {
   const s = serie(k), u = porClave[k]?.[2] ?? '%', [todo, setTodo] = useState(false), [mueve, setMueve] = useState(null), l = [...s].reverse()
-  const quita = async (x) => { const antes = medidas.value.find((m) => m.id === x.id)?.[k], otras = MEDIDAS.some(([q]) => q !== k && medidas.value.find((m) => m.id === x.id)?.[q] != null); await guardar('medidas', { id: x.id, [k]: null, borrado: !otras }); avisar('Dato quitado', 'Deshacer', () => guardar('medidas', { id: x.id, [k]: antes, borrado: false })) }
+  // Si ese día hay más datos, el que se quita pasa a una fila suya, ya borrada: así sale en la papelera
+  const quita = async (x) => {
+    const m = medidas.value.find((y) => y.id === x.id), antes = m?.[k]
+    if (!MEDIDAS.some(([q]) => q !== k && m?.[q] != null)) { await guardar('medidas', { id: x.id, borrado: true }); return avisar('Dato quitado', 'Deshacer', () => guardar('medidas', { id: x.id, borrado: false })) }
+    const suelto = crypto.randomUUID(); await guardar('medidas', { id: suelto, fecha: m.fecha, [k]: antes, borrado: true }); await guardar('medidas', { id: x.id, [k]: null })
+    avisar('Dato quitado', 'Deshacer', async () => { await guardar('medidas', { id: x.id, [k]: antes }); await guardar('medidas', { id: suelto, [k]: null }) })
+  }
   // Se pasa todo lo que mediste ese día. Si el otro ya tenía medidas, se juntan, y nunca se pisa un dato
   const pasa = async (x, f) => {
     const m = medidas.value.find((y) => y.id === x.id), otro = medidas.value.find((y) => y.fecha === f && y.id !== m.id), suyas = MEDIDAS.map(([q]) => q).filter((q) => m[q] != null)
     if (otro && suyas.some((q) => otro[q] != null)) return avisar('Ese día ya tiene esos datos. Quita antes los que sobren.')
     if (!otro) { await guardarMedida({ id: m.id, fecha: f }); return avisar(`Pasado ${alDia(f)}`, 'Deshacer', () => guardarMedida({ id: m.id, fecha: x.fecha })) }
     const trae = Object.fromEntries(suyas.map((q) => [q, m[q]])), vuelve = Object.fromEntries(suyas.map((q) => [q, null]))
-    await guardar('medidas', { id: m.id, borrado: true }); await guardarMedida({ id: otro.id, ...trae })
-    avisar(`Pasado ${alDia(f)}`, 'Deshacer', async () => { await guardar('medidas', { id: otro.id, ...vuelve }); await guardarMedida({ id: m.id, borrado: false }) })
+    await guardar('medidas', { id: m.id, ...vuelve, borrado: true }); await guardarMedida({ id: otro.id, ...trae })
+    avisar(`Pasado ${alDia(f)}`, 'Deshacer', async () => { await guardar('medidas', { id: otro.id, ...vuelve }); await guardarMedida({ id: m.id, ...trae, borrado: false }) })
   }
   return (<>
     {s.length > 1 && <Curva s={s} u={u} />}

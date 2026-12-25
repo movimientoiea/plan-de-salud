@@ -56,10 +56,10 @@ async def main():
         await S('ay9-icono'); ve('los pasos de Safari', 'Abrir como app web' in await M()); await B('Ya está').click(); await pausa(); ve('y no vuelve a salir', 'Ponla en tu pantalla' not in await M())
         # 5. Quien ya la usaba: lo nuevo, una vez
         await pg.evaluate("localStorage.removeItem('plan-version-vista');localStorage.removeItem('plan-primeros')")
-        t=await con([ent(n,[ej('Prensa',100,['cuádriceps'])]) for n in (2,4,9)],'#/hoy'); await S('ay10-nuevo'); ve('a quien ya la usa, sin primeros pasos', 'Tu primera semana' not in t, t); ve('le cuenta lo nuevo', 'Ayuda, en todas las pantallas' in t, t)
+        t=await con([ent(n,[ej('Prensa',100,['cuádriceps'])]) for n in (2,4,9)],'#/hoy'); await S('ay10-nuevo'); ve('a quien ya la usa, sin primeros pasos', 'Tu primera semana' not in t, t); ve('le cuenta lo nuevo', 'Letra más grande y papelera' in t, t)
         x=B(re.compile('^Qué ha cambiado')); 
         if await x.count(): await x.click(); await pausa()
-        await B('Enséñamelo').click(); await pausa(900); ve('y se lo enseña', await pg.locator('.ayuda.senalado').count()==1); await B('Entendido').click(); await pg.goto(U+'?v=90#/hoy'); await pausa(900); ve('una sola vez', 'Ayuda, en todas las pantallas' not in await M())
+        await B('Enséñamelo').click(); await pausa(900); ve('y se lo enseña', 'Letra' in await pg.locator('.senalado').inner_text()); await B('Entendido').click(); await pg.goto(U+'?v=90#/hoy'); await pausa(900); ve('una sola vez', 'Letra más grande y papelera' not in await M())
         await pg.goto(U+'?v=0#/yo/novedades'); await pausa(); await S('ay11-novedades'); ve('todo lo nuevo', await pg.locator('.nuevo li').count()>=5)
         # 6. La primera semana se marca sola y se quita
         await pg.evaluate("localStorage.setItem('plan-primeros','1')"); t=await con([ent(1,[ej('Prensa',100,['cuádriceps'])])],'#/hoy'); ve('se marca sola', await pg.locator('.primeros .si').count()==1 and 'Tu primera semana' in t, t); await S('ay12-semana')

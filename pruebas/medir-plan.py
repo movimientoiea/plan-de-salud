@@ -8,7 +8,7 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']); res=[]; vistas=0; primero=True; v=0
         for tema in os.environ.get('TEMA','light dark').split():
             for w in map(int,os.environ.get('ANCHO','390 360 768 1024').split()):
-                cx=await b.new_context(viewport={'width':w,'height':3000},device_scale_factor=2,color_scheme=tema,locale='es-ES',timezone_id='Europe/Madrid',reduced_motion='reduce',permissions=['camera']); pg=await cx.new_page(); d=f'{tema[:1]}{w}'; B=lambda t: pg.get_by_role('button',name=t,exact=True)
+                cx=await b.new_context(viewport={'width':w,'height':int(3000*float(__import__('os').environ.get('ALTO','1')))},device_scale_factor=2,color_scheme=tema,locale='es-ES',timezone_id='Europe/Madrid',reduced_motion='reduce',permissions=['camera']); await cx.add_init_script("try{localStorage.setItem('plan-letra','%s')}catch(e){}"%os.environ.get('LETRA','normal')); pg=await cx.new_page(); d=f'{tema[:1]}{w}'; B=lambda t: pg.get_by_role('button',name=t,exact=True)
                 async def m(n):
                     nonlocal vistas; vistas+=1; await mide(pg,f'{d}/{n}',w,res)
                 async def pon(ruta,h=17,nivel=9,**t):
