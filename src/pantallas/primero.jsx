@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { Boton, Campo, Fichas, Icono, ir } from '../piezas/basicas.jsx'
 import { guardarPerfil, medidas, perfil } from '../lib/datos.js'
 import { enLetra, leerNum, mayus, num } from '../lib/fechas.js'
-import { NACE } from './yo.jsx'
+import { METAS, NACE } from './yo.jsx'
 
-const METAS = ['Perder grasa', 'Ganar fuerza', 'Estar en forma', 'Vivir mejor']
+
 const TITULOS = ['Empezamos por ti', '¿Qué buscas?', '¿Qué cuido?']
 export function Bienvenida() {
   const p = perfil.value || {}, kg = p.peso_kg ?? medidas.value.find((m) => m.kg)?.kg, h = useRef(), antes = useRef(0)
@@ -34,8 +34,8 @@ export function Bienvenida() {
         <div class="dos"><Campo t="Peso (kg)"><input inputMode="decimal" value={v.peso} onInput={c('peso')} /></Campo><Campo t="Altura (cm)"><input inputMode="decimal" value={v.altura} onInput={c('altura')} /></Campo></div>
         <Campo t="Fecha de nacimiento"><input type="date" min={NACE[0]} max={NACE[1]} value={v.nacimiento} onInput={c('nacimiento')} /></Campo>
         <span class="etiqueta">Sexo</span><Fichas etiqueta="Sexo" opciones={[['h', 'Hombre'], ['m', 'Mujer']]} valor={v.sexo} alCambiar={(s) => set({ ...v, sexo: s })} /></>}
-      {paso === 1 && <><Fichas clase="dos-f" etiqueta="Qué buscas" opciones={METAS.map((x) => [x, x])} valor={v.objetivo} alCambiar={(x) => set({ ...v, objetivo: x })} />
-        <Campo t="O dilo a tu manera"><input value={METAS.includes(v.objetivo) ? '' : v.objetivo} maxLength={300} onInput={c('objetivo')} /></Campo>
+      {paso === 1 && <><Fichas clase="dos-f" etiqueta="Qué buscas" opciones={METAS} valor={v.objetivo} alCambiar={(x) => set({ ...v, objetivo: x })} />
+        <Campo t="O dilo a tu manera"><input value={METAS.some(([x]) => x === v.objetivo) ? '' : v.objetivo} maxLength={300} onInput={c('objetivo')} /></Campo>
         <span class="etiqueta">Días que quieres entrenar por semana</span><Fichas clase="siete" etiqueta="Días por semana" opciones={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)])} valor={v.dias} alCambiar={(n) => set({ ...v, dias: n })} /><p class="nota">Cada semana puedes cambiarlo.</p></>}
       {paso === 2 && <><Campo t="¿Algo que deba tener en cuenta?" ayuda="Una lesión, una operación, algo que te han prohibido. Solo lo ves tú, y se lo paso a la IA para que te aconseje bien."><textarea rows={3} maxLength={1000} value={v.cuidado} onInput={c('cuidado')} /></Campo>
         <section class="haz"><h2>Así empiezas</h2><ul class="llano"><li>{v.dias === 1 ? 'Un entreno' : `${mayus(enLetra(v.dias))} entrenos`} por semana, los días que mejor te vengan</li><li>Hoy te dice qué toca ahora, una cosa cada vez</li><li>Tu tabla y tu dieta entran con una foto</li></ul></section></>}

@@ -14,6 +14,7 @@ import { medida } from '../lib/medidas-caseras.js'
 import { ponSalidas, principalDe, salidasDe } from '../lib/plan.js'
 import { filaDePrevision } from './ritmo.jsx'
 import { ComoSePrepara, Explica, filaDeTanda } from './cocina.jsx'
+import { ComoLaVeo } from '../piezas/consejos.jsx'
 import { DiaDeFiesta, Tira } from './fiestas.jsx'
 import { BotonQueComo } from './quecomo.jsx'
 import { tieneMios } from '../lib/suplementos.js'
@@ -341,6 +342,7 @@ export function Dieta({ id }) {
       {!d.activa ? <Boton icono="bien" onClick={async () => { await activarDieta(id); avisar('Esta es ahora tu dieta') }}>Usar esta dieta</Boton> : <p class="nota">Es la que estás siguiendo.</p>}
       {d.menus.length > 1 && <Fichas etiqueta="Menús" opciones={d.menus.map((x, j) => [j, x.nombre])} valor={i} alCambiar={setMi} />}
       <p class="macros">Un día así son unas {num(redondo(dia.kcal))} kcal: {num(dia.p)} g de proteína, {num(dia.h)} de hidratos y {num(dia.g)} de grasa.</p>
+      <ComoLaVeo d={d} />
       {d.menus.length > 1 && <section><h2>¿Cuándo toca este menú?</h2><Fichas etiqueta="Cuándo toca este menú" opciones={[['normal', 'Los días que diga'], ...PAPELES]} valor={papelMenu(m)} alCambiar={(p) => p === 'normal' || d.menus.some((x) => x !== m && papelMenu(x) === 'normal') ? menu({ papel: p === 'normal' ? null : p, ...(p === 'normal' ? {} : { dias: [] }) }) : avisar('Deja al menos un menú para los días normales')} />
         {papelMenu(m) !== 'normal' && <p class="nota">Cuando marques en tu semana que comes o cenas fuera, saldrá solo.</p>}</section>}
       {papelMenu(m) === 'normal' && <section><h2>{d.menus.length > 1 ? '¿Qué días?' : '¿Qué días la sigues?'}</h2><div class="fichas siete" role="group" aria-label="Días de este menú">{SEMANA.map(([n, l]) => { const si = m.dias?.includes(n); return <button type="button" key={n} class={si ? 'si' : ''} aria-pressed={si} onClick={() => pon({ menus: d.menus.map((x, j) => ({ ...x, dias: j === i ? (si ? x.dias.filter((y) => y !== n) : [...(x.dias ?? []), n]) : (x.dias ?? []).filter((y) => y !== n) })) })}>{l}</button> })}</div></section>}

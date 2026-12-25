@@ -14,6 +14,7 @@ import { deSalud } from '../lib/salud.js'
 import { ocupa } from '../lib/frente.js'
 import { metaDe } from '../lib/plan.js'
 import { hayCarta } from '../lib/entrenador.js'
+import { DeLaSemana } from '../piezas/consejos.jsx'
 import { Regla, veredicto } from './regla.jsx'
 import { bajarArchivo } from './copia.jsx'
 
@@ -114,7 +115,7 @@ export function loQueCambia(f = hoy()) {
 // Lo hecho, con su aviso de salud si lo hay; una sola cosa que cambiar; los números y, al final, el texto entero
 function Informe({ children, ...p }) {
   const i = semanas.value[p.l]?.informe_estado === 'lista' && !pensando(semanas.value[p.l], 'informe', 'semana')
-  return i ? <DeLaIA {...p}>{children}</DeLaIA> : <><DeLaIA {...p} />{children}</>
+  return i ? <DeLaIA {...p}>{children}</DeLaIA> : <><DeLaIA {...p} />{(!p.esta || new Date().getDay() === 0) && !(semanas.value[p.l] && pensando(semanas.value[p.l], 'informe', 'semana')) && entre(p.s.fin, hoy()) <= 10 && <DeLaSemana l={p.l} />}{children}</>
 }
 function DeLaIA({ l, s, esta, children }) {
   const w = semanas.value[l], i = w?.informe_estado === 'lista' ? w.informe : null, va = !!w && pensando(w, 'informe', 'semana'), clave = ia.value?.clave, bastan = s.entrenos.n > 0 || s.comida.apuntados >= 3 || s.cerrados >= 3
@@ -133,7 +134,7 @@ function DeLaIA({ l, s, esta, children }) {
       <h3>Entreno</h3><p>{i.entreno}</p><h3>Comida</h3><p>{i.comida}</p></section>
     {clave && entre(s.fin, hoy()) <= 10 && <Boton tipo="texto" onClick={pide}>Escribirlo otra vez con lo último</Boton>}
   </div>)
-  if (w?.informe_estado === 'error') return <Aviso tono="ojo" icono="ojo" accion={w.informe_error === 'tope' ? null : 'Volver a intentarlo'} hacer={pide}>{MAL_IA[w.informe_error] ?? MAL_IA.fallo}</Aviso>
+  if (w?.informe_estado === 'error') return <Aviso tono="ojo" icono="ojo" accion={['tope', 'reserva'].includes(w.informe_error) ? null : 'Volver a intentarlo'} hacer={pide}>{MAL_IA[w.informe_error] ?? MAL_IA.fallo}</Aviso>
   if (!yaToca) return <p class="gris">El domingo por la noche te escribo aquí el informe: qué ha ido bien, qué te frena y una sola cosa que cambiar.</p>
   if (!bastan) return <p class="gris">Con 3 días de comida apuntados o un entreno, te escribo aquí el informe de la semana.</p>
   if (ia.value && !clave) return <p class="gris">Cuando la IA tenga su clave, aquí te digo qué ha ido bien, qué te frena y qué cambiar.</p>

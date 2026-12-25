@@ -10,13 +10,14 @@ import { RAYA, propuesta, seriesDe } from '../lib/fuerza.js'
 import { aPorMarca, comoLlega } from '../lib/entrenador.js'
 import { fiestaDe } from '../lib/fiestas.js'
 import { ocupa } from '../lib/frente.js'
-import { cuando, di, enLetra, hoy, leerNum, lista, mayus, minus, num } from '../lib/fechas.js'
+import { cuando, di, dias as entre, enLetra, hoy, leerNum, lista, mayus, minus, num } from '../lib/fechas.js'
 import { llevaPeso, porElegir } from '../lib/tabla.js'
 import { aMedio, antesEste, apunta, cierra, descansa, porSeries, primero, sigue, useDescanso, useLuz } from '../lib/series.js'
 import { comoVa } from '../lib/refuerzo.js'
 import { prepararFoto } from '../lib/foto.js'
 import { ComoVa } from '../piezas/refuerzo.jsx'
 import { Dia, alDia } from '../piezas/dia.jsx'
+import { TrasEntrenar } from '../piezas/consejos.jsx'
 import { FichaPaseo } from './paseo.jsx'
 import { FichaDeporte } from './deporte.jsx'
 import { DibujosDeLaTabla } from '../piezas/dibujo.jsx'
@@ -27,7 +28,7 @@ import { GuardarTabla, conReloj } from './tablas.jsx'
 
 export const FALLOS = {
   no_se_lee: 'No he encontrado un entreno en la foto.', sin_clave: 'Falta la clave de la IA. En cuanto esté puesta, lo leo solo.', clave_mala: 'La clave de la IA no vale: hay que poner otra.',
-  sin_saldo: 'Se ha acabado el crédito de la IA de este mes.', tope: 'Has llegado a tu tope de gasto de este mes.', ocupada: 'La IA está saturada ahora mismo. Prueba en un minuto.', sin_foto: 'La foto no ha llegado a subirse.', fallo: 'Algo ha fallado al leerlo.',
+  sin_saldo: 'Se ha acabado el crédito de la IA de este mes.', tope: 'Has llegado a tu tope de gasto de este mes.', ocupada: 'La IA está saturada ahora mismo. Prueba en un minuto.', sin_foto: 'La foto no ha llegado a subirse.', reserva: 'Lo que queda de la IA este mes lo guardo para leer tus fotos.', fallo: 'Algo ha fallado al leerlo.',
 }
 export function Entreno({ id }) {
   const e = todos.value.find((x) => x.id === id && !x.borrado)
@@ -181,6 +182,7 @@ export function Cerrar({ id }) {
 }
 
 // ---------- Ya hecho ----------
+const SIN_MAS = ['tope', 'reserva'] // este mes no sirve repetirlo
 function Ficha({ e }) {
   const [corrige, setCorrige] = useState(false), [estrena] = useState(() => { const s = sessionStorage.getItem('estrena') === e.id; if (s) sessionStorage.removeItem('estrena'); return s })
   const a = e.analisis, k = calorias(e), pon = (c) => guardar('entrenos', { id: e.id, ...c })
@@ -195,10 +197,11 @@ function Ficha({ e }) {
       {cal + tab > 0 && <div class="tiempos">{cal > 0 && <span>{cal} min</span>}{tab > 0 && <span class="de-tabla">{tab} min de tabla</span>}</div>}
       <div class="junto" aria-live="polite">
         {pensando(e, 'analisis') ? (navigator.onLine ? <Espera><b>Mirando tu entreno…</b></Espera> : <p>Lo analizo en cuanto haya cobertura.</p>)
-          : falla ? <Aviso tono="ojo" icono="ojo" accion="Volver a intentarlo" hacer={() => pedirIA('analizar', e.id)}>{(e.analisis_estado === 'leyendo' ? 'Está tardando demasiado.' : FALLOS[e.analisis_error] ?? FALLOS.fallo).replace('leerlo', 'analizarlo').replace('lo lea', 'lo analice')}</Aviso>
+          : falla ? <Aviso tono="ojo" icono="ojo" accion={e.analisis_estado === 'error' && SIN_MAS.includes(e.analisis_error) ? null : 'Volver a intentarlo'} hacer={() => pedirIA('analizar', e.id)}>{(e.analisis_estado === 'leyendo' ? 'Está tardando demasiado.' : FALLOS[e.analisis_error] ?? FALLOS.fallo).replace('leerlo', 'analizarlo').replace('lo lea', 'lo analice')}</Aviso>
             : a ? <><section class="banda"><h2 class="titular">{a.titular}</h2><p>{a.valoracion}</p>{a.aviso && <Aviso tono="ojo" icono="ojo">{a.aviso}</Aviso>}</section><ul class="filas despues"><Fila t="La próxima vez" d={a.siguiente} icono="sigue" /><Fila t="Ahora, para comer" d={a.comer} icono="plato" /></ul></>
               : <Boton tipo="borde" onClick={() => pedirIA('analizar', e.id)}>Analizar este entreno</Boton>}
       </div>
+      {(falla || !a) && !pensando(e, 'analisis') && entre(e.fecha, hoy()) <= 7 && <TrasEntrenar e={e} />}
       <Lectura e={e} />
       {!pensando(e, 'lectura') && <section><h2>Lo que has hecho</h2><Pizarra e={e} hoja={corrige} alCerrarHoja={() => setCorrige(false)} alCambiar={(bloques) => pon({ bloques })} /></section>}
       {e.nota && <p class="cita">«{e.nota}»</p>}

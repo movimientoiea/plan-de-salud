@@ -22,6 +22,8 @@ import { ve as veGuia } from './ayuda.jsx'
 import { papelera } from '../lib/papelera.js'
 import { TAMANOS, delMovil, elegida, elige, tamano } from '../lib/letra.js'
 
+// Dichas así, las reglas saben qué mirar (objetivoDe, en de-app.js)
+export const METAS = [['Perder grasa', 'Perder grasa'], ['Ganar músculo', 'Ganar músculo'], ['Perder grasa y ganar músculo', 'Las dos cosas'], ['Mantenerme en forma', 'Mantenerme']]
 export const NACE = [String(new Date().getFullYear() - 100) + '-01-01', String(new Date().getFullYear() - 14) + '-12-31']
 export function Datos({ alAcabar }) {
   const p = perfil.value || {}, kg = p.peso_kg ?? medidas.value.find((m) => m.kg)?.kg
@@ -44,7 +46,8 @@ export function Datos({ alAcabar }) {
       <span class="etiqueta">Días que quieres entrenar por semana</span><Fichas clase="siete" etiqueta="Días por semana" opciones={[1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)])} valor={v.dias} alCambiar={(n) => set({ ...v, dias: n })} /><p class="nota">Es tu punto de partida. Cada semana la decides en Hoy, en «Tu semana».</p>
       <span class="etiqueta">Tu sesión de siempre</span>
       <div class="contadores"><Contador etiqueta="Calentamiento" valor={v.cal} max={60} alCambiar={(n) => set({ ...v, cal: n })} /><Contador etiqueta="En total" valor={v.ses} max={240} alCambiar={(n) => set({ ...v, ses: n })} /></div>
-      <Campo t="¿Qué buscas?" ayuda="Perder grasa, ganar fuerza, llegar bien al verano…"><input value={v.objetivo} maxLength={300} onInput={c('objetivo')} /></Campo>
+      <span class="etiqueta">¿Qué buscas?</span><Fichas clase="dos-f" etiqueta="Qué buscas" opciones={METAS} valor={v.objetivo} alCambiar={(x) => set({ ...v, objetivo: x })} />
+      <Campo t="Con tus palabras" ayuda="Con esto sé qué mirar en tu dieta y en tus entrenos."><input value={v.objetivo} maxLength={300} onInput={c('objetivo')} /></Campo>
       <Campo t="¿Algo que deba tener en cuenta?" ayuda="Una lesión, una operación, algo que te han prohibido. Solo lo ves tú, y se lo paso a la IA al leer tu tabla, para avisarte antes de entrenar, y cuando te aconseja."><textarea rows={3} maxLength={1000} value={v.cuidado} onInput={c('cuidado')} /></Campo>
       {mal && <p class="mal" role="alert">{mal}</p>}
       <Boton type="submit">Guardar</Boton>

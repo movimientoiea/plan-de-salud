@@ -54,7 +54,7 @@ async def main():
                 async def M(n):
                     nonlocal vistas; vistas+=1; await mide(pg,f'{d} {n}',w,res)
                 if primero:
-                    await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Paso 1 de 3'); await M('primer día, uno'); await B('Seguir').click(); await M('primer día, sin peso'); await pg.get_by_label('Peso (kg)').fill('82'); await pg.get_by_label('Cómo te llamo').fill('Álex'); await B('Hombre').click(); await B('Seguir').click(); await M('primer día, dos'); await B('Ganar fuerza').click(); await B('Seguir').click(); await M('primer día, tres'); await B('Empezar').click(); primero=False
+                    await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Paso 1 de 3'); await M('primer día, uno'); await B('Seguir').click(); await M('primer día, sin peso'); await pg.get_by_label('Peso (kg)').fill('82'); await pg.get_by_label('Cómo te llamo').fill('Álex'); await B('Hombre').click(); await B('Seguir').click(); await M('primer día, dos'); await B('Ganar músculo').click(); await B('Seguir').click(); await M('primer día, tres'); await B('Empezar').click(); primero=False
                 else: await B('Entrar',exact=True).click()
                 await pg.wait_for_selector('nav')
                 async def ir(r):
