@@ -14,7 +14,7 @@ async def main():
         pg.on('pageerror',lambda e: err.append(str(e))); pg.on('console',lambda m: err.append(m.text) if m.type=='error' and 'Failed to load' not in m.text else None)
         foto=lambda: pg.locator('.acciones input[type=file]').first.set_input_files('pruebas/pizarra.jpg')
         await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await pg.get_by_role('button',name='Crear mi acceso').click()
-        await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('80'); await pg.get_by_role('button',name='Empezar').click(); await pg.wait_for_selector('text=Foto de la tabla')
+        await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label('Peso (kg)').fill('80'); await pg.get_by_role('button',name='Empezar').click(); await pg.wait_for_selector('text=Foto de la tabla')
         await pg.wait_for_function("navigator.serviceWorker.ready.then(r=>!!r.active)"); await pg.reload(); await pg.wait_for_timeout(600); ve('manda el guardián sin conexión', await pg.evaluate("!!navigator.serviceWorker.controller"))
         # 1. abrir sin red
         await cx.set_offline(True); await pg.reload(); await pg.wait_for_selector('.menu',timeout=6000); ve('abre sin red',True)

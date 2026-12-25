@@ -24,7 +24,7 @@ async def main():
             if px: await cx.add_init_script(movil(px))
             pg.on('pageerror',lambda e: err.append(str(e))); pg.on('console',lambda m: err.append(m.text) if m.type=='error' else None)
             await pg.goto(U+('#/alta/codigo-de-prueba-1234567890ab' if nuevo else '')); antes=await pg.evaluate(MIDE,'body'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1')
-            if nuevo: await pg.get_by_role('button',name='Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await pg.get_by_role('button',name='Empezar').click()
+            if nuevo: await pg.get_by_role('button',name='Crear mi acceso').click(); await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label('Peso (kg)').fill('82'); await pg.get_by_role('button',name='Empezar').click()
             else: await pg.get_by_role('button',name='Entrar',exact=True).click()
             await pg.wait_for_selector('nav'); await pg.goto(U+'#/yo'); await pg.wait_for_timeout(400); return cx,pg,antes
         cx,pg,x=await abre(nuevo=True); B=lambda t,**k: pg.get_by_role('button',name=t,**k); H=pg.locator('.hoja[open]').last; T=lambda: pg.evaluate(MIDE,'body'); fila=lambda: pg.get_by_role('button',name=re.compile('^Letra')).inner_text()

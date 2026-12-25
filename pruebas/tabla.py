@@ -25,7 +25,7 @@ async def main():
                 except Exception: pass
                 await pg.wait_for_timeout(200)
             return False
-        await pg.clock.set_system_time(dt.datetime.combine(dt.date.today(),dt.time(17,0))); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); await pg.wait_for_selector('text=Empieza por una foto')
+        await pg.clock.set_system_time(dt.datetime.combine(dt.date.today(),dt.time(17,0))); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); await pg.wait_for_selector('text=Empieza por una foto')
         await pg.locator('.acciones input[type=file]').first.set_input_files('pruebas/pizarra.jpg'); await pg.wait_for_selector('.elige',timeout=15000); await pg.wait_for_timeout(400); await S('t1-tabla',full_page=True)
         ve('las peticiones cumplen', all(not v['mal'] for v in pide('/_ver')['visto']), pide('/_ver')['visto'][-1]['mal'])
         L=pg.locator('.elige'); ve('cuatro sitios donde elegir', await L.count()==4, await L.count()); t=await L.nth(0).inner_text(); ve('salen todas las opciones', all(x in t for x in ('Flexiones','Escaladores','Saltos al cajón','60')), t)

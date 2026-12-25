@@ -10,7 +10,8 @@ import { cerrado } from '../lib/semana.js'
 import { elFrente } from '../lib/frente.js'
 import { Escuchar } from './avance.jsx'
 
-const VE = { frente: () => !!elFrente() }, ve = (k) => !GUIAS[k].solo || VE[GUIAS[k].solo]()
+const VE = { frente: () => !!elFrente() }
+export const ve = (k) => !GUIAS[k].solo || VE[GUIAS[k].solo]()
 const AQUI = {
   hoy: ['Hoy te dice qué toca ahora. Haz lo de la tarjeta y sale lo siguiente.', ['foto', 'hoyno']],
   entreno: ['Aquí se guarda cada entreno. Toca uno para verlo entero.', ['escrito', 'corregir']],

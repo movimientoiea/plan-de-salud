@@ -72,7 +72,7 @@ export const avisar = (texto, accion, hacer) => { const id = Date.now(); toast.v
 
 // ---------- Lo que escribe la app (lo demás es del servidor) ----------
 const CAMPOS = {
-  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla', 'salud', 'frente', 'suplementos', 'dibujos', 'rumbo', 'compra'],
+  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla', 'salud', 'frente', 'suplementos', 'dibujos', 'rumbo', 'compra', 'cara'],
   entrenos: ['id', 'fecha', 'empezado', 'tabla_desde', 'titulo', 'tipo', 'bloques', 'texto', 'calentamiento_min', 'tabla_min', 'esfuerzo', 'peso_kg', 'kcal', 'kcal_reloj', 'nota', 'fase', 'tiene_foto', 'leida', 'respuesta', 'deporte', 'km', 'cuenta', 'borrado'],
   medidas: ['id', 'fecha', 'kg', 'grasa', 'cintura', 'pecho', 'cadera', 'cuello', 'brazo_i', 'brazo_d', 'muslo_i', 'muslo_d', 'hombros', 'antebrazo_i', 'antebrazo_d', 'gemelo_i', 'gemelo_d', 'origen', 'borrado'],
   retratos: ['id', 'fecha', 'pose', 'ancho', 'alto', 'borrado'],
@@ -187,6 +187,15 @@ export async function guardarRetrato({ fecha, pose, foto, mini, ancho, alto }) {
   return guardar('retratos', { id, fecha, pose, ancho, alto })
 }
 
+// La foto de perfil. Cada una lleva su nombre: así otro aparato sabe que ha cambiado y nunca enseña la de antes
+export const caraDe = (v) => v ? traerFoto(v) : null
+export async function guardarCara(foto) {
+  const antes = perfil.value?.cara, v = `perfil-${Date.now()}`
+  await bd.poner('fotos', foto, v); await encolar(`cara:${v}`); await guardarPerfil({ cara: v }); if (antes) await olvidarCara(antes)
+}
+export async function quitarCara() { const v = perfil.value?.cara; if (!v) return; await guardarPerfil({ cara: null }); await olvidarCara(v) }
+async function olvidarCara(v) { await desencolar(`cara:${v}`); await bd.quitar('fotos', v); await encolar(`sincara:${v}`); sincronizar() }
+
 // ---------- Subir y bajar ----------
 class SinRed extends Error {}
 const deRed = (e, estado) => estado === 0 || e?.name === 'AuthRetryableFetchError' || e?.name === 'StorageUnknownError' || e?.name === 'FunctionsFetchError' || /failed to fetch|load failed|network|fetch failed|timeout/i.test(e?.message ?? '')
@@ -208,7 +217,8 @@ async function hacer(clave) {
     if (!fila || !m || m._rev === fila._rev) await desencolar(clave)
   } else if (que === 'dibujo') { await subirAvisoDibujo(id); await desencolar(clave)
   } else if (que === 'mejora' || que === 'vistamejora' || que === 'borramejora') { await subirMejora(que, id); await desencolar(clave)
-  } else if (que === 'foto') { await subirFoto(id); await desencolar(clave)
+  } else if (que === 'foto' || que === 'cara') { await subirFoto(id); await desencolar(clave)
+  } else if (que === 'sincara') { const r = await nube.storage.from('fotos').remove([`${quien.value}/${id}.jpg`]); mirar({ error: r.error, status: Number(r.error?.statusCode ?? 0) || (r.error && !deRed(r.error) ? 400 : 0) }); await desencolar(clave)
   } else if (que === 'fplato') { await subirFoto(`plato/${id}`); await desencolar(clave)
   } else if (que === 'captura') { await subirFoto(`dieta/${id}`); await desencolar(clave)
   } else if (que === 'retrato') { await subirFoto(`cuerpo/${id}-m`); await subirFoto(`cuerpo/${id}`); await desencolar(clave)
@@ -240,7 +250,7 @@ async function vuelta() {
   try {
     const { data } = await nube.auth.getSession()
     if (!data.session) throw new SinRed('sesion')
-    const turno = (t) => ['perfil', 'medidas', 'dias', 'platos', 'fplato', 'plato', 'consulta', 'tablas', 'entrenos', 'foto', 'leer', 'dietas', 'captura', 'dieta', 'analizar', 'semanas', 'semana', 'retratos', 'retrato', 'mejora', 'vistamejora', 'borramejora', 'dibujo'].indexOf(t.clave.split(':')[0])
+    const turno = (t) => ['cara', 'perfil', 'sincara', 'medidas', 'dias', 'platos', 'fplato', 'plato', 'consulta', 'tablas', 'entrenos', 'foto', 'leer', 'dietas', 'captura', 'dieta', 'analizar', 'semanas', 'semana', 'retratos', 'retrato', 'mejora', 'vistamejora', 'borramejora', 'dibujo'].indexOf(t.clave.split(':')[0])
     const tareas = (await bd.todos('cola')).sort((a, b) => turno(a) - turno(b) || a.orden - b.orden)
     for (const t of tareas) {
       try { await hacer(t.clave) } catch (e) {
@@ -459,6 +469,12 @@ export async function alta(codigo, email, clave) {
   const r = await nube.functions.invoke('alta', { body: { codigo, email, clave } })
   if (r.error) { const c = await r.error.context?.json?.().catch(() => null); throw Object.assign(new Error('alta'), { codigo: c?.error ?? 'red' }) }
   await entrar(email, clave)
+}
+// Borra la cuenta entera en la nube y, solo si ha salido bien, lo de este móvil
+export async function borrarCuenta(clave) {
+  const r = await nube.functions.invoke('cuenta', { body: { accion: 'borrar', palabra: 'BORRAR', clave } })
+  if (r.error) { const c = await r.error.context?.json?.().catch(() => null); throw Object.assign(new Error('cuenta'), { codigo: c?.error ?? 'red' }) }
+  localStorage.removeItem('plan-correo'); correo.value = ''; await salir()
 }
 export async function salir() { await nube.auth.signOut({ scope: 'local' }).catch(() => {}); await vaciarTodo(); for (const k of ['plan-cocina', 'plan-cocina-gustos', 'plan-tanda', 'plan-manana']) localStorage.removeItem(k); localStorage.removeItem('plan-quien'); localStorage.removeItem('plan-llave-salud'); quien.value = null }
 

@@ -19,7 +19,7 @@ async def main():
                 async def ve(r,h=13):
                     nonlocal v; v+=1; await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(h))); await pg.goto(U+f'?m={v}#{r}'); await pg.wait_for_timeout(800)
                 await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(13))); await pg.goto(U+('#/alta/codigo-de-prueba-1234567890ab' if primero else '')); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1')
-                if primero: await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); primero=False; await pg.wait_for_selector('.menu'); pide('/_sembrar',{'dietas':[DIETA3],'entrenos':[ent(2),ent(4)],'dias':[dict(id=str(uuid.uuid4()),fecha=F(D(-1)+dt.timedelta(days=-1)),menu='Todos los días',comidas={},extras=[],antojos=[],suplementos={})]})
+                if primero: await B('Crear mi acceso').click(); await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar ya, lo demás luego').click(); primero=False; await pg.wait_for_selector('.menu'); pide('/_sembrar',{'dietas':[DIETA3],'entrenos':[ent(2),ent(4)],'dias':[dict(id=str(uuid.uuid4()),fecha=F(D(-1)+dt.timedelta(days=-1)),menu='Todos los días',comidas={},extras=[],antojos=[],suplementos={})]})
                 else: await B('Entrar').click()
                 await pg.wait_for_selector('.menu'); await pg.wait_for_timeout(400)
                 G=lambda n: H.get_by_role('group',name=n); X=lambda n,k: G(n).get_by_role('button',name=k,exact=True)

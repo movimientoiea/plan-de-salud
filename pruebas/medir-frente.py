@@ -9,7 +9,7 @@ async def main():
             for w in map(int,os.environ.get('ANCHO','390 360 768 1024').split()):
                 cx=await b.new_context(viewport={'width':w,'height':int(3000*float(__import__('os').environ.get('ALTO','1')))},device_scale_factor=2,color_scheme=tema,locale='es-ES',timezone_id='Europe/Madrid',reduced_motion='reduce'); await cx.add_init_script("try{localStorage.setItem('plan-letra','%s')}catch(e){}"%os.environ.get('LETRA','normal')); pg=await cx.new_page(); d=f'{tema[:1]}{w}'; B=lambda t: pg.get_by_role('button',name=t,exact=True); H=pg.locator('.hoja[open]'); HB=lambda t: H.get_by_role('button',name=t,exact=True); await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(21,0)))
                 await pg.goto(U+('#/alta/codigo-de-prueba-1234567890ab' if primero else '')); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1')
-                if primero: await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); primero=False
+                if primero: await B('Crear mi acceso').click(); await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar ya, lo demás luego').click(); primero=False
                 else: await B('Entrar').click()
                 await pg.wait_for_selector('.menu'); await pg.wait_for_timeout(500)
                 async def m(n): nonlocal vistas; vistas+=1; await mide(pg,f'{d} {n}',w,res)

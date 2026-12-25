@@ -25,10 +25,10 @@ async def main():
         await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('corta'); await pg.get_by_role('button',name='Crear mi acceso').click()
         ve('clave corta avisa', await T('10 caracteres o más').is_visible())
         await pg.locator('input[name=password]').fill('una-clave-larga-1'); await pg.get_by_role('button',name='Crear mi acceso').click()
-        await pg.wait_for_selector('text=Unos datos y empezamos'); await S('02-datos')
+        await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await S('02-datos')
         # 2. Datos
         await pg.get_by_role('button',name='Empezar').click(); ve('pide el peso', await T('Pon tu peso en kilos').is_visible())
-        await pg.get_by_label('Cómo te llamo').fill('Alex'); await pg.get_by_label('Peso (kg)').fill('82,4'); await pg.get_by_label('Altura (cm)').fill('1,78'); await pg.get_by_role('button',name='Hombre').click(); await pg.get_by_role('button',name='4',exact=True).click()
+        await pg.get_by_label('Cómo te llamo').fill('Alex'); await pg.get_by_label('Peso (kg)').fill('82,4'); await pg.get_by_label('Altura (cm)').fill('1,78'); await pg.get_by_role('button',name='Hombre').click(); await pg.get_by_role('button',name='Seguir').click(); await pg.get_by_role('button',name='4',exact=True).click(); await pg.get_by_role('button',name='Seguir').click()
         await pg.get_by_role('button',name='Empezar').click(); await pg.wait_for_selector('text=Empieza por una foto'); await pg.wait_for_timeout(500); await S('03-hoy-vacio')
         # 3. Foto -> lectura
         await pg.locator('.acciones input[type=file]').first.set_input_files('pruebas/pizarra.jpg'); await pg.wait_for_selector('text=Leyendo tu tabla'); await S('04-leyendo')

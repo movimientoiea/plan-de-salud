@@ -23,7 +23,7 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); err=[]
         cx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,locale='es-ES',timezone_id='Europe/Madrid'); pg=await cx.new_page(); pg.on('pageerror',lambda e: err.append(str(e))); pg.on('console',lambda m: err.append(m.text) if m.type=='error' else None)
         B=lambda t,**k: pg.get_by_role('button',name=t,**k); M=lambda: pg.locator('main').inner_text(); H=pg.locator('.hoja[open]').last
-        await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); await pg.wait_for_selector('nav')
+        await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); await pg.wait_for_selector('nav')
         async def quieta(): await pg.wait_for_timeout(1100)
         await quieta(); pide('/_poner',{'limpia':['medidas']})
         await pg.goto(U+'#/yo'); await pg.wait_for_timeout(300); ve('vacía, lo explica','Lo que quites, 30 días' in await M()); await pg.goto(U+'#/yo/papelera'); await pg.wait_for_timeout(250); ve('vacía por dentro','No hay nada' in await M())

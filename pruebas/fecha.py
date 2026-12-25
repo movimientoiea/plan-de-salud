@@ -30,7 +30,7 @@ async def main():
         async def pasa(n):
             await B(re.compile('Cambiar el día$')).last.click(); await H.get_by_role('button',name=n,exact=True).click(); await pg.wait_for_timeout(400)
         ent=lambda: [e for e in tabla('entrenos') if not e.get('borrado')]; dia=lambda d: next((y for y in tabla('dias') if y['fecha']==F(d)),{})
-        await pg.clock.set_system_time(dt.datetime.combine(hoy,dt.time(17,0))); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); await pg.wait_for_selector('text=Empieza por una foto')
+        await pg.clock.set_system_time(dt.datetime.combine(hoy,dt.time(17,0))); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); await pg.wait_for_selector('text=Empieza por una foto')
         pide('/_sembrar',{'dietas':[DIETA],'medidas':[dict(id=str(uuid.uuid4()),fecha=F(D(9)),kg=83,cintura=90),dict(id=str(uuid.uuid4()),fecha=F(D(2)),kg=82.4)]}); await pg.reload(); await pg.wait_for_timeout(1500)
         # 1. El entreno de ayer, con una foto de la fototeca
         async def sube(r): await pg.evaluate("location.hash='/hoy/dia'"); await pg.wait_for_timeout(300); await pg.locator('.acciones input[type=file]').first.set_input_files(r)

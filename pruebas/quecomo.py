@@ -28,7 +28,7 @@ async def main():
             else: await pg.locator('main .filas button').filter(has_text=re.compile('^'+n)).first.click()
             await pg.wait_for_timeout(350)
         carta=lambda n: pg.locator('label.boton',has_text=n).locator('input'); visto=lambda: [y for y in pide('/_ver')['visto'] if y['que']=='consulta']
-        await reloj(hoy,20,50); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label(re.compile('^Peso')).fill('80'); await pg.get_by_label(re.compile('^Altura')).fill('178'); await B('Empezar').click(); await pg.wait_for_timeout(500)
+        await reloj(hoy,20,50); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label(re.compile('^Peso')).fill('80'); await pg.get_by_label(re.compile('^Altura')).fill('178'); await B('Empezar').click(); await pg.wait_for_timeout(500)
         # 0. Sin dieta
         await pg.goto(U+'#/comida/pregunta'); await pg.wait_for_timeout(250); ve('sin dieta también se puede preguntar', 'Pregúntame antes de pedir o de ponerte a cocinar' in await T() and await pg.locator('.fichas').count()==0, await T())
         pide('/_sembrar',{'dietas':[DIETA]}); pide('/_poner',{'perfil':{'cuidado':'Alergia al marisco'}}); await pg.goto(U+'#/comida'); await pg.reload(); await pg.wait_for_timeout(1200)

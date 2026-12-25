@@ -42,7 +42,7 @@ export async function probarLlave(llave) {
 // ---------- Recuperar ----------
 // De días y semanas solo hay uno por fecha
 const TABLAS = { entrenos: null, medidas: null, retratos: null, dietas: null, dias: 'fecha', semanas: 'lunes', platos: null, tablas: null }
-const PERFIL = ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'turnos', 'regla', 'salud', 'frente', 'suplementos', 'rumbo', 'compra']
+const PERFIL = ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'turnos', 'regla', 'salud', 'frente', 'suplementos', 'dibujos', 'rumbo', 'compra', 'cara']
 // Se mira en la nube, que es lo que se puede perder, y no en este móvil
 async function filasQueHay(t, k) { const r = []; for (let i = 0; ; i += 1000) { const { data, error } = await nube.from(t).select(k ? `id,${k}` : 'id').order('id').range(i, i + 999); if (error) throw new Error('red'); r.push(...data); if (data.length < 1000) return r } }
 async function fotosQueHay() {

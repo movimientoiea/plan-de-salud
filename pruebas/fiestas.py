@@ -31,7 +31,7 @@ async def main():
             await pg.wait_for_timeout(350)
         T=lambda: pg.locator('main').inner_text()
         nube=lambda t: pide('/_ver')['T'][t]
-        await reloj(D(10),19); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label(re.compile('^Peso')).fill('80'); await pg.get_by_label(re.compile('^Altura')).fill('178'); await B('Empezar').click(); await pg.wait_for_timeout(500)
+        await reloj(D(10),19); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=/Unos datos|Empezamos por ti/'); await pg.get_by_label(re.compile('^Peso')).fill('80'); await pg.get_by_label(re.compile('^Altura')).fill('178'); await B('Empezar').click(); await pg.wait_for_timeout(500)
         ve('el 10/12 no se ofrece', 'Navidad' not in await T() and 'Nochebuena' not in await T(), (await T())[:300])
         # 0. Sin dieta también vale
         await ve_a(D(18),12); ve('desde una semana antes', 'Nochebuena es en 6 días' in await T(), (await T())[:300]); await S('n0-ofrece')
