@@ -37,7 +37,7 @@ export const FilaDeBarra = () => { const b = laBarra(); return <Fila icono="barr
 
 // ---------- Un entrenador que te habla ----------
 // La voz es la del propio móvil: no sale nada de aquí
-function Escuchar({ texto, tipo = 'borde' }) {
+export function Escuchar({ texto, tipo = 'borde' }) {
   const [habla, set] = useState(false), v = globalThis.speechSynthesis
   useEffect(() => () => v?.cancel(), [texto])
   if (!v) return null

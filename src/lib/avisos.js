@@ -3,7 +3,7 @@ import { signal } from '@preact/signals'
 import { guardarPerfil, medidas, nube, perfil, quien } from './datos.js'
 
 export const instalada = () => matchMedia('(display-mode: standalone)').matches || !!navigator.standalone
-export const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent)
+export const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent), esMovil = esIphone || /Android/.test(navigator.userAgent)
 export const puede = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 // Encendidos en este aparato: hay permiso y hay suscripción
 export const aqui = signal(null)

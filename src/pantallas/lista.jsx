@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { metaDe } from '../lib/plan.js'
-import { Boton, Cabecera, Fila, Hoja, Icono, ir } from '../piezas/basicas.jsx'
+import { Boton, Cabecera, Fila, Hoja, Icono, ir, Ejemplo } from '../piezas/basicas.jsx'
 import { Chispa, Peso } from '../piezas/marca.jsx'
 import { Cuerpo, Fotos } from './cuerpo.jsx'
 import { DeComida, Semana } from './semana.jsx'
@@ -26,7 +26,7 @@ export function Entrenos() {
     <main class="pantalla">
       <Cabecera titulo={n ? `${mayus(enLetra(n))} ${n === 1 ? 'entreno' : 'entrenos'}` : del.length ? mayus(deTodo(del)) : l.length ? 'Aún sin entrenos' : 'Tus entrenos'} dato={nombreMes(mes)} />
       {aMedias.value.map((e) => <a key={e.id} class="aviso info" href={`#/entreno/${e.id}`}><Icono n="barra" /><div><p><b>Uno a medias.</b> {e.titulo || 'Tu tabla'}: toca para seguir.</p></div></a>)}
-      {!l.length ? <p>Aquí verás cada entreno con su tabla, sus calorías y lo que te digo de él. Empieza por la foto, en Hoy.</p> : del.length > 0 && <p>{num(min)} minutos y {num(kcal)} kcal{n > 0 && del.length > n && `, con ${lista(aparte(del))}`}.</p>}
+      {!l.length ? <><p>Aquí se guarda cada entreno que hagas, con su tabla y sus calorías. Quedará así:</p><Ejemplo><Fila antes={<span class="antes"><Peso n={8} /></span>} t="Pierna" d="Lunes, 50 min" b="310 kcal" /><Fila antes={<span class="antes"><Peso n={5} /></span>} t="Espalda" d="Miércoles, 45 min" b="260 kcal" /></Ejemplo><Boton icono="camara" onClick={() => ir('/hoy')}>Hacer mi primer entreno</Boton></> : del.length > 0 && <p>{num(min)} minutos y {num(kcal)} kcal{n > 0 && del.length > n && `, con ${lista(aparte(del))}`}.</p>}
       <ul class="filas"><Fila icono="carta" t="Mis tablas" d={tablas.value.length ? `${tablas.value.length} ${tablas.value.length === 1 ? 'guardada' : 'guardadas'}, y el reloj` : 'Guarda las que repites, y el reloj'} href="#/entrenos/tablas" /></ul>
       {l.length > 0 && <Mes mes={mes} l={del} />}
       {del.length > 0 && <p class="nota">Cada disco, una vez que te has movido. Más grande, más esfuerzo.</p>}

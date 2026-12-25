@@ -1,0 +1,8 @@
+// Qué ha cambiado, en una frase por versión: la más nueva, arriba. `va`: [ruta, botón que se señala]
+export const NOVEDADES = [
+  { v: '2.20.0', t: 'Ayuda, en todas las pantallas', d: 'Arriba, donde estaba el bocadillo. Escribe lo que quieres hacer y te llevo al sitio.', va: ['/hoy', 'Ayuda'] },
+  { v: '2.19.0', t: 'Cada ejercicio, con su dibujo', d: 'Al entrenar, toca «Cómo se hace»: se mueve y lleva tres claves. Si el nombre vale para varios, eliges el tuyo.', va: ['/yo', 'Tus ejercicios'] },
+  { v: '2.18.0', t: 'El entreno, serie a serie', d: 'Un toque por serie y el descanso empieza solo.', va: ['/hoy', ''] },
+  { v: '2.17.0', t: 'Tus medidas, desde una foto', d: 'Vale la captura de otra app, una nota o un papel. Y tus fotos se pueden guardar en el móvil.', va: ['/hoy', 'Apuntar algo'] },
+  { v: '2.16.0', t: 'Tus tablas y el reloj', d: 'Guarda las que repites y sácalas de un toque, con los kilos de la última vez.', va: ['/entrenos', 'Mis tablas'] },
+]

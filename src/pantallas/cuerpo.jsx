@@ -77,7 +77,7 @@ export function Cuerpo() {
       {g === 'c' && <p class="nota">Sale de tu cintura, tu cuello y tu altura.{bas ? ' Las básculas miden mal la grasa: fíate más de esta línea que del número de la tuya.' : ''}</p>}
       <ul class="filas">{l.map((x) => { const d = dif(x.s); return <li key={x.k}><button type="button" class="con-linea" onClick={() => setVe(x.k)}><span><b>{x.t}</b><small>{x.s.length > 1 ? `De ${num(x.s[0].v, 1)} a ${num(x.s.at(-1).v, 1)}` : mayus(hace(dias(x.s[0].fecha, hoy())))}</small></span><Chispa v={x.s.slice(-20).map((y) => y.v)} /><span class="dato">{num(x.s.at(-1).v, 1)} {x.u}{d !== null && <small>{d === 0 ? 'Igual' : `${d > 0 ? '+' : '−'}${num(Math.abs(d), 1)}`}</small>}</span></button></li> })}</ul></section> })}
     {!p.altura_cm && m.some((x) => x.cuello && x.cintura) && <Aviso icono="bascula" accion="Poner mi altura" hacer={() => ir('/yo')}>Con tu altura te calculo la grasa con la cinta, que es más de fiar que la de la báscula.</Aviso>}
-    {kg.length > 0 && <Proponer texto />}
+    {kg.length > 0 && <Proponer />}
     <Hoja titulo={deFoto ? 'De una foto' : 'Tus medidas'} abierta={!!abre} alCerrar={() => setAbre(null)}>{abre && <Medirse key={abre} foto={abre === 'foto'} alCambiarTitulo={setDeFoto} alAcabar={() => setAbre(null)} />}</Hoja>
     <Hoja titulo={ve ? filas.find((x) => x.k === ve)?.t ?? '' : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <Detalle k={ve} />}</Hoja>
   </>)

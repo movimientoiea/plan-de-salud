@@ -211,7 +211,7 @@ function Cuenta({ x, alGuardar, alContar }) {
     <div class="junto"><Boton icono="bien" disabled={!x.items.length} onClick={guarda}>{!x.items.length ? 'Pon al menos una cosa' : x.comida ? `Apuntar en ${conArticulo(x.comida)}` : `Apuntar ${num(tot.kcal)} kcal`}</Boton>
       {!x.antes && <Boton tipo="borde" icono="lapiz" onClick={alContar}>{l?.items ? 'Contarme algo más' : 'Contarme qué es'}</Boton>}
       {!x.apuntado && (portada ? <div class="dos"><BotonFoto varias tipo="borde" alElegir={otraFoto}>Otra foto</BotonFoto><Boton tipo="borde" onClick={() => quitar(x)}>No apuntarlo</Boton></div> : <Boton tipo="texto medio-c" onClick={() => quitar(x)}>No apuntarlo</Boton>)}</div>
-    <p class="nota">Sirve para la cuenta de tu día, no para alergias ni intolerancias.</p>{portada && <Proponer texto />}</main>)
+    <p class="nota">Sirve para la cuenta de tu día, no para alergias ni intolerancias.</p>{portada && <Proponer />}</main>)
 }
 function Apuntado({ x, alCorregir }) {
   const { lleva, meta, comidas, fi } = cuentas(x.fecha), esHoy = x.fecha === hoy()

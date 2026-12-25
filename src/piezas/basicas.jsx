@@ -34,8 +34,8 @@ export function BotonFoto({ children, tipo = 'lleno', icono = 'camara', camara, 
       <input type="file" accept="image/*" capture={camara ? 'environment' : undefined} multiple={varias} onChange={(e) => { const f = [...(e.currentTarget.files || [])]; e.currentTarget.value = ''; if (f.length) alElegir(varias ? f : f[0]) }} />
     </label>)
 }
-// Proponer una mejora, desde cualquier pantalla. La hoja la pinta main.jsx; antes de entrar no hay
-export const propone = signal(null), sePropone = signal(false)
+// La ayuda y proponer una mejora, desde cualquier pantalla. Las hojas las pinta main.jsx; antes de entrar no hay. `senala`: el botón que se rodea
+export const propone = signal(null), sePropone = signal(false), ayuda = signal(null), senala = signal(null)
 const SITIO = { hoy: 'Hoy', entreno: 'Entreno', comida: 'Comida', cuerpo: 'Progreso', plan: 'Tu semana', suplementos: 'Suplementos', yo: 'Yo', otra: 'Toda la app' }
 export const SECCIONES = Object.entries(SITIO)
 // De la ruta solo sale la sección y el nombre de la pantalla: nunca el título ni la dirección entera, que pueden llevar algo tuyo
@@ -44,12 +44,12 @@ export function dondeEstoy(r = ruta.value) {
   const pantalla = (/^[a-z]{1,20}$/.test(b) && !['abre', 'frente'].includes(b) ? `${a}/${b}` : a)
   return { seccion: s, pantalla: /^[a-z]{1,20}(\/[a-z]{1,20})?$/.test(pantalla) ? pantalla : 'otra' }
 }
-export const Proponer = ({ texto }) => { if (!sePropone.value) return null; const abre = () => { propone.value = dondeEstoy() }
-  return texto ? <button type="button" class="enlace propon-pie" onClick={abre}><Icono n="idea" t={22} /> Proponer una mejora</button> : <button type="button" class="redondo propon" aria-label={`Proponer una mejora en ${SITIO[dondeEstoy().seccion]}`} onClick={abre}><Icono n="idea" t={26} /></button> }
+export const Proponer = () => sePropone.value && <button type="button" class="enlace propon-pie" onClick={() => { propone.value = dondeEstoy() }}><Icono n="idea" t={22} /> Proponer una mejora</button>
+const BotonAyuda = () => sePropone.value && <button type="button" class="ayuda" onClick={() => { senala.value = null; ayuda.value = dondeEstoy() }}>Ayuda</button>
 export const Cabecera = ({ titulo, atras, dato, children }) => (
   <header class={`cabecera ${atras ? 'con-atras' : ''}`}>
     {atras && <button type="button" class="redondo" aria-label="Volver" onClick={() => typeof atras === 'function' ? atras() : volver(atras)}><Icono n="atras" /></button>}
-    <h1>{titulo}</h1>{dato && <span class="dato-cab">{dato}</span>}{children}<Proponer />
+    <h1>{titulo}</h1>{children}<BotonAyuda />{dato && <span class="dato-cab">{dato}</span>}
   </header>)
 export const Aviso = ({ tono = 'info', icono, children, accion, hacer }) => (
   <div class={`aviso ${tono}`}>{icono && <Icono n={icono} />}<div><p>{children}</p>{accion && <button type="button" class="enlace" onClick={hacer}>{accion}</button>}</div></div>)
@@ -89,3 +89,5 @@ export function Hoja({ titulo, abierta, alCerrar, children }) {
 }
 export const Campo = ({ t, ayuda, clase = '', children }) => <label class={`campo ${clase}`}><span class="etiqueta">{t}</span>{children}{ayuda && <small>{ayuda}</small>}</label>
 export function useReloj(ms = 1000) { const [, set] = useState(0); useEffect(() => { const i = setInterval(() => set((x) => x + 1), ms); return () => clearInterval(i) }, [ms]) }
+// Lo vacío enseña cómo quedará, con un ejemplo que se nota que lo es
+export const Ejemplo = ({ children }) => <div class="ejemplo"><b class="cinta">Ejemplo</b><ul class="filas">{children}</ul></div>
