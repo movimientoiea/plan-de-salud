@@ -57,5 +57,5 @@ La dirección, la cabecera `PLANDESALUD` de las copias y los nombres de la base 
 - Nada personal ni ninguna clave en este repositorio: es público.
 - Las fotos del cuerpo no pasan por la IA.
 - La dieta la decide el nutricionista: la app ayuda a cumplirla y no la cambia.
-- La app nunca propone ayunar, saltarse comidas ni recortar para compensar.
+- La app nunca propone ayunar, saltarse comidas ni recortar para compensar. Puede proponer andar, siempre como algo que suma y que se puede rechazar. En llano, 30 minutos como mucho, nunca dos días seguidos por el mismo exceso y nunca con molestias al andar. Con poco sueño o estando de turno, menos.
 - La IA orienta; no diagnostica.

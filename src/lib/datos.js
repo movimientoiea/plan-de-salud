@@ -73,7 +73,7 @@ const CAMPOS = {
   medidas: ['id', 'fecha', 'kg', 'grasa', 'cintura', 'pecho', 'cadera', 'cuello', 'brazo_i', 'brazo_d', 'muslo_i', 'muslo_d', 'hombros', 'antebrazo_i', 'antebrazo_d', 'gemelo_i', 'gemelo_d', 'origen', 'borrado'],
   retratos: ['id', 'fecha', 'pose', 'ancho', 'alto', 'borrado'],
   dietas: ['id', 'nombre', 'desde', 'hasta', 'activa', 'menus', 'suplementos', 'nota', 'capturas', 'leida', 'borrado'],
-  dias: ['id', 'fecha', 'menu', 'comidas', 'extras', 'antojos', 'suplementos', 'agua', 'sueno', 'pasos', 'animo', 'energia', 'hambre', 'nota', 'fiesta', 'turno', 'frente', 'borrado'],
+  dias: ['id', 'fecha', 'menu', 'comidas', 'extras', 'antojos', 'suplementos', 'agua', 'sueno', 'pasos', 'animo', 'energia', 'hambre', 'nota', 'fiesta', 'turno', 'frente', 'estres', 'ajuste', 'borrado'],
   semanas: ['id', 'lunes', 'resumen', 'borrado'],
   platos: ['id', 'fecha', 'hora', 'comida', 'fotos', 'nota', 'titulo', 'items', 'kcal', 'p', 'h', 'g', 'leida', 'apuntado', 'antes', 'elegida', 'contexto', 'afina', 'real', 'ajuste', 'borrado'],
   salud: [], // solo la escribe el servidor, con lo que manda el atajo del iPhone

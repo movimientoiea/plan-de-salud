@@ -1,0 +1,122 @@
+// Tu día: los tres toques de la mañana, la cuenta única en un disco, lo poco que aún está en tu mano y la salida que viene
+import { useEffect, useState } from 'preact/hooks'
+import { Boton, Fichas, Fila, Hoja, Icono } from '../piezas/basicas.jsx'
+import { EsferaDia, Margen } from '../piezas/marca.jsx'
+import { avisar, dias, guardarDia, guardarPaseo } from '../lib/datos.js'
+import { enLetra, hoy, lista, mayus, minus, num } from '../lib/fechas.js'
+import { ajuste, hoyMismo, ligeraDe, molesta, ponAjuste, ponLigera, notaParaElAviso, suenoDe, tocado } from '../lib/dia.js'
+import { REGLAS, decidir, gastaAndar, topeDeAndar } from '../lib/motor.js'
+import { limpio } from './comida.jsx'
+import { deSalud } from '../lib/salud.js'
+import { cerrado } from '../lib/semana.js'
+
+const pct = (n) => n < .05 ? '0' : num(n, 1)
+const hora = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}` }
+
+// ---------- Tres toques ----------
+const DORMIDO = [[4, '4 o menos'], [5, '5'], [6, '6'], [7, '7'], [8, '8 o más']]
+const CINCO = [1, 2, 3, 4, 5].map((n) => [n, String(n)])
+const hoyNo = () => localStorage.getItem('plan-toques-no') === hoy()
+export const faltanToques = () => { const h = new Date().getHours(); return h >= 4 && h < 13 && !tocado() && !cerrado(hoy()) && !hoyNo() }
+export function TresToques({ alDejar }) {
+  const sabido = deSalud(hoy()).sueno ?? null, [v, set] = useState({ sueno: sabido, energia: null, estres: null })
+  // Con el último toque se guarda solo
+  const pon = (k) => async (n) => {
+    const x = { ...v, [k]: n }; set(x); if (x.sueno == null || x.energia == null || x.estres == null) return
+    const d = dias.value[hoy()], antes = { sueno: d?.sueno ?? null, energia: d?.energia ?? null, estres: null }
+    await guardarDia(hoy(), { energia: x.energia, estres: x.estres, ...(sabido == null ? { sueno: x.sueno } : {}) })
+    avisar('Apuntado. Esta noche no te lo vuelvo a preguntar', 'Deshacer', () => guardarDia(hoy(), antes))
+  }
+  const E = ({ k, t, a, b }) => <div class="escala"><h3>{t}</h3><Fichas clase="cinco" etiqueta={`${t} Del 1 (${a.toLowerCase()}) al 5 (${b.toLowerCase()})`} opciones={CINCO} valor={v[k]} alCambiar={pon(k)} /><p class="extremos" aria-hidden="true"><span>{a}</span><span>{b}</span></p></div>
+  return (
+    <section class="medio toques"><h2>Buenos días</h2>
+      {sabido == null ? <div class="escala"><h3>¿Cuántas horas has dormido?</h3><Fichas clase="horas-sueno" etiqueta="Horas dormidas" opciones={DORMIDO} valor={v.sueno} alCambiar={pon('sueno')} /></div> : <p class="gris">Has dormido {num(sabido, 1)} horas: ha entrado solo.</p>}
+      {E({ k: 'energia', t: '¿Cómo estás de energía?', a: 'Por los suelos', b: 'A tope' })}
+      {E({ k: 'estres', t: '¿Y de estrés?', a: 'Nada', b: 'Muchísimo' })}
+      <Boton tipo="texto" onClick={() => { localStorage.setItem('plan-toques-no', hoy()); alDejar() }}>Hoy no</Boton></section>)
+}
+
+// ---------- El disco del día ----------
+export function useDia(si) {
+  const d = si ? hoyMismo() : null, x = d && decidir(d)
+  useEffect(() => { if (si) notaParaElAviso() }, [d?.exceso, d?.ligera?.kcal, d?.ligera?.comida, d?.plan])
+  return x && { ...x, d }
+}
+export function tituloDeDia({ d, pasos }) {
+  if (pasos.length) return pasos.length === 1 ? 'Un paso y listo' : `${mayus(enLetra(pasos.length))} pasos y listo`
+  return d.entreno && d.paseo ? 'Dos entrenos hoy' : d.hora >= REGLAS.cierre ? 'Hoy ya está' : 'Vas a plomo'
+}
+export function DiscoDia({ x, alVer, tipo }) {
+  const { d, pasos, exceso, semana } = x, dice = pasos.length ? `Te ${pasos.length === 1 ? 'queda una cosa' : `quedan ${enLetra(pasos.length, true)} cosas`} en tu mano: ${lista(pasos.map((p) => minus(nombre(p))))}` : 'Vas a plomo: no te queda nada por hacer'
+  const de = exceso >= REGLAS.desde
+  return (<>
+    <EsferaDia n={pasos.length} ang={x.ang} dice={dice} />
+    <div class="tercios">
+      <a href="#/comida"><small>Comida</small><b>{de ? `+${num(exceso)}` : 'A plomo'}</b><small>{de ? semana != null ? `un ${pct(exceso / (d.plan * 7) * 100)} % de la semana` : 'kcal de más' : 'según plan'}</small></a>
+      <a href="#/yo/salud"><small>Pasos</small><b>{d.pasos == null ? '–' : num(d.pasos)}</b><small>{d.pasos == null ? 'sin apuntar' : d.paseo ? 'paseo incluido' : d.pasos >= REGLAS.suelo ? 'bien' : d.hora < REGLAS.avisa ? 'es pronto' : 'se puede más'}</small></a>
+      <a href="#/progreso/semana"><small>Sueño</small><b>{d.sueno == null ? '–' : `${num(d.sueno, 1)} h`}</b><small>{d.sueno == null ? 'sin apuntar' : d.sueno >= 7 ? 'bien' : d.sueno >= 6 ? 'justo' : 'poco'}</small></a>
+    </div>
+    {pasos.length > 0 && !(ajuste().paseo && !ajuste().paseo.hecho && pasos.every((p) => p.que === 'andar')) && <Boton tipo={tipo} onClick={alVer}>Ver qué puedo hacer</Boton>}
+    {!pasos.length && de && d.hora >= REGLAS.cierre && <p>Lo que sobra es poco en una semana. Mañana, tu plan normal.</p>}
+  </>)
+}
+const nombre = (p) => p.que === 'andar' ? `Andar ${p.min} minutos, en llano` : p.que === 'ligera' ? `${p.comida}, la opción ligera` : 'A la cama media hora antes'
+
+// ---------- El siguiente paso ----------
+// Todo se puede rechazar, y «Hoy no» no resta nada
+export function SiguientePaso({ x, abierta, alCerrar }) {
+  const { d, pasos, notas, exceso, queda, semana } = x, andar = pasos.find((p) => p.que === 'andar'), l = pasos.some((p) => p.que === 'ligera') && d.ligera, a = ajuste()
+  const elige = (cuando) => { ponAjuste({ paseo: { min: andar.min, cuando } }); avisar(cuando === 'dos' ? `${Math.ceil(andar.min / 2)} minutos ahora y el resto después de cenar` : 'Venga. Al volver, toca «Ya he vuelto»'); alCerrar() }
+  const cierra = (t, c, deshace) => { ponAjuste(c); avisar(t, 'Deshacer', () => ponAjuste(deshace)); alCerrar() }
+  return (
+    <Hoja titulo={pasos.length === 1 ? nombre(pasos[0]) : 'Lo que aún está en tu mano'} abierta={abierta} alCerrar={alCerrar}>{abierta && <>
+      {exceso >= REGLAS.desde ? <p>{d.salida && !d.exceso ? 'Contando con lo que tienes previsto, ' : ''}{num(exceso)} kcal de más. {queda < REGLAS.desde ? 'Con esto se queda casi en su sitio.' : `Con esto quedan ${num(queda)}: un ${pct(semana)} % de tu semana.`}</p> : andar && d.pasos != null && <p>Llevas {num(d.pasos)} pasos y hoy no has entrenado.</p>}
+      {l && <section class="junto poco"><h3>{l.comida}, la opción ligera</h3><p>{mayus(lista(l.o.alimentos.slice(0, 4).map((y) => limpio(y.n).toLowerCase())))}. Es de tu misma dieta, con {num(l.kcal)} kcal menos y casi la misma proteína.</p>
+        <Boton tipo="borde" onClick={async () => { await ponLigera(l); avisar(`${l.comida}: cambiada en tu plan de hoy`) }}>Ponerla en mi plan</Boton></section>}
+      {andar && <section class="junto poco"><h3>Andar {andar.min} minutos, en llano</h3><p>Unos {num(andar.pasos)} pasos{andar.kcal ? ` y unas ${num(-andar.kcal)} kcal` : ''}.{exceso >= REGLAS.desde && ' Ayuda, pero solo no lo borra.'} {notas.join(' ')}</p>
+        <Boton icono="andar" onClick={() => elige('ahora')}>Lo hago ahora</Boton>
+        <ul class="filas">{andar.min >= 20 && <Fila hacer={() => elige('dos')} t="Mejor en dos ratos" d={`${Math.ceil(andar.min / 2)} minutos ahora y ${Math.floor(andar.min / 2)} después de cenar`} />}
+          <Fila hacer={() => cierra('Hoy no salgas. Mañana te lo pregunto otra vez', { molesta: true }, { molesta: null })} t="Tengo molestias al andar" d="No te lo propongo hasta que me digas que estás bien" /></ul></section>}
+      {!andar && notas.map((n) => <p key={n} class="gris">{n}</p>)}
+      {pasos.some((p) => p.que === 'dormir') && <section class="junto poco"><h3>A la cama media hora antes</h3><p>Has dormido {num(d.sueno, 1)} horas. Mañana lo notarás más que nada.</p></section>}
+      <Boton tipo="texto medio-c" onClick={() => cierra('Hecho. Hoy no te lo repito', { no: true }, { no: a.no ?? null })}>Hoy no</Boton></>}
+    </Hoja>)
+}
+// El paseo que has dicho que harías, hasta que vuelves
+export function PaseoEnMarcha() {
+  const p = ajuste().paseo; if (!p || p.hecho) return null
+  const vuelve = async () => { await guardarPaseo({ fecha: hoy(), minutos: p.min, esfuerzo: 4 }); await ponAjuste({ paseo: { ...p, hecho: true } }); avisar(`${p.min} minutos, apuntados`) }
+  return <section class="medio"><h2>{p.cuando === 'dos' ? `${p.min} minutos, en dos ratos` : `Andar ${p.min} minutos`}</h2><p>En llano y a buen paso. Hasta que vuelvas no se apunta nada.</p><Boton tipo="tinta" icono="andar" onClick={vuelve}>Ya he vuelto</Boton><Boton tipo="texto" onClick={() => ponAjuste({ paseo: null, no: true })}>Al final no he salido</Boton></section>
+}
+export const conMolestias = () => molesta() ? { k: 'molestias', t: '¿Sigues con molestias al andar?', d: 'Mientras, no te propongo salir', v: <section class="medio"><h2>¿Sigues con molestias al andar?</h2><p>Mientras, no te propongo salir. Si duran o van a más, que lo vea un médico.</p><Boton tipo="borde" onClick={() => { ponAjuste({ molesta: false }); avisar('Me alegro') }}>Ya estoy bien</Boton></section> } : null
+
+// ---------- Me voy a salir ----------
+// De cuánto a cuánto suele pasarse una salida, en kcal sobre tu plan. Son estimaciones redondas: por eso se enseña el margen
+const PLANES = [['cena', 'Cena fuera', /cena/i], ['copas', 'Copas', null], ['comida', 'Comida larga', /^(comida|almuerzo)/i], ['dulce', 'Un dulce', null]]
+const MAS = { cena: [[250, 500], [500, 900], [900, 1400]], copas: [[150, 300], [300, 600], [600, 1000]], comida: [[300, 600], [600, 1000], [1000, 1500]], dulce: [[100, 200], [200, 400], [400, 600]] }
+export const nombreSalida = () => { const s = ajuste().salida; return s ? PLANES.find(([k]) => k === s.que)?.[1] : null }
+function Salida({ alAcabar }) {
+  const s = ajuste().salida, [v, set] = useState({ que: s?.que ?? 'cena', cuanto: s?.cuanto ?? 1, ligera: true, andar: true }), d = hoyMismo()
+  const [min, max] = MAS[v.que][v.cuanto], medio = (min + max) / 2, fuera = PLANES.find(([k]) => k === v.que)
+  // La comida que haces fuera no se toca: se busca en las otras de hoy
+  const cual = d.calla ? null : ligeraDe(hoy(), true, fuera[2]), l = cual
+  const t = topeDeAndar(d), puede = !d.calla && !d.no && t.min > 0 && d.hora < REGLAS.cierre, kcal = Math.round(gastaAndar(d.kg, t.min) / 10) * 10
+  const queda = Math.max(0, medio - (l && v.ligera ? l.kcal : 0) - (puede && v.andar ? kcal : 0)), sem = d.plan ? queda / (d.plan * 7) * 100 : null
+  const guarda = async () => {
+    if (l && v.ligera) await ponLigera(l)
+    await ponAjuste({ salida: { que: v.que, cuanto: v.cuanto, kcal: medio }, ...(puede && v.andar ? { paseo: { min: t.min, cuando: 'ahora' } } : {}) }); alAcabar(); avisar('Apuntado. Allí, una foto y a disfrutar')
+  }
+  return (<>
+    <Fichas etiqueta="Qué plan tienes" opciones={PLANES.map(([k, n]) => [k, n])} valor={v.que} alCambiar={(que) => set({ ...v, que })} />
+    <Fichas etiqueta="Cuánto" opciones={[[0, 'Poco'], [1, 'Normal'], [2, 'Mucho']]} valor={v.cuanto} alCambiar={(cuanto) => set({ ...v, cuanto })} />
+    <div class="junto poco"><Margen min={min} max={max} v={medio} /><p>Entre {num(min)} y {num(max)} kcal de más. Es una estimación.</p></div>
+    <ul class="filas checks">
+      {l && <li><button type="button" role="checkbox" aria-checked={v.ligera} onClick={() => set({ ...v, ligera: !v.ligera })}><i class={`check ${v.ligera ? 'si' : ''}`}>{v.ligera && <Icono n="bien" t={20} />}</i><span><b>{l.comida}, la opción ligera</b><small>De tu dieta, {num(l.kcal)} kcal menos</small></span></button></li>}
+      {puede && <li><button type="button" role="checkbox" aria-checked={v.andar} onClick={() => set({ ...v, andar: !v.andar })}><i class={`check ${v.andar ? 'si' : ''}`}>{v.andar && <Icono n="bien" t={20} />}</i><span><b>Andar {t.min} minutos antes, en llano</b><small>{[kcal ? `Unas ${num(kcal)} kcal` : null, t.nota].filter(Boolean).join('. ')}</small></span></button></li>}
+    </ul>
+    <div class="junto poco">{sem != null && <p><b>Quedaría un {pct(sem)} % por encima en tu semana.</b></p>}<p class="gris">Allí, sin cuentas: una foto y a disfrutar. Mañana, tu plan normal: no se recorta nada para compensar.</p></div>
+    <Boton onClick={guarda}>Me apunto el plan</Boton>
+    {s && <Boton tipo="texto medio-c" onClick={async () => { await ponAjuste({ salida: null }); alAcabar(); avisar('Quitado') }}>Al final no salgo</Boton>}
+  </>)
+}
+export const MeVoyASalir = ({ abierta, alCerrar }) => <Hoja titulo="Me voy a salir" abierta={abierta} alCerrar={alCerrar}>{abierta && <Salida alAcabar={alCerrar} />}</Hoja>

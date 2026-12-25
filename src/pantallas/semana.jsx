@@ -4,7 +4,7 @@ import { Esfera, EsferaHoras, Espera, Marca, Margen, TresPlomadas } from '../pie
 import { marcas, semana as deBarra } from '../lib/calculo.js'
 import { avisar, dias, guardar, guardarDia, hechos, ia, pedirSemana, pensando, perfil, semanas } from '../lib/datos.js'
 import { di, dias as entre, enLetra, hoy, lista, lunes, mayus, num, suma } from '../lib/fechas.js'
-import { cerrado, comido, primerLunes, resumenDe, semanaDe } from '../lib/semana.js'
+import { DE_LA_MANANA, cerrado, comido, primerLunes, resumenDe, semanaDe } from '../lib/semana.js'
 import { gastoReal, semaforo } from '../lib/gasto.js'
 import { imagenDeSemana } from '../lib/imagen.js'
 import { FALLOS as MAL_IA } from './entreno.jsx'
@@ -19,19 +19,20 @@ import { bajarArchivo } from './copia.jsx'
 const ESCALAS = [['hambre', 'Hambre', 'Nada', 'Mucha'], ['energia', 'Energía', 'Sin fuerzas', 'A tope'], ['animo', 'Ánimo', 'Bajo', 'Muy bien']]
 export function Cierre({ f = hoy(), alAcabar }) {
   const d = dias.value[f] ?? {}, antes = (k, si) => { const x = Object.values(dias.value).filter((y) => y.fecha < f && y[k] != null).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]; return x ? Number(x[k]) : si }
-  const [v, set] = useState({ sueno: d.sueno ?? null, agua: d.agua ?? null, pasos: d.pasos ?? '', hambre: d.hambre ?? null, energia: d.energia ?? null, animo: d.animo ?? null, nota: d.nota ?? '' }), solo = deSalud(f), pon = (k) => (n) => set((x) => ({ ...x, [k]: n }))
+  const [v, set] = useState({ sueno: d.sueno ?? null, agua: d.agua ?? null, pasos: d.pasos ?? '', hambre: d.hambre ?? null, energia: d.energia ?? null, animo: d.animo ?? null, nota: d.nota ?? '' }), solo = deSalud(f), dicho = d.estres != null, pon = (k) => (n) => set((x) => ({ ...x, [k]: n }))
+  const yaDicho = (k) => dicho && d[k] != null && DE_LA_MANANA.includes(k), aqui = (k) => !yaDicho(k)
   const envia = async (e) => {
     e.preventDefault(); const p = parseInt(String(v.pasos).replace(/\D/g, ''), 10), pasos = Number.isFinite(p) ? Math.min(150000, p) : null
-    if ([v.sueno, v.agua, pasos, v.hambre, v.energia, v.animo].every((x) => x == null)) return avisar('Toca al menos una cosa')
+    if ([aqui('sueno') ? v.sueno : null, v.agua, pasos, v.hambre, aqui('energia') ? v.energia : null, v.animo].every((x) => x == null)) return avisar('Toca al menos una cosa')
     // Lo que ha entrado solo no se escribe aquí: se apunta con el total del día, cuando termina
     const { sueno, pasos: _, ...resto } = v, dormiste = sueno ?? solo.sueno
     await guardarDia(f, { ...resto, ...(solo.sueno == null ? { sueno } : {}), ...(solo.pasos == null ? { pasos } : {}), nota: v.nota.trim() || null }); alAcabar(); avisar(f < suma(hoy(), -1) ? 'Guardado en su día' : dormiste != null && dormiste < 6.5 ? 'Día cerrado. Hoy, a la cama antes: dormir poco da hambre.' : 'Día cerrado. Hasta mañana.')
   }
   return (
     <form onSubmit={envia}>
-      {ESCALAS.map(([k, t, a, b]) => <div class="escala" key={k}><h3>{t}</h3><Fichas clase="cinco" etiqueta={`${t}, del 1 (${a.toLowerCase()}) al 5 (${b.toLowerCase()})`} opciones={[1, 2, 3, 4, 5].map((n) => [n, String(n)])} valor={v[k]} alCambiar={pon(k)} /><p class="extremos" aria-hidden="true"><span>{a}</span><span>{b}</span></p></div>)}
+      {ESCALAS.filter(([k]) => aqui(k)).map(([k, t, a, b]) => <div class="escala" key={k}><h3>{t}</h3><Fichas clase="cinco" etiqueta={`${t}, del 1 (${a.toLowerCase()}) al 5 (${b.toLowerCase()})`} opciones={[1, 2, 3, 4, 5].map((n) => [n, String(n)])} valor={v[k]} alCambiar={pon(k)} /><p class="extremos" aria-hidden="true"><span>{a}</span><span>{b}</span></p></div>)}
       {(solo.sueno != null || solo.pasos != null) && <p class="gris">{mayus(lista([solo.sueno != null && `${num(solo.sueno, 1)} horas de sueño`, solo.pasos != null && `${num(solo.pasos)} pasos`].filter(Boolean)))}: han entrado solos.</p>}
-      <div class="contadores">{solo.sueno == null && <Paso t="Sueño de anoche" u="h" v={v.sueno} base={antes('sueno', 7)} max={16} pon={pon('sueno')} />}<Paso t="Agua" u="L" v={v.agua} base={antes('agua', 2)} max={10} pon={pon('agua')} /></div>
+      <div class="contadores">{solo.sueno == null && aqui('sueno') && <Paso t="Sueño de anoche" u="h" v={v.sueno} base={antes('sueno', 7)} max={16} pon={pon('sueno')} />}<Paso t="Agua" u="L" v={v.agua} base={antes('agua', 2)} max={10} pon={pon('agua')} /></div>
       <div class={solo.pasos == null ? 'dos' : ''}>{solo.pasos == null && <Campo t="Pasos"><input inputMode="numeric" value={v.pasos} onInput={(e) => pon('pasos')(e.currentTarget.value)} placeholder="8.200" /></Campo>}<Campo t="¿Algo que contar?"><input value={v.nota} maxLength={300} onInput={(e) => pon('nota')(e.currentTarget.value)} placeholder="Cena fuera…" autocomplete="off" /></Campo></div>
       <Boton type="submit">Cerrar el día</Boton>
     </form>)

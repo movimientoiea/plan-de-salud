@@ -32,6 +32,12 @@ export function Esfera({ puntos, hechos = [], toca = -1, n, de, dice, reposo, ta
       <div class="centro" aria-hidden="true"><b style={{ fontSize: `${letra}px` }}>{n}</b><span>{de}</span></div>
     </div>)
 }
+// El disco del día: la plomada cuelga. Si queda algo en tu mano se ladea y se pone roja; si no, cuelga recta y en grafito, aunque te hayas pasado
+export const EsferaDia = ({ n, ang = 0, dice, talla = 350 }) => (
+  <div class={`esfera del-dia ${n ? '' : 'reposo'}`} role="img" aria-label={dice} style={{ '--talla': `${talla}px` }}>
+    <div class="metal"><svg viewBox="0 0 350 350" aria-hidden="true"><Rayas n={12} /><path d="M175 348V315" class="s-tinta" stroke-width="6" /><Aguja a={180 - (n ? ang : 0)} punta={.76} cuerda={179} gris={!n} cae /></svg></div>
+    <div class="centro" aria-hidden="true"><b style={{ fontSize: '72px' }}>{n}</b><span>por hacer</span></div>
+  </div>)
 // La esfera del esfuerzo: se toca, se arrastra o se mueve con las flechas
 export function EsferaEsfuerzo({ valor, alCambiar }) {
   const ref = useRef(), tira = useRef(false), S = 350, R = 175, paso = 290 / 9, A = (i) => -145 + (i - 1) * paso

@@ -7,7 +7,9 @@ export const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent)
 export const puede = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 // Encendidos en este aparato: hay permiso y hay suscripción
 export const aqui = signal(null)
-export const deSerie = (hora) => ({ si: true, antojo: { si: true, h: hora == null ? '17:30' : `${String(hora - 1).padStart(2, '0')}:45` }, noche: { si: true, h: '22:00' }, medirse: { si: true, d: medidas.value[0] ? new Date(medidas.value[0].fecha + 'T12:00').getDay() : 1, h: '08:00' } })
+// El del siguiente paso, encendido de serie para quien ya tenía avisos
+export const PASO = { si: true, h: '19:00' }
+export const deSerie = (hora) => ({ si: true, antojo: { si: true, h: hora == null ? '17:30' : `${String(hora - 1).padStart(2, '0')}:45` }, paso: PASO, noche: { si: true, h: '22:00' }, medirse: { si: true, d: medidas.value[0] ? new Date(medidas.value[0].fecha + 'T12:00').getDay() : 1, h: '08:00' } })
 const bytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 const llama = async (accion) => { const r = await nube.functions.invoke('avisar', { body: { accion } }); if (r.error) throw new Error('red'); return r.data }
 let clave = null

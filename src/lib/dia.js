@@ -1,0 +1,57 @@
+// Lo de hoy, junto: comida, pasos, sueño, entreno y turno. De aquí cuelgan «Tu día», «El siguiente paso» y «Me voy a salir»
+import { cuentas } from '../pantallas/comida.jsx'
+import { nutre } from './alimentos.js'
+import { entrena, minutos } from './calculo.js'
+import { dias, guardarDia, hechos, medidas, perfil } from './datos.js'
+import { hoy, suma } from './fechas.js'
+import { fiestaDe } from './fiestas.js'
+import { ocupa } from './frente.js'
+import { decidir } from './motor.js'
+import { deSalud } from './salud.js'
+import { ahoraMismo, turnoDe } from './turno.js'
+
+export const ajuste = (f = hoy()) => dias.value[f]?.ajuste ?? {}
+export const ponAjuste = (c, f = hoy()) => guardarDia(f, { ajuste: { ...ajuste(f), ...c } })
+// Las molestias siguen hasta que digas que ya estás bien: al día siguiente no se da por hecho
+export function molesta(f = hoy()) { const x = Object.values(dias.value).filter((d) => d.fecha <= f && d.ajuste?.molesta != null).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]; return !!x?.ajuste.molesta }
+
+// ---------- Tres toques ----------
+// Con el estrés se cierran: es la marca de que están dados. Lo que se dijo por la mañana no se vuelve a preguntar por la noche
+export const tocado = (f = hoy()) => dias.value[f]?.estres != null
+export const suenoDe = (f = hoy()) => deSalud(f).sueno ?? (dias.value[f]?.sueno != null ? Number(dias.value[f].sueno) : null)
+export const pasosDeHoy = (f = hoy()) => deSalud(f).pasos ?? dias.value[f]?.pasos ?? null
+
+// ---------- La comida ----------
+const planDe = (c) => nutre(c.opciones[c.r.base] ?? c.o).kcal
+// Lo de más: lo que comiste fuera del plan y la diferencia de lo cambiado. Una comida libre o de fiesta no se cuenta
+export function excesoDe(f = hoy()) {
+  const { comidas, dia } = cuentas(f)
+  return Math.max(0, Math.round(comidas.filter((c) => !c.libre && !c.fiesta && (c.hecha || c.r.base != null)).reduce((s, c) => s + c.n.kcal - planDe(c), 0) + (dia.extras ?? []).reduce((s, x) => s + x.kcal, 0)))
+}
+// Otra opción de la misma comida de su dieta, más ligera y con casi la misma proteína. Nunca menos comida que la que pone el plan
+// Al salir vale cualquiera de las que quedan, menos la que se hace fuera («fuera»)
+export function ligeraDe(f = hoy(), sale = false, fuera = null) {
+  const l = cuentas(f).comidas.filter((c) => !c.hecha && !c.fiesta && !fuera?.test(c.nombre) && !c.r.alimentos && c.r.base == null && c.opciones.length > 1), otra = (c) => c.opciones.map((o, i) => ({ i, o, n: nutre(o) })).filter((x) => x.i !== c.op && x.n.p >= nutre(c.o).p * .9 && nutre(c.o).kcal - x.n.kcal >= 40).sort((a, b) => a.n.kcal - b.n.kcal)[0]
+  const c = l.findLast((x) => (sale || /cena/i.test(x.nombre)) && otra(x)); if (!c) return null
+  const op = otra(c)
+  return { comida: c.nombre, op: op.i, de: c.op, o: op.o, kcal: Math.round(nutre(c.o).kcal - op.n.kcal) }
+}
+export function ponLigera(l, f = hoy()) { const { menu, dia } = cuentas(f), r = dia.comidas?.[l.comida] ?? {}; return guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [l.comida]: { ...r, op: l.op, base: l.de, alimentos: null } } }) }
+
+// ---------- Todo junto ----------
+export function hoyMismo(f = hoy(), d = new Date()) {
+  const ent = hechos.value.filter((e) => e.fecha === f), t = ahoraMismo(f, d.getHours() * 60 + d.getMinutes()), a = ajuste(f), fi = fiestaDe(f), c = cuentas(f), turno = t?.t ?? turnoDe(f), h = d.getHours() + d.getMinutes() / 60
+  const trabaja = turno === 'noche' ? h >= 20 || t?.f !== f : turno === 'dia' && h >= 8 && h < 20
+  return {
+    hora: h, exceso: excesoDe(f), plan: Math.round(c.meta.kcal), kg: perfil.value?.peso_kg ?? medidas.value.find((m) => m.kg)?.kg ?? null, pasos: pasosDeHoy(f), sueno: suenoDe(f),
+    entreno: ent.some(entrena), paseo: ent.filter((e) => !entrena(e)).reduce((s, e) => s + minutos(e), 0), turno, trabaja, noche: turno === 'noche' || turnoDe(suma(f, -1)) === 'noche',
+    ligera: ligeraDe(f), salida: a.salida ? a.salida.kcal : 0, molesta: molesta(f), no: !!a.no, calla: !!fi || ocupa(f),
+  }
+}
+export const tuDia = (f = hoy()) => decidir(hoyMismo(f))
+// Lo que necesita el servidor para el aviso, y nada más: cambia solo cuando cambia la cuenta
+export function notaParaElAviso(f = hoy()) {
+  const d = hoyMismo(f), n = { e: d.exceso, l: d.ligera ? { comida: d.ligera.comida, kcal: d.ligera.kcal } : null, plan: d.plan }, v = ajuste(f).nota
+  const igual = v && v.e === n.e && v.plan === n.plan && v.l?.comida === n.l?.comida && v.l?.kcal === n.l?.kcal
+  if (!igual && (v || n.e)) return ponAjuste({ nota: n }, f)
+}
