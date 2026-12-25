@@ -1,5 +1,6 @@
 // «¿Voy bien?»: las cuentas y las frases, con datos inventados. node pruebas/voy.mjs
 import { constancia, cuandoLlegas, cuerpo, deprisa, descanso, fuerza, mejorDe, revisa } from '../src/lib/rumbo.js'
+import { objetivoDePerfil, objetivoEnClaro, personaDe } from '../src/lib/de-app.js'
 import { suma, dias } from '../src/lib/fechas.js'
 let ok = 0; const mal = [], ve = (n, c, x = '') => { if (c) ok++; else { mal.push(n); console.log('  MAL:', n, JSON.stringify(x)) } }
 const D = '2027-02-10', B = { que: 'bajar', kg: 60 }
@@ -58,4 +59,10 @@ const NO = (h, n = 28, mas) => junta(descanso({ noches: Array.from({ length: n }
 r = NO(7, 2); ve('pocas noches', r.k === 'falta' && /dos/.test(r.d), r); r = NO(7.2); ve('bien', r.k === 'bien'); r = NO(6.33); ve('flojea', r.t === 'Aquí flojeas' && /6\u00a0h 20/.test(r.d) && /media hora/.test(r.haz), r); r = NO(5); ve('duerme poco', r.t === 'Duermes poco' && /médico/.test(r.haz)); r = NO(7.2, 28, { quiere: 8 }); ve('según lo que quiere', r.k === 'ojo' && /Quieres 8\u00a0h/.test(r.d), r); r = NO(6.5, 28, { noche: true }); ve('la siesta cuenta', /siesta/.test(r.haz)); r = NO(null); ve('sin horas', r.k === 'falta' && /cero/.test(r.d)); r = NO(7, 56); ve('ocho semanas', r.l.length === 8 && r.l.every((x) => x.h === null || Math.abs(x.h - 7) < .01), r.l)
 
 for (const x of todo) { const t = `${x.t} ${x.d} ${x.haz}`; if (NUNCA.test(t)) ve('palabra prohibida', false, t); else ok++; if (x.t.length > 42) ve('titular largo', false, x.t) }
+// Un solo objetivo: manda el de «¿Voy bien?», y a la IA no le llegan dos cosas opuestas
+const OP = { objetivo: 'Ganar músculo', rumbo: { que: 'bajar', kg: 60 } }
+ve('manda «¿Voy bien?»', objetivoDePerfil(OP) === 'bajar' && personaDe(OP).deficit === true); ve('sin él, sus palabras', objetivoDePerfil({ objetivo: 'Ganar músculo', rumbo: { sueno: 7 } }) === 'ganar'); ve('sin nada', objetivoDePerfil(null) === null)
+r = objetivoEnClaro(OP); ve('a la IA, sin las palabras que lo contradicen', r.objetivo === 'perder grasa' && r.objetivo_con_sus_palabras === null, r)
+r = objetivoEnClaro({ objetivo: 'Bajar barriga sin perder músculo', rumbo: { que: 'bajar' } }); ve('y con ellas si dicen lo mismo', r.objetivo === 'perder grasa' && /barriga/.test(r.objetivo_con_sus_palabras), r)
+r = objetivoEnClaro({ objetivo: 'Llegar bien al verano', rumbo: { que: 'dos' } }); ve('o si no dicen nada claro', r.objetivo === 'perder grasa y ganar músculo' && /verano/.test(r.objetivo_con_sus_palabras), r)
 console.log(`voy: ${ok} bien, ${mal.length} mal`); process.exit(mal.length ? 1 : 0)

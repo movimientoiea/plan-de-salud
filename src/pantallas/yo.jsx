@@ -20,6 +20,8 @@ import { casa } from '../lib/historia.js'
 import { GUIAS, busca } from '../lib/ayuda.js'
 import { ve as veGuia } from './ayuda.jsx'
 import { papelera } from '../lib/papelera.js'
+import { rumboPara } from '../lib/voy.js'
+import { sinPeso } from '../lib/rumbo.js'
 import { TAMANOS, delMovil, elegida, elige, tamano } from '../lib/letra.js'
 
 // Dichas así, las reglas saben qué mirar (objetivoDe, en de-app.js)
@@ -34,8 +36,10 @@ export function Datos({ alAcabar }) {
     const peso = leerNum(v.peso); let alt = leerNum(v.altura); if (alt && alt < 3) alt = alt * 100
     if (!peso || peso < 30 || peso > 300) return setMal('Pon tu peso en kilos: sin él no puedo calcular las calorías.')
     if (alt && (alt < 100 || alt > 250)) return setMal('Revisa la altura: en centímetros, como 178.')
-    await guardarPerfil({ nombre: v.nombre.trim() || null, nacimiento: v.nacimiento || null, sexo: v.sexo, altura_cm: alt || null, peso_kg: Math.round(peso * 100) / 100, dias_semana: v.dias, objetivo: v.objetivo.trim() || null, cuidado: v.cuidado.trim() || null, calentamiento_min: v.cal, sesion_min: Math.max(10, v.ses) })
-    avisar('Guardado'); alAcabar?.()
+    const kilos = Math.round(peso * 100) / 100, rumbo = v.objetivo.trim() !== (p.objetivo ?? '') ? rumboPara(v.objetivo, kilos) : null
+    await guardarPerfil({ ...(rumbo ? { rumbo } : {}), nombre: v.nombre.trim() || null, nacimiento: v.nacimiento || null, sexo: v.sexo, altura_cm: alt || null, peso_kg: kilos, dias_semana: v.dias, objetivo: v.objetivo.trim() || null, cuidado: v.cuidado.trim() || null, calentamiento_min: v.cal, sesion_min: Math.max(10, v.ses) })
+    if (rumbo) avisar('Guardado. También en «¿Voy bien?»', ...(sinPeso(rumbo.que) ? [] : ['Poner peso', () => ir('/progreso')])); else avisar('Guardado')
+    alAcabar?.()
   }
   return (
     <form class="datos-form" onSubmit={envia}>

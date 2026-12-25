@@ -7,7 +7,8 @@ import { conf, enFiestas } from './fiestas.js'
 import { ocupa } from './frente.js'
 import { frena } from './fuerza.js'
 import { maloDe, metaDe, planDe } from './plan.js'
-import { constancia, cuerpo, descanso, fuerza } from './rumbo.js'
+import { FRASE, constancia, cuerpo, descanso, fuerza } from './rumbo.js'
+import { DE_RUMBO, objetivoDe } from './de-app.js'
 import { semanaDe } from './semana.js'
 import { horasDe, puestos } from './turno.js'
 
@@ -31,4 +32,10 @@ const HACE = {
 export function respuestas(dia = hoy()) {
   return Object.fromEntries(PREGUNTAS.map(([k]) => { const r = HACE[k](dia); return [k, ocupa(dia) && ['ojo', 'igual'].includes(r.k) ? { ...r, haz: 'Nada nuevo por ahora: un solo frente cada vez. Esto puede esperar.' } : r] }))
 }
-export const guardarRumbo = (r) => guardarPerfil({ rumbo: r })
+// Hay un solo objetivo: el de aquí y el de «Tus datos» se cambian a la vez, para que la app no aconseje dos cosas opuestas
+export const guardarRumbo = (r, palabras) => { const dice = objetivoDe(perfil.value?.objetivo); return guardarPerfil({ rumbo: r, ...(palabras !== undefined ? { objetivo: palabras } : r?.que && dice && dice !== DE_RUMBO[r.que] ? { objetivo: FRASE[r.que] } : {}) }) }
+// Lo que hay que cambiar aquí si en «Tus datos» dice otra cosa. El peso al que quería llegar ya no vale: se vuelve a preguntar
+export function rumboPara(palabras, kg) {
+  const r = elRumbo(), dice = objetivoDe(palabras), que = dice && Object.keys(DE_RUMBO).find((k) => DE_RUMBO[k] === dice)
+  return r?.que && que && que !== r.que ? { ...r, que, kg: null, desde: { f: hoy(), kg } } : null
+}

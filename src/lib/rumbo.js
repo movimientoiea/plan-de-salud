@@ -4,6 +4,8 @@
 import { ejercicios, mismo } from './calculo.js'
 import { dias as entre, di, enLetra, hace, lunes, mayus, num, suma } from './fechas.js'
 
+// Lo mismo, dicho en «Tus datos»
+export const FRASE = { bajar: 'Perder grasa', ganar: 'Ganar músculo', dos: 'Perder grasa y ganar músculo', mantener: 'Mantenerme en forma' }
 export const QUE = [['bajar', 'Perder grasa'], ['ganar', 'Ganar músculo'], ['dos', 'Las dos cosas'], ['mantener', 'Mantenerme']]
 export const N = { pesadas: 5, dias: 14, viejo: 21, ritmo: .01, quieto: .0015, cumple: .75, sabe: 5, sube: 1.01, cae: .95, noches: 4, sueno: 7, poco: 6, sano: 18.5 }
 const media = (l) => l.reduce((s, n) => s + n, 0) / l.length

@@ -13,6 +13,15 @@ export function objetivoDe(texto) {
   const gana = /\b(ganar|coger|aumentar|subir|hipertrofia|volumen|ponerme fuerte|mas (musculo|fuerza|masa))\b/.test(t)
   return baja && gana ? 'las dos' : baja ? 'bajar' : gana ? 'ganar' : /\bmanten\w+\b/.test(t) ? 'mantener' : null
 }
+// Manda el que puso en «¿Voy bien?» (perfil.rumbo.que). Si no, el de sus datos, con sus palabras
+export const DE_RUMBO = { bajar: 'bajar', ganar: 'ganar', dos: 'las dos', mantener: 'mantener' }
+export const objetivoDePerfil = (p) => DE_RUMBO[p?.rumbo?.que] ?? objetivoDe(p?.objetivo)
+// Para contárselo a la IA: el ya resuelto y, aparte, sus palabras, salvo que digan lo contrario
+const EN_CLARO = { bajar: 'perder grasa', ganar: 'ganar músculo', 'las dos': 'perder grasa y ganar músculo', mantener: 'mantenerse' }
+export function objetivoEnClaro(p) {
+  const o = objetivoDePerfil(p), dice = objetivoDe(p?.objetivo), suyo = String(p?.objetivo ?? '').trim().slice(0, 300)
+  return { objetivo: EN_CLARO[o] ?? null, objetivo_con_sus_palabras: suyo && (!dice || dice === o) ? suyo : null }
+}
 // Qué músculos se tocan con cuidado según lo que ha apuntado. Las mismas zonas que ZONAS en src/lib/fuerza.js: prueba.mjs mira que no se separen
 const ZONAS = [
   [/rodilla|menisco|rotul|cruzado/, ['cuadriceps', 'femoral', 'gluteo', 'gemelo']], [/hombro|manguito|supraespinoso|clavicula/, ['hombros', 'pecho']], [/espalda|lumbar|lumbago|hernia|ciatica|discal/, ['lumbar', 'espalda']],
@@ -25,7 +34,7 @@ export function cuidaDe(cuidado) {
   return l.length ? l : TODOS // hay algo apuntado y no se sabe de qué parte es: cuidado con todo
 }
 export function personaDe(perfil, { fecha, kg = null, gasto = null } = {}) {
-  const p = perfil ?? {}, objetivo = objetivoDe(p.objetivo)
+  const p = perfil ?? {}, objetivo = objetivoDePerfil(p)
   const nace = p.nacimiento, edad = nace && fecha ? Number(fecha.slice(0, 4)) - Number(nace.slice(0, 4)) - (fecha.slice(5) < nace.slice(5, 10) ? 1 : 0) : null
   return { kg: n(kg ?? p.peso_kg), altura: n(p.altura_cm), edad, sexo: ['h', 'm'].includes(p.sexo) ? p.sexo : null, objetivo, deficit: objetivo === 'bajar' || objetivo === 'las dos', fuerza: n(p.dias_semana), diasEntreno: n(p.dias_semana), cuida: cuidaDe(p.cuidado), ...(gasto?.kcal ? { gasto } : {}) }
 }

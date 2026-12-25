@@ -53,8 +53,8 @@ export function Objetivo({ alAcabar }) {
   const envia = async (e) => {
     e.preventDefault()
     const kg = leerNum(v.kg), no = revisa({ que: v.que, kg }, { ahora: Number(ahora), altura: Number(perfil.value?.altura_cm) }); if (no) return setMal(no)
-    const antes = elRumbo(), igual = antes?.que === v.que && (antes.kg ?? null) === kg
-    await guardarRumbo({ que: v.que, kg, sueno: v.sueno, desde: igual && antes.desde ? antes.desde : { f: hoy(), kg: Number(ahora) } }); alAcabar(); avisar('Objetivo guardado', antes ? 'Deshacer' : undefined, antes ? () => guardarRumbo(antes) : undefined)
+    const antes = elRumbo(), palabras = perfil.value?.objetivo ?? null, igual = antes?.que === v.que && (antes.kg ?? null) === kg
+    await guardarRumbo({ que: v.que, kg, sueno: v.sueno, desde: igual && antes.desde ? antes.desde : { f: hoy(), kg: Number(ahora) } }); alAcabar(); avisar('Objetivo guardado', antes ? 'Deshacer' : undefined, antes ? () => guardarRumbo(antes, palabras) : undefined)
   }
   return (
     <form onSubmit={envia}>
