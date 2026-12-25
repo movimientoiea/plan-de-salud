@@ -8,7 +8,9 @@ import { ponTurno, turnoFijo } from './plan.js'
 import { cuentas, limpio } from '../pantallas/comida.jsx'
 import { horasDe, min, valeHora } from './turno.js'
 import { papelMenu } from './eventos.js'
-import { paraComprar } from './medidas-caseras.js'
+import { medidasDe, paraComprar } from './medidas-caseras.js'
+import { enEnvases } from './envases.js'
+import { enva } from './compra.js'
 
 const guardada = (f) => perfil.value?.turnos?.mesa?.[f] ?? null
 // La opción que tocaba esa comida, si ese día se decidió en la mesa
@@ -74,7 +76,10 @@ export function laCompra(m = laMesa()) {
 export const pesos = () => perfil.value?.turnos?.pesos ?? {}
 export const ponPeso = (id, g) => { const { [id]: _, ...l } = pesos(); return guardarPerfil({ turnos: { ...perfil.value?.turnos, pesos: g ? { ...l, [id]: g } : l } }) }
 // En lo que se coge de la estantería. La carne, el pescado y la verdura, en gramos o kilos
-export const lleva = (x) => paraComprar(x.n, x.gr, pesos()) ?? enGramos(x)
+const envase = (x) => { const m = medidasDe(x.n, pesos())[0]; return enEnvases(x.n, x.gr, { propios: enva(perfil.value?.compra), pieza: m?.g }) }
+export const lleva = (x) => envase(x)?.t ?? paraComprar(x.n, x.gr, pesos()) ?? enGramos(x)
+// Lo que hace falta de verdad, si el envase trae otra cosa. Si con menos de medio basta, puede que aún quede en casa
+export const hace = (x) => { const e = envase(x); if (!e || Math.abs(e.hay - e.hace) < 1) return; return `Te ${e.u && e.hace === 1 ? 'hace' : 'hacen'} falta ${e.u ? e.hace : enGramos(x)}${!e.u && e.hace <= e.hay / 2 ? ': mira si te queda' : ''}` }
 const enGramos = (x) => x.gr >= 1000 ? `${(Math.round(x.gr / 100) / 10).toLocaleString('es-ES')} kg` : `${Math.round(x.gr)} g`
 // Lo ya cogido se queda en este móvil y se olvida a la semana
 const K = 'plan-cogido'

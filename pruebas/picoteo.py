@@ -45,7 +45,7 @@ async def main():
         t=await con(malos([1,3,5,7,9,30]),regla=g(15)); await pg.wait_for_timeout(600); ve('si no ayuda, se calla sola', 'No está ayudando' in t and R()['aviso'] is False and 'Ya no te aviso' in t, (t[:500],R()))
         # 5. El aviso, con la hora de verdad
         ya=dt.datetime.now(); h=(ya+dt.timedelta(minutes=13)).strftime('%H:%M')
-        def avisa(r): pide('/_poner',{'limpia':['dias','avisos_hechos'],'perfil':{'turnos':None,'regla':r,'avisos':{'si':True,'antojo':{'si':True,'h':'00:01' if ya.hour>2 else '23:50'}}}}); ronda(); return [x['que'] for x in pide('/_ver')['T']['avisos_hechos']]
+        def avisa(r): pide('/_poner',{'limpia':['dias','avisos_hechos'],'perfil':{'turnos':None,'regla':r,'avisos':{'si':True,'paso':{'si':False},'antojo':{'si':True,'h':'00:01' if ya.hour>2 else '23:50'}}}}); ronda(); return [x['que'] for x in pide('/_ver')['T']['avisos_hechos']]
         ve('avisa un cuarto de hora antes de su hora', avisa(dict(g(2),h=h))==['antojo']); ve('y callada, no', avisa(dict(g(2),h=h,aviso=False))==[])
         print('ERRORES',err); print(f'OK {ok} · MAL {mal}'); await b.close()
 asyncio.run(main())

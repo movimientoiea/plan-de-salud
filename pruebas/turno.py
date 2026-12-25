@@ -65,7 +65,7 @@ async def main():
         await pg.goto(U+'?v=4#/yo'); await pg.wait_for_timeout(500); await pg.get_by_role('switch',name='Mis turnos').click(); await pg.wait_for_timeout(500); await pg.goto(U+'?v=4#/hoy'); await pg.wait_for_timeout(500); ve('apagados, no queda nada', await pg.locator('.de-turno').count()==0 and 'Noche de sala' not in await T())
         # 5. Los avisos van a las horas del turno. Se prueba con la hora de verdad
         ya=dt.datetime.now(); h=(ya-dt.timedelta(minutes=2)).strftime('%H:%M'); lejos='00:01' if ya.hour>2 else '23:50'
-        def pon(turnos,dd): pide('/_poner',{'limpia':['dias','avisos_hechos','avisos'],'perfil':{'turnos':turnos,'avisos':{'si':True,'antojo':{'si':True,'h':lejos},'noche':{'si':True,'h':lejos}}}}); pide('/_sembrar',{'dias':[dict(id=str(uuid.uuid4()),fecha=F(f),menu=None,comidas={},extras=[],antojos=[],suplementos={},turno=x) for f,x in dd]})
+        def pon(turnos,dd): pide('/_poner',{'limpia':['dias','avisos_hechos','avisos'],'perfil':{'turnos':turnos,'avisos':{'si':True,'paso':{'si':False},'antojo':{'si':True,'h':lejos},'noche':{'si':True,'h':lejos}}}}); pide('/_sembrar',{'dias':[dict(id=str(uuid.uuid4()),fecha=F(f),menu=None,comidas={},extras=[],antojos=[],suplementos={},turno=x) for f,x in dd]})
         que=lambda: sorted(x['que'] for x in pide('/_ver')['T']['avisos_hechos'])
         pon({'si':True,'dia':{'mala':h}},[(HOY,'dia')]); ronda(); ve('la hora mala del turno avisa', que()==['antojo'], que())
         pon({'si':False,'dia':{'mala':h}},[(HOY,'dia')]); ronda(); ve('con los turnos apagados, no', que()==[], que())

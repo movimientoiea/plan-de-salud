@@ -1,6 +1,9 @@
 // La compra con lo tuyo y la historia de cada ejercicio: las cuentas, con datos inventados. node pruebas/compra.mjs
 import { TOPE, anade, cadaSemana, coge, enCasa, limpia, ponCasa, quita, reparte, trocea, tuyo } from '../src/lib/compra.js'
 import { casa, claveDe, cuenta, enCorto, losEjercicios } from '../src/lib/historia.js'
+import { ENVASES, enEnvases, envaseDe, tamano, vale } from '../src/lib/envases.js'
+import { enva, ponEnva } from '../src/lib/compra.js'
+import { ALIMENTOS } from '../src/lib/alimentos.js'
 import { suma } from '../src/lib/fechas.js'
 let ok = 0; const mal = [], ve = (n, c, x = '') => { if (c) ok++; else { mal.push(n); console.log('  MAL:', n, JSON.stringify(x)) } }
 const D = '2027-02-10', ns = (c, d = D) => tuyo(c, d).map((x) => x.n + (x.si ? '*' : ''))
@@ -35,4 +38,10 @@ ve('lo que no marcaste no cuenta', losEjercicios([e(2, x('A', 40, { hecho: true 
 const dos = losEjercicios([e(2, x('A', 40), x('A', 45), x('A', 42))])[0]; ve('dos veces el mismo día, una con lo mayor', dos.veces === 1 && dos.ultima.kg === 45, dos); ve('sin entrenos', !losEjercicios([]).length); ve('entrenos raros', !losEjercicios([{ id: 'z', fecha: D }, { id: 'y', fecha: D, bloques: [{}] }]).length)
 ve('busca', casa('Press banca', 'pre ban') && casa('Remo con máquina', 'maquina') && casa('Sentadilla', 'SENTA') && !casa('Press banca', 'anca') && !casa('Remo', 'remo alto') && casa('Remo', '  '))
 for (const y of L) for (const t of [cuenta(y), enCorto(y)]) ve('nada roto en las frases', !/NaN|undefined|null| {2}/.test(t), t)
+// ---------- En envases enteros ----------
+const E = (n, g, o) => enEnvases(n, g, o)?.t.replace(/\u00a0/g, ' ') ?? null
+for (const [n, g, o, t] of [['Copos de avena', 350, , '1 paquete de 500 g'], ['Copos de avena', 501, , '1 paquete de 500 g'], ['Copos de avena', 560, , '2 paquetes de 500 g'], ['Arroz integral (crudo)', 420, , '1 paquete de 1 kg'], ['Arroz integral cocido', 420, , null], ['Pasta cocida', 300, , null], ['Garbanzos cocidos', 300, , '1 bote de 400 g'], ['Guiso de lentejas', 300, , null], ['Leche desnatada', 1400, , '2 briks de 1 l'], ['Bebida de almendra sin azúcar', 200, , '1 brik de 1 l'], ['Queso fresco batido 0 %', 750, , '2 tarrinas de 500 g'], ['Huevo', 840, { pieza: 60 }, '1 docena y media'], ['Huevo', 300, { pieza: 60 }, 'media docena'], ['Huevo', 720, { pieza: 60 }, '1 docena'], ['Huevo', 1400, { pieza: 60 }, '2 docenas'], ['Huevo', 840, { pieza: 60, propios: { huevo: 10 } }, '20 huevos'], ['Yogur +proteínas natural', 840, { pieza: 120 }, '2 packs de 4'], ['Yogur griego', 400, { pieza: 120 }, null], ['Atún al natural', 224, { pieza: 56 }, '2 packs de 3'], ['Huevo', 300, , null], ['Copos de avena', 900, { propios: { avena: 1000 } }, '1 paquete de 1 kg'], ['Copos de avena', 900, { propios: { avena: -4 } }, '2 paquetes de 500 g'], ['Pechuga de pollo', 900, , null], ['Merluza', 400, , null], ['Tomate', 400, , null], ['Avena', 0, , null], ['', 100, , null]]) ve(`${n}, ${g}`, E(n, g, o) === t, E(n, g, o))
+for (const a of ALIMENTOS) for (const g of [1, 90, 333, 1500]) { const x = enEnvases(a.n, g, { pieza: 60 }); if (x) ve('nunca menos de lo que hace falta', x.hay >= x.hace * .98 && /\S/.test(x.t) && !/null|undefined|NaN/.test(x.t), [a.n, g, x]) }
+ve('ids sin repetir', new Set(ENVASES.map((x) => x.id)).size === ENVASES.length); ve('los de serie valen', ENVASES.every((x) => vale(x, x.g))); ve('tres huevos y medio, no', !vale(envaseDe('Huevo'), 3.5)); ve('tamaño', tamano(envaseDe('Leche desnatada', { leche: 1500 })) === '1,5\u00a0l')
+let ev = ponEnva({ l: [{ t: 'Café' }], casa: ['x'] }, { avena: 1000, leche: null }); ve('se guarda sin tocar lo demás', enva(ev).avena === 1000 && !('leche' in ev.env) && ev.l.length === 1 && ev.casa.length === 1, ev); ve('y sobrevive a cambiar la lista', enva(anade(ev, 'leche', D).c).avena === 1000 && enva(ponCasa(ev, 'y', true)).avena === 1000); ve('si no queda ninguno, se va', !('env' in ponEnva(ev, {}))); ve('lo roto no rompe', Object.keys(enva({ env: [3] })).length === 0)
 console.log(`${ok} bien, ${mal.length} mal`); process.exit(mal.length ? 1 : 0)
