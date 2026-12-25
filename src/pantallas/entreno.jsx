@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, BotonFoto, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, ir, useReloj, volver } from '../piezas/basicas.jsx'
 import { EsferaEsfuerzo, Espera, Marca, Margen, Peso } from '../piezas/marca.jsx'
 import { Choques, Elige, Pizarra, cambiaEn, elQueToca, hecho } from '../piezas/pizarra.jsx'
-import { ESFUERZO, TIPOS, calorias, ejercicios, kcalDe } from '../lib/calculo.js'
+import { DE_TABLA, ESFUERZO, TIPOS, calorias, ejercicios, kcalDe } from '../lib/calculo.js'
 import { avisar, cambiarFoto, cerrarEntreno, fotoDe, guardar, hechos, nuevoEntreno, pedirIA, pensando, perfil, primeraBajada, releer, toast, todos } from '../lib/datos.js'
 import { RAYA, propuesta, seriesDe } from '../lib/fuerza.js'
 import { cuando, di, enLetra, hoy, leerNum, lista, mayus, minus, num } from '../lib/fechas.js'
@@ -11,6 +11,7 @@ import { comoVa } from '../lib/refuerzo.js'
 import { prepararFoto } from '../lib/foto.js'
 import { ComoVa } from '../piezas/refuerzo.jsx'
 import { Dia, alDia } from '../piezas/dia.jsx'
+import { FichaPaseo } from './paseo.jsx'
 
 export const FALLOS = {
   no_se_lee: 'No he encontrado un entreno en la foto.', sin_clave: 'Falta la clave de la IA. En cuanto esté puesta, lo leo solo.', clave_mala: 'La clave de la IA no vale: hay que poner otra.',
@@ -19,7 +20,7 @@ export const FALLOS = {
 export function Entreno({ id }) {
   const e = todos.value.find((x) => x.id === id && !x.borrado)
   if (!e) return <main class="pantalla"><Cabecera titulo={primeraBajada.value ? 'Este entreno ya no está' : 'Buscando tu entreno…'} atras="/entrenos" /></main>
-  return e.fase === 'hecho' ? <Ficha e={e} /> : <Sesion e={e} />
+  return e.tipo === 'andar' ? <FichaPaseo e={e} /> : e.fase === 'hecho' ? <Ficha e={e} /> : <Sesion e={e} />
 }
 
 // Cambiarlo de día no vuelve a gastar IA: el análisis habla de lo que hiciste, no de cuándo
@@ -127,7 +128,7 @@ export function Cerrar({ id }) {
         <p class="total"><span>En total</span><b>{v.calentamiento_min + v.tabla_min} min</b></p>
       </div>
       {faltan.map((x, i) => <Elige key={x.k} x={x} hecho explica={!i} alElegir={(c) => guardar('entrenos', { id: e.id, bloques: cambiaEn(e.bloques, x.k, { ...c, hecho: ejercicios(e).some((y) => y.hecho) }) })} />)}
-      <section><h2>Tipo de entreno</h2><Fichas etiqueta="Tipo de entreno" opciones={Object.entries(TIPOS)} valor={tipo} alCambiar={(t) => set({ ...v, tipo: t })} /></section>
+      <section><h2>Tipo de entreno</h2><Fichas etiqueta="Tipo de entreno" opciones={DE_TABLA} valor={tipo} alCambiar={(t) => set({ ...v, tipo: t })} /></section>
       <Campo t="Nombre"><input value={v.titulo} maxLength={120} onInput={(x) => set({ ...v, titulo: x.currentTarget.value })} /></Campo>
       {mas ? <div class="extra">
         <Campo t="¿Algo que contar?" ayuda="Una molestia, un ejercicio que cambiaste, cómo dormiste…"><textarea rows={3} maxLength={2000} value={v.nota} onInput={(x) => set({ ...v, nota: x.currentTarget.value })} /></Campo>

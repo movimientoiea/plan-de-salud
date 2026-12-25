@@ -1,10 +1,22 @@
 import { hoy, lunes, suma, dias } from './fechas.js'
 
-export const TIPOS = { fuerza: 'Fuerza', circuito: 'Circuito', mixto: 'Mixto', cardio: 'Cardio', movilidad: 'Movilidad' }
+export const TIPOS = { fuerza: 'Fuerza', circuito: 'Circuito', mixto: 'Mixto', cardio: 'Cardio', movilidad: 'Movilidad', andar: 'Paseo' }
+// Lo que se puede elegir para una tabla. Andar va aparte: se apunta con minutos y ritmo
+export const DE_TABLA = Object.entries(TIPOS).filter(([k]) => k !== 'andar')
 // MET según el esfuerzo (4, 7 y 9). Compendio de Actividad Física para adultos, 2024: pesas 3,5 / 5 / 6; circuito 3,5 / 5 / 7,5;
 // elíptica y remo 5 / 7,3 / 9; estiramientos y pilates 2,3 / 2,8. «Mixto» es la media de pesas y circuito.
 const MET = { fuerza: [3.5, 5, 6], circuito: [3.5, 5, 7.5], mixto: [3.5, 5, 6.75], cardio: [5, 7.3, 9], movilidad: [2.3, 2.6, 2.8] }
+// Andar, por ritmo, en el mismo Compendio: 3,2 a 3,9 km/h (17152), 4,5 a 5,5 (17190) y 5,6 a 6,3 (17200)
+export const RITMOS = [
+  { k: 'suave', t: 'De paseo', d: 'Sin prisa, mirando escaparates.', e: 2, met: 2.8 },
+  { k: 'medio', t: 'A buen paso', d: 'Como si llegaras algo justo. Puedes hablar sin problema.', e: 4, met: 3.8 },
+  { k: 'vivo', t: 'Rápido', d: 'Andando para hacer ejercicio. Hablar ya cuesta un poco.', e: 6, met: 4.8 },
+]
+export const ritmoDe = (e) => RITMOS.findLast((x) => (e.esfuerzo || 0) >= x.e) ?? RITMOS[0]
+// Un paseo suma minutos y calorías, pero no gasta uno de tus días de entreno: ni el objetivo, ni la racha, ni los logros
+export const entrena = (e) => e.tipo !== 'andar'
 export function met(tipo, e) {
+  if (tipo === 'andar') return ritmoDe({ esfuerzo: e }).met
   const [a, b, c] = MET[tipo] ?? MET.fuerza
   return e <= 4 ? a : e <= 7 ? a + (b - a) * (e - 4) / 3 : e < 9 ? b + (c - b) * (e - 7) / 2 : c
 }
@@ -28,11 +40,11 @@ export const mismo = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/
 export function semana(hechos, dia = hoy()) {
   const l = lunes(dia)
   return ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((letra, i) => {
-    const f = suma(l, i), del = hechos.filter((e) => e.fecha === f)
+    const f = suma(l, i), del = hechos.filter((e) => e.fecha === f && entrena(e))
     return { letra, fecha: f, hoy: f === dia, futuro: f > dia, n: del.length, min: del.reduce((s, e) => s + minutos(e), 0), esfuerzo: del.length ? Math.max(...del.map((e) => e.esfuerzo || 1)) : 0 }
   })
 }
-export const diasEntrenados = (hechos, desde, hasta) => new Set(hechos.filter((e) => e.fecha >= desde && e.fecha <= hasta).map((e) => e.fecha)).size
+export const diasEntrenados = (hechos, desde, hasta) => new Set(hechos.filter((e) => entrena(e) && e.fecha >= desde && e.fecha <= hasta).map((e) => e.fecha)).size
 // Semanas seguidas llegando a tus días. La semana en curso suma si ya has llegado, y no rompe la racha si aún no.
 export function racha(hechos, objetivo, dia = hoy()) {
   let l = lunes(dia), n = 0
@@ -77,8 +89,8 @@ export function ultimoPeso(hechos, nombre, antesDe) {
 }
 
 // ---------- Logros ----------
-export function logros(hechos, medidas, objetivo) {
-  const n = hechos.length, mk = marcas(hechos), sup = mk.reduce((s, m) => s + m.superadas, 0)
+export function logros(todos, medidas, objetivo) {
+  const hechos = todos.filter(entrena), n = hechos.length, mk = marcas(hechos), sup = mk.reduce((s, m) => s + m.superadas, 0)
   let mejor = 0, seg = 0
   if (n) { const ini = lunes(hechos.reduce((a, e) => e.fecha < a ? e.fecha : a, hechos[0].fecha)); for (let l = ini; l <= hoy(); l = suma(l, 7)) { if (diasEntrenados(hechos, l, suma(l, 6)) >= objetivo) mejor = Math.max(mejor, ++seg); else if (suma(l, 6) < hoy()) seg = 0 } }
   const L = (t, d, v, meta) => ({ t, d, v: Math.min(v, meta), meta, hecho: v >= meta })

@@ -1,28 +1,30 @@
 import { useState } from 'preact/hooks'
-import { Boton, Cabecera, Fila, Icono, ir } from '../piezas/basicas.jsx'
+import { Boton, Cabecera, Fila, Hoja, Icono, ir } from '../piezas/basicas.jsx'
 import { Chispa, Peso } from '../piezas/marca.jsx'
 import { Cuerpo, Fotos } from './cuerpo.jsx'
 import { DeComida, Semana } from './semana.jsx'
-import { TIPOS, diasEntrenados, kcalDe, logros, marcas, minutos, musculos, racha, semanas } from '../lib/calculo.js'
+import { TIPOS, diasEntrenados, entrena, kcalDe, logros, marcas, minutos, musculos, racha, semanas } from '../lib/calculo.js'
 import { aMedias, hechos, medidas, perfil } from '../lib/datos.js'
 import { di, enLetra, hace, hoy, lunes, mayus, num, suma } from '../lib/fechas.js'
 
-const cuantos = (n) => `${n} ${n === 1 ? 'entreno' : 'entrenos'}`, total = (l, f) => l.reduce((s, e) => s + f(e), 0)
+const cuantos = (n) => `${n} ${n === 1 ? 'entreno' : 'entrenos'}`, paseos = (n) => `${n} ${n === 1 ? 'paseo' : 'paseos'}`,
+  // Los paseos se cuentan aparte: suman minutos y calorías, pero no son días de entreno
+  deTodo = (l) => { const n = l.filter(entrena).length, p = l.length - n; return [n && cuantos(n), p && paseos(p)].filter(Boolean).join(' y ') || cuantos(0) }, total = (l, f) => l.reduce((s, e) => s + f(e), 0)
 const otroMes = (m, n) => { const [a, b] = m.split('-').map(Number), d = new Date(a, b - 1 + n, 1, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 const nombreMes = (m) => { const t = di(m + '-01', 'mes'); return m.slice(0, 4) === hoy().slice(0, 4) ? t.split(' ')[0] : t.replace(' de ', ' ') }
 
 // ---------- Todos los entrenos ----------
 export function Entrenos() {
-  const [mes, setMes] = useState(hoy().slice(0, 7)), l = hechos.value, este = hoy().slice(0, 7), del = l.filter((e) => e.fecha.startsWith(mes)), min = total(del, minutos), kcal = total(del, kcalDe)
+  const [mes, setMes] = useState(hoy().slice(0, 7)), l = hechos.value, este = hoy().slice(0, 7), del = l.filter((e) => e.fecha.startsWith(mes)), n = del.filter(entrena).length, min = total(del, minutos), kcal = total(del, kcalDe)
   const antes = l.find((e) => e.fecha.slice(0, 7) < mes)?.fecha.slice(0, 7), luego = l.findLast((e) => e.fecha.slice(0, 7) > mes)?.fecha.slice(0, 7) ?? (mes < este ? este : null), va = (m) => { setMes(m); scrollTo(0, 0) }
-  const DeMes = ({ m }) => { const x = l.filter((e) => e.fecha.startsWith(m)); return <Fila t={mayus(nombreMes(m))} d={x.length ? `${cuantos(x.length)}, ${num(total(x, minutos))} minutos` : 'Este mes'} b={x.length ? `${num(total(x, kcalDe))} kcal` : ''} hacer={() => va(m)} /> }
+  const DeMes = ({ m }) => { const x = l.filter((e) => e.fecha.startsWith(m)); return <Fila t={mayus(nombreMes(m))} d={x.length ? `${deTodo(x)}, ${num(total(x, minutos))} minutos` : 'Este mes'} b={x.length ? `${num(total(x, kcalDe))} kcal` : ''} hacer={() => va(m)} /> }
   return (
     <main class="pantalla">
-      <Cabecera titulo={del.length ? `${mayus(enLetra(del.length))} ${del.length === 1 ? 'entreno' : 'entrenos'}` : l.length ? 'Aún sin entrenos' : 'Tus entrenos'} dato={nombreMes(mes)} />
+      <Cabecera titulo={n ? `${mayus(enLetra(n))} ${n === 1 ? 'entreno' : 'entrenos'}` : del.length ? mayus(paseos(del.length)) : l.length ? 'Aún sin entrenos' : 'Tus entrenos'} dato={nombreMes(mes)} />
       {aMedias.value.map((e) => <a key={e.id} class="aviso info" href={`#/entreno/${e.id}`}><Icono n="barra" /><div><p><b>Uno a medias.</b> {e.titulo || 'Tu tabla'}: toca para seguir.</p></div></a>)}
-      {!l.length ? <p>Aquí verás cada entreno con su tabla, sus calorías y lo que te digo de él. Empieza por la foto, en Hoy.</p> : del.length > 0 && <p>{num(min)} minutos y {num(kcal)} kcal.</p>}
+      {!l.length ? <p>Aquí verás cada entreno con su tabla, sus calorías y lo que te digo de él. Empieza por la foto, en Hoy.</p> : del.length > 0 && <p>{num(min)} minutos y {num(kcal)} kcal{n > 0 && del.length > n && `, con ${paseos(del.length - n)}`}.</p>}
       {l.length > 0 && <Mes mes={mes} l={del} />}
-      {del.length > 0 && <p class="nota">Cada disco, un entreno. Más grande, más esfuerzo.</p>}
+      {del.length > 0 && <p class="nota">Cada disco, un entreno o un paseo. Más grande, más esfuerzo.</p>}
       {l.length > 0 && <ul class="filas">{del.map((e) => <Fila key={e.id} href={`#/entreno/${e.id}`} antes={<span class="antes"><Peso n={e.esfuerzo || 1} /><span class="solo-voz">Esfuerzo {e.esfuerzo} de 10.</span></span>} t={e.titulo || TIPOS[e.tipo]} d={`${mayus(di(e.fecha, 'dia'))}, ${minutos(e)} min`} b={`${num(kcalDe(e))} kcal`} />)}
         {antes && <DeMes m={antes} />}{luego && <DeMes m={luego} />}</ul>}
     </main>)
@@ -30,11 +32,15 @@ export function Entrenos() {
 // El mes, con un disco en cada día que has entrenado y, en rojo, hoy
 function Mes({ mes, l }) {
   const [a, m] = mes.split('-').map(Number), n = new Date(a, m, 0).getDate(), hueco = (new Date(a, m - 1, 1).getDay() + 6) % 7
-  return (
-    <div class="mes" role="group" aria-label={`${mayus(nombreMes(mes))}: ${cuantos(l.length)}`}>{[...'LMXJVSD'].map((d) => <span key={d} class="sem" aria-hidden="true">{d}</span>)}{Array.from({ length: hueco }, (_, i) => <span key={'h' + i} />)}
+  const [ve, setVe] = useState(null), varios = ve ? l.filter((e) => e.fecha === ve) : []
+  return (<>
+    <div class="mes" role="group" aria-label={`${mayus(nombreMes(mes))}: ${deTodo(l)}`}>{[...'LMXJVSD'].map((d) => <span key={d} class="sem" aria-hidden="true">{d}</span>)}{Array.from({ length: hueco }, (_, i) => <span key={'h' + i} />)}
       {Array.from({ length: n }, (_, i) => { const f = `${mes}-${String(i + 1).padStart(2, '0')}`, del = l.filter((e) => e.fecha === f), mayor = del.reduce((x, e) => (e.esfuerzo || 1) > (x?.esfuerzo || 0) ? e : x, null)
+        // Con dos o más en un día, el mayor y detrás el otro; al tocarlo, salen todos
+        if (del.length > 1) return <button key={f} type="button" class="varios" onClick={() => setVe(f)} aria-label={`${mayus(di(f, 'dia'))}: ${deTodo(del)}. Verlos`}><Peso n={mayor.esfuerzo || 1} t={26 + (mayor.esfuerzo || 1) * 2} rojo={f === hoy()} /><i aria-hidden="true">{del.length}</i></button>
         return mayor ? <a key={f} href={`#/entreno/${mayor.id}`} aria-label={`${mayus(di(f, 'dia'))}: ${mayor.titulo || TIPOS[mayor.tipo]}, esfuerzo ${mayor.esfuerzo}`}><Peso n={mayor.esfuerzo || 1} t={26 + (mayor.esfuerzo || 1) * 2} rojo={f === hoy()} /></a>
-          : f === hoy() ? <span key={f}><i class="hoy">{i + 1}</i></span> : <span key={f}>{i + 1}</span> })}</div>)
+          : f === hoy() ? <span key={f}><i class="hoy">{i + 1}</i></span> : <span key={f}>{i + 1}</span> })}</div>
+    <Hoja titulo={ve ? mayus(di(ve, 'dia')) : ''} abierta={!!ve} alCerrar={() => setVe(null)}><ul class="filas">{varios.map((e) => <Fila key={e.id} href={`#/entreno/${e.id}`} t={e.titulo || TIPOS[e.tipo]} d={`${minutos(e)} min`} b={`${num(kcalDe(e))} kcal`} />)}</ul></Hoja></>)
 }
 
 // ---------- Progreso ----------
@@ -46,7 +52,7 @@ export function Progreso({ parte, mas }) {
     </main>)
 }
 function DeEntreno() {
-  const h = hechos.value, dia = hoy(), meta = perfil.value?.dias_semana || 3, r = racha(h, meta), diez = semanas(h, 10), n10 = diez.reduce((s, x) => s + x.entrenos.length, 0)
+  const h = hechos.value.filter(entrena), dia = hoy(), meta = perfil.value?.dias_semana || 3, r = racha(h, meta), diez = semanas(h, 10), n10 = diez.reduce((s, x) => s + x.entrenos.length, 0)
   const lg = logros(h, medidas.value, meta), prox = lg.find((x) => !x.hecho)
   return (<>
     <div class="junto poco"><Cabecera titulo={!h.length ? 'Tu progreso' : r > 1 ? `${mayus(enLetra(r, true))} semanas completas` : r === 1 ? 'Una semana completa' : `Llevas ${diasEntrenados(h, lunes(dia), dia)} de ${meta} esta semana`} />

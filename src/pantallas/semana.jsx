@@ -68,6 +68,7 @@ export function Semana({ desde }) {
   const antes = (hay, t) => hay ? `antes, ${t}` : '', dd = deBarra(hechos.value, l), hh = dd.map((d, i) => d.n ? i : -1).filter((i) => i >= 0)
   const filas = [
     s.entrenos.n > 0 && ['Entreno', s.entrenos.n === 1 ? 'Un día' : `${mayus(enLetra(s.entrenos.n))} días`, `${num(s.entrenos.min)} min`, antes(a.entrenos.n, num(a.entrenos.min))],
+    s.paseos.n > 0 && ['Andar', s.paseos.n === 1 ? 'Un paseo' : `${mayus(enLetra(s.paseos.n))} paseos`, `${num(s.paseos.min)} min`, antes(a.paseos.n, num(a.paseos.min))],
     c.apuntados > 0 && ['Comida', 'Días dentro de tu plan', `${c.enteros} de ${c.apuntados}`, antes(a.comida.apuntados, a.comida.enteros)],
     s.fiestas.length > 0 && ['Días de fiesta', s.fiestas.map((x) => x.nombre).join(', '), s.fiestas.some((x) => x.fue) ? `${s.fiestas.filter((x) => x.fue === 'bien').length} de ${s.fiestas.length}` : num(s.fiestas.length), s.fiestas.some((x) => x.fue) ? 'con tus dos caprichos' : ''],
     c.sabidos > 0 && ['Calorías', c.sabidos === 1 ? 'De tu único día entero' : `De media, en tus ${c.sabidos} días enteros`, num(c.kcal), `de ${num(c.meta)}`],

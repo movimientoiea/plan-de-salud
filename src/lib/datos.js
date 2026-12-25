@@ -146,6 +146,11 @@ export async function cerrarEntreno(id, c) {
   await guardar('entrenos', { ...c, id, peso_kg, kcal: k?.kcal ?? null, fase: 'hecho' })
   await pedirIA('analizar', id)
 }
+// Un paseo se guarda ya hecho, y sin pedir nada a la IA
+export function guardarPaseo({ id, fecha, minutos, esfuerzo, peso_kg }) {
+  const kg = peso_kg ?? perfil.value?.peso_kg ?? null, c = { fecha, tabla_min: minutos, calentamiento_min: 0, esfuerzo, peso_kg: kg, kcal: calorias({ tipo: 'andar', esfuerzo, tabla_min: minutos, peso_kg: kg })?.kcal ?? null }
+  return guardar('entrenos', id ? { id, ...c } : { id: crypto.randomUUID(), fase: 'hecho', titulo: 'Paseo', tipo: 'andar', bloques: [], leida: true, tiene_foto: false, texto: null, empezado: null, tabla_desde: null, kcal_reloj: null, nota: null, ...c })
+}
 export async function guardarMedida(m) {
   const fila = await guardar('medidas', m)
   const ultima = medidas.value.find((x) => x.kg)

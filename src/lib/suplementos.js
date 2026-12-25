@@ -1,7 +1,7 @@
 // Los suplementos que quieres tomar y los que tienes en casa. La app no propone ninguno ni cambia cantidades: solo recuerda lo que has puesto tú.
 import { dias, dieta, guardarDia, guardarPerfil, perfil, todos } from './datos.js'
 import { hoy, lista, minus, suma } from './fechas.js'
-import { mismo } from './calculo.js'
+import { entrena as esEntreno, mismo } from './calculo.js'
 import { min, turnoDe, valeHora } from './turno.js'
 
 // Cada momento del día, con su hora de serie. Las de las comidas salen de tu plan
@@ -37,7 +37,7 @@ export const seAcaba = (x) => cambiaUno(x.id, { tengo: false, hasta: x.descansa 
 // ---------- Lo de un día ----------
 export const claveDe = (x, i) => `${x.id}.${i}`
 export function tomasDe(f = hoy()) {
-  const hecho = dias.value[f]?.suplementos ?? {}, entrena = todos.value.some((e) => !e.borrado && e.fecha === f), noche = turnoDe(f) === 'noche', sem = new Date(f + 'T12:00').getDay(), l = []
+  const hecho = dias.value[f]?.suplementos ?? {}, entrena = todos.value.some((e) => !e.borrado && e.fecha === f && esEntreno(e)), noche = turnoDe(f) === 'noche', sem = new Date(f + 'T12:00').getDay(), l = []
   for (const x of laLista()) {
     const marcado = (si) => x.tomas.some((t, i) => t.si === si && hecho[claveDe(x, i)])
     x.tomas.forEach((t, i) => {
