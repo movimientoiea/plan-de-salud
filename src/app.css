@@ -227,6 +227,8 @@ section>h2+.tabla h2{font-size:var(--t18);padding:12px 0 6px}
 .cuando{display:flex;justify-content:space-between;gap:8px;font-weight:600}.linea .f{display:flex;align-items:center;gap:10px;min-height:56px;width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left;font-size:var(--t18);padding:0}
 .linea .f time{width:3.125em;font-variant-numeric:tabular-nums;color:var(--gris);flex:none;font-size:var(--t16)}.linea .f b{font-weight:600}.linea .f small{margin-left:auto;color:var(--gris);font-size:var(--t16)}
 .pie-hoy{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:10px}.apunta{height:56px;width:56px;border:0;border-radius:50%;background:var(--tinta);color:var(--fondo);display:grid;place-items:center}
+/* El mismo «+» en las demás secciones: siempre a mano, y al final de la página no tapa nada */
+.flota{position:fixed;z-index:4;bottom:calc(var(--menu) + 12px);right:calc(max(0px,(100vw - 600px)/2) + var(--l));box-shadow:0 0 0 4px var(--fondo)}#app:has(>.flota) .pantalla{padding-bottom:calc(var(--menu) + 92px)}html:has(.flota){scroll-padding-bottom:calc(var(--menu) + 84px)}
 .linea :is(.toques,.cierra)>h2{display:none}.linea .toques h3{font-size:var(--t19)}.linea .horas-sueno{flex-wrap:wrap}.linea .horas-sueno button{flex:0 1 auto;min-width:48px}.linea .dos>.boton{padding-inline:8px}.linea .dos>.boton svg{display:none}
 
 /* Cualquier deporte */

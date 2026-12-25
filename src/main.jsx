@@ -6,7 +6,8 @@ import { Espera } from './piezas/marca.jsx'
 import { bajadas, arrancar, deEnlace, listo, perfil, primeraBajada, quien, recuperando, sinc, toast } from './lib/datos.js'
 import { TuSemana } from './pantallas/plan.jsx'
 import { Cuadrante } from './pantallas/cambios.jsx'
-import { Hoy } from './pantallas/hoy.jsx'
+import { Hoy, conFoto } from './pantallas/hoy.jsx'
+import { Mas } from './pantallas/ahora.jsx'
 import { Cerrar, Entreno } from './pantallas/entreno.jsx'
 import { MisTablas, SoloReloj, UnaTabla } from './pantallas/tablas.jsx'
 import { Entrenos, Progreso } from './pantallas/lista.jsx'
@@ -42,6 +43,7 @@ enlace(); addEventListener('hashchange', enlace)
 effect(() => { if (bajadas.value) untracked(asentar) })
 const MENU = [['/hoy', 'hoy', 'Hoy'], ['/entrenos', 'barra', 'Entrenos'], ['/comida', 'plato', 'Comida'], ['/progreso', 'progreso', 'Progreso'], ['/yo', 'yo', 'Yo']]
 
+const CON_MAS = ['/entrenos', '/comida', '/progreso', '/yo']
 function App() {
   const r = ruta.value, [, a, b, c] = r.split('/')
   useEffect(() => { document.querySelector('main h1')?.setAttribute('tabindex', '-1') }, [r])
@@ -58,6 +60,7 @@ function App() {
   const dentro = a === 'entreno' || a === 'respira'
   return (<>
     {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? (b === 'tablas' ? <MisTablas /> : b === 'tabla' ? <UnaTabla id={c} key={r} /> : b === 'reloj' ? <SoloReloj /> : b === 'ejercicios' ? <Historias /> : b === 'ejercicio' ? <Historia k={decodeURIComponent(c ?? '')} key={r} /> : <Entrenos />) : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'cocina' ? <Cocina comida={decodeURIComponent(c ?? '')} key={r} /> : b === 'tanda' ? <Tanda /> : b === 'aprende' ? <Aprende /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida abre={b === 'abre' ? decodeURIComponent(c ?? '') : null} key={b} />) : a === 'progreso' ? <Progreso parte={b} mas={c} /> : a === 'yo' ? (b === 'papelera' ? <Papelera /> : b === 'borrar' ? <BorrarCuenta /> : b === 'copia' ? <Copia /> : b === 'ejercicios' ? <MisEjercicios /> : b === 'propuestas' ? <Propuestas id={c} key={r} /> : b === 'guias' ? <Guias /> : b === 'guia' ? <Guia id={c} key={r} /> : b === 'palabras' ? <Palabras /> : b === 'novedades' ? <Novedades /> : b === 'icono' ? <PonerIcono /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : a === 'hoy' && b === 'cuadrante' ? <Cuadrante /> : <Hoy abre={a === 'hoy' && b !== 'dia' ? b : null} todo={b === 'dia'} />}
+    {CON_MAS.includes(r) && <Mas conFoto={conFoto} key={r} />}
     {!dentro && <nav class="menu" aria-label="Secciones">{MENU.map(([h, i, t]) => { const si = r.startsWith(h); return <a key={h} href={'#' + h} class={si ? 'si' : ''} aria-current={si ? 'page' : undefined}><Icono n={i} /><span>{t}</span></a> })}</nav>}
     <Dedo r={r} />
     <HojaAyuda /><HojaMejora />

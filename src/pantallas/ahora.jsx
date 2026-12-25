@@ -1,13 +1,13 @@
 // Hoy, una sola cosa: lo que toca ahora en grande, el resto del día en el hilo de la plomada y lo demás a un toque
 import { useState } from 'preact/hooks'
-import { Boton, BotonFoto, Fila, Hoja } from '../piezas/basicas.jsx'
+import { Boton, BotonFoto, Fila, Hoja, Icono, ir, ruta } from '../piezas/basicas.jsx'
 import { Plomada } from '../piezas/marca.jsx'
-import { avisar, guardarDia } from '../lib/datos.js'
+import { avisar, dieta, guardarDia, hechos, tablas } from '../lib/datos.js'
 import { hoy, num } from '../lib/fechas.js'
 import { enHora } from '../lib/agenda.js'
 import { apuntada, salidasDe } from '../lib/plan.js'
 import { comidasDe } from '../lib/fiestas.js'
-import { conArticulo, limpio, marcaHecha, quePlato } from './comida.jsx'
+import { HojasDeComida, QueGanas, conArticulo, limpio, marcaHecha, quePlato } from './comida.jsx'
 
 // Lo pasado va en tinta y se recoge; lo que quedó sin marcar se queda a la vista, y se toca
 export function Hilo({ l, ya, m, alElegir, children }) {
@@ -36,10 +36,10 @@ export const nombreAhora = (x, m) => x.tipo === 'cierre' ? 'Cierra el día' : `$
 export function Apuntar({ abierta, alCerrar, conFoto, hacer }) {
   const F = ({ k, ...p }) => <Fila {...p} hacer={() => { alCerrar(); hacer[k]() }} />
   return (<Hoja titulo="Apuntar" abierta={abierta} alCerrar={alCerrar}>{abierta && <>
+    {hacer.antojo && <section><h3>¿Tienes antojo?</h3><QueGanas alElegir={(k) => { alCerrar(); hacer.antojo(k) }} /></section>}
     <BotonFoto camara alElegir={(a) => { alCerrar(); conFoto(a) }}>Foto de la tabla</BotonFoto>
     <ul class="filas">
       {hacer.plato && <F k="plato" icono="camara" t="Lo que voy a comer" d="Una foto y sale lo que lleva" />}
-      {hacer.antojo && <F k="antojo" icono="plato" t="Tengo antojo" d="Una salida antes de abrir el armario" />}
       <F k="escribe" icono="lapiz" t="Un entreno, escrito o dictado" d="O solo el tiempo, sin tabla" />
       {hacer.tabla && <F k="tabla" icono="carta" t="Una de mis tablas" d="Con los kilos de la última vez" />}
       <F k="juega" icono="pulso" t="Un deporte" d="Fútbol, pádel, nadar, yoga…" />
@@ -47,4 +47,11 @@ export function Apuntar({ abierta, alCerrar, conFoto, hacer }) {
       {hacer.sale && <F k="sale" icono="hoy" t="Me voy a salir" d="Comida, cena o copas" />}
       <F k="pesa" icono="progreso" t="Peso y medidas" d="A mano o desde una foto" />
     </ul></>}</Hoja>)
+}
+// El mismo «+» en las otras cuatro secciones: el antojo se resuelve ahí mismo y lo demás se abre en Hoy
+export function Mas({ conFoto }) {
+  const [abierta, setAbierta] = useState(false), [ganas, setGanas] = useState(null), a = (k) => () => ir(`/hoy/${k}`)
+  return (<><button type="button" class="apunta flota" aria-label="Apuntar algo" onClick={() => setAbierta(true)}><Icono n="mas" t={26} /></button>
+    <Apuntar abierta={abierta} alCerrar={() => setAbierta(false)} conFoto={conFoto} hacer={{ antojo: dieta.value && setGanas, plato: dieta.value && !ruta.value.startsWith('/comida') && (() => ir('/comida')), escribe: a('escribe'), tabla: tablas.value.some((t) => t.bloques?.length) && a('tabla'), juega: a('juega'), anda: a('anda'), sale: dieta.value && hechos.value.length > 0 && a('sale'), pesa: a('medirse') }} />
+    {ganas && <HojasDeComida que="antojo" ganas={ganas} alCerrar={() => setGanas(null)} />}</>)
 }

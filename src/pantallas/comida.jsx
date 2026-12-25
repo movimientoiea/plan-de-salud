@@ -26,9 +26,9 @@ import { BotonPlato, OtraCosa, Repetir, hayRepetidos, nombrePlatos, palabra, pla
 const SEMANA = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']]
 const diaSem = (f) => new Date(f + 'T12:00').getDay()
 // Junta el antojo, el exceso y la pregunta de después, para poder abrirlos también desde Hoy
-export function HojasDeComida({ que, alCerrar }) {
+export function HojasDeComida({ que, alCerrar, ganas }) {
   const [v, set] = useState(que), f = hoy(), pon = (n, c) => { const { dia, menu } = cuentas(f); return guardarDia(f, { menu: menu?.nombre ?? null, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }) }
-  return <Hoja titulo={v === 'extra' ? 'Me he salido del plan' : '¿Qué te pide el cuerpo?'} abierta alCerrar={alCerrar}>{v === 'extra' ? <Extra f={f} pon={pon} alAcabar={alCerrar} /> : <Antojo alAcabar={alCerrar} alComer={() => set('extra')} />}</Hoja>
+  return <Hoja titulo={v === 'extra' ? 'Me he salido del plan' : '¿Qué te pide el cuerpo?'} abierta alCerrar={alCerrar}>{v === 'extra' ? <Extra f={f} pon={pon} alAcabar={alCerrar} /> : <Antojo de={ganas} alAcabar={alCerrar} alComer={() => set('extra')} />}</Hoja>
 }
 // El menú normal de ese día de la semana. Los que llevan papel (víspera, comer fuera, después) no son de ningún día fijo
 const normalDe = (m, f) => m.find((x) => papelMenu(x) === 'normal' && x.dias?.includes(diaSem(f))) ?? m.find((x) => papelMenu(x) === 'normal') ?? m[0]
@@ -260,8 +260,10 @@ function salida(que) {
   return { t: 'Esto no es hambre', d: 'Un cuarto de hora fuera de la cocina: un paseo tranquilo o esa llamada que tienes pendiente. Luego decides.' }
 }
 const cierra = (i, fin) => { const a = dias.value[hoy()]?.antojos ?? []; return guardarDia(hoy(), { antojos: a.map((x, j) => j === i ? { ...x, fin } : x) }) }
-function Antojo({ alAcabar, alComer }) {
-  const [que, setQue] = useState(null), s = que && salida(que), r = resumenAntojos()
+// Las cuatro ganas, también en «+»: elegirlas ahí ya abre la salida
+export const QueGanas = ({ que, alElegir }) => <div class="con-icono" role="group" aria-label="Qué te pide el cuerpo">{GANAS.map(([k, t, i]) => <button type="button" key={k} class={que === k ? 'si' : ''} aria-pressed={que === undefined ? undefined : que === k} onClick={() => alElegir(k)}><span>{t}</span><i><Icono n={i} t={32} /></i></button>)}</div>
+function Antojo({ de = null, alAcabar, alComer }) {
+  const [que, setQue] = useState(de), s = que && salida(que), r = resumenAntojos()
   const apunta = (fin) => guardarDia(hoy(), { antojos: [...(dias.value[hoy()]?.antojos ?? []), { h: ahora(), que, fin }] })
   const come = async () => {
     if (s.plan) { const { dia, menu } = cuentas(); await guardarDia(hoy(), { menu: menu.nombre, comidas: { ...dia.comidas, [s.plan.c.nombre]: { op: s.plan.i, hecha: true, n: foto(nutre(s.plan.o)) } } }); await apunta('plan'); avisar('Bien resuelto. Que aproveche.') }
@@ -269,7 +271,7 @@ function Antojo({ alAcabar, alComer }) {
     alAcabar()
   }
   return (<div class="alta">
-    <div><div class="con-icono" role="group" aria-label="Qué te pide el cuerpo">{GANAS.map(([k, t, i]) => <button type="button" key={k} class={que === k ? 'si' : ''} aria-pressed={que === k} onClick={() => setQue(k)}><span>{t}</span><i><Icono n={i} t={32} /></i></button>)}</div>
+    <div><QueGanas que={que} alElegir={setQue} />
       {s && <div class="cuelga"><span class="hilo" style={{ '--n': GANAS.findIndex((g) => g[0] === que) }}><Plomada alto={84} ancho={20} /></span><div class="salida" aria-live="polite"><h3>{s.t}</h3><p>{s.d}</p></div></div>}</div>
     {s ? <div class="fin">
       {(s.plan || s.extra) && <Boton onClick={come}>{s.plan ? `Me ${conArticulo(s.plan.c.nombre).startsWith('la') ? 'la' : 'lo'} tomo ahora` : `Me lo tomo: ${num(deAlimento(s.extra).kcal)} kcal`}</Boton>}
