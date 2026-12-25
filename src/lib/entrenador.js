@@ -37,7 +37,7 @@ export function frase(f = hoy()) {
   if (fiestaDe(f) || ocupa(f)) return null
   const h = hechos.value.filter(entrena); if (!h.length) return null
   const c = comoLlega(f), i = Math.abs(entre('2026-01-05', f)), de = (l) => l[i % l.length], l = lunes(f), van = new Set(h.filter((e) => e.fecha >= l && e.fecha <= f).map((e) => e.fecha)).size, faltan = (perfil.value?.dias_semana ?? 3) - van, cuida = mismo(perfil.value?.cuidado)
-  const pon = (tono, [t, d]) => ({ tono, dice: [tono, c.dice && minus(c.dice)].filter(Boolean).join(', '), t, d })
+  const pon = (tono, [t, d]) => ({ tono, dice: [tono, !['hecho', 'de descanso'].includes(tono) && c.dice && minus(c.dice)].filter(Boolean).join(', '), t, d })
   if (h.some((e) => e.fecha === f)) return pon('hecho', de(HECHO))
   if (faltan <= 0) return pon('de descanso', de(LIBRE))
   if (c.como === 'flojo' || c.por === 'estres') { const [t, d] = de(SUAVE); return pon('suave', [`${ABRE[c.por]} ${t}`, d]) }

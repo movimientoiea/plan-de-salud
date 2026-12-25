@@ -89,7 +89,7 @@ function Sesion({ e }) {
       <Lectura e={e} />
       {antes && <ComoVa l={va} alResponder={(x, respuesta) => { const habia = x.respuesta ?? null; guardar('entrenos', { id: x.id, respuesta }); avisar('Apuntado', 'Deshacer', () => guardar('entrenos', { id: x.id, respuesta: habia })) }} />}
       {antes && !espera && <Choques e={e} hinchadas={hinchadas} alCambiar={cambia} />}
-      {flojo && <Aviso icono="luna"><b>Hoy, un punto menos.</b> {llega.dice}. Misma tabla y mismos kilos, con una serie menos en cada ejercicio.</Aviso>}
+      {flojo && <Aviso icono="luna"><b>Hoy, un punto menos.</b> {llega.dice}. Misma tabla y mismos kilos, con una serie menos donde hay tres o más.</Aviso>}
       {marca && <Aviso icono="pulso"><b>Hoy, a por marca.</b> {llega.dice} y has dormido bien. Ve a por ella en {minus(marca.x.nombre)}: {num(marca.p.kg, 2)} kilos. Si la primera serie no sale limpia, vuelve a {num(marca.p.antes, 2)}.</Aviso>}
       {prueba.length > 0 && <Probar e={e} l={deHoy} />}
       {(hay || !espera) && <Pizarra e={e} sin={prueba.length > 0} ahora={toca?.k} antes={calienta} hoja={corrige} alCerrarHoja={() => setCorrige(false)} alCambiar={(bloques) => pon({ bloques })} />}
