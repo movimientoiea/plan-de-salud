@@ -84,6 +84,7 @@ async def main():
                 await ir('progreso/aprendido'); await M('lo que sé de ti'); await pg.get_by_label('Cuéntame algo que deba saber').fill('Los viernes ceno en casa de mi familia y no elijo yo el menú'); await M('escribiendo'); await pg.get_by_role('button',name='Guardar',exact=True).click(); await pg.wait_for_timeout(4200); await M('dos guardadas')
                 await ir('progreso/mes'); await pg.wait_for_timeout(500); await M('el repaso'); await pg.get_by_role('switch',name='Con mi peso y mis medidas').click(); await M('sin peso')
                 await ir('progreso/mes/2025-01'); await M('un mes vacío')
+                poca={**DIETA,'menus':[{'nombre':'Todos los días','comidas':[{'nombre':'Comida','hora':'14:30','nota':'','opciones':[op(700,'150|Pechuga de pollo,150|Tomate')]}]}]}; await va('progreso/mes',dietas=[poca],entrenos=ENT,dias=ds); await pg.wait_for_selector('text=médico delante'); await M('dieta muy baja')
                 await cx.close()
         print(f'{vistas} vistas · {len(res)} fallos'); [print(' ',x) for x in res]; await b.close()
 asyncio.run(main())

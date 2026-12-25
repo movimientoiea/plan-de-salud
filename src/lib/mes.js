@@ -62,7 +62,9 @@ export function preguntasDe(m) {
   const r = dieta.value && deDieta(dieta.value), l = [...(r ? preguntas(r).filter((x) => x.nivel !== 'para').map((x) => `${x.dice} ${x.haz}`) : []), ...hechas.value.filter((x) => mesDe(x.fecha) === m && x.respuesta?.pregunta).map((x) => x.respuesta.pregunta)]
   return [...new Set(l)].slice(0, 5)
 }
-export const titulos = (r) => ({ titulo: `Repaso de ${nombreDe(r.m)}`, fechas: `Del 1 al ${di(r.fin, 'suelta')} de ${r.m.slice(0, 4)}`, nombre: perfil.value?.nombre || '', pie: `Con lo que apunto en Aplomo: ${r.apuntados} de ${r.hasta} días con algo apuntado. Lo que no está apuntado no sale.` })
+// Lo que no espera a una cita (una dieta de muy pocas calorías): se ve en la pantalla, no va en la hoja
+export const antesQueNada = () => { const r = dieta.value && deDieta(dieta.value); return r ? [...r.ver, ...r.resto].filter((x) => x.nivel === 'para').map((x) => `${x.dice} ${x.haz ?? ''}`.trim()) : [] }
+export const titulos = (r) => ({ titulo: `Repaso de ${nombreDe(r.m)}`, fechas: `Del 1 al ${di(r.fin, 'suelta')} de ${r.m.slice(0, 4)}`, nombre: perfil.value?.nombre || '', pie: `Con lo que apunto cada día: ${r.apuntados} de ${r.hasta} días con algo apuntado. Lo que no está apuntado no sale.` })
 export function enPalabras(r, q) {
   const t = titulos(r)
   return [`${t.titulo}${t.nombre ? `, de ${t.nombre}` : ''}`, t.fechas, ...r.grupos.flatMap(([g, l]) => ['', g.toUpperCase(), ...l.map(([a, b, c]) => `- ${a}: ${c}.${b ? ` ${b}.` : ''}`)]), ...(q.length ? ['', 'LO QUE QUIERO PREGUNTARTE', ...q.map((x) => `- ${x}`)] : []), '', t.pie].join('\n')
