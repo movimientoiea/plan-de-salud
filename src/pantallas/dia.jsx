@@ -14,7 +14,7 @@ const pct = (n) => n < .05 ? '0' : num(n, 1)
 const hora = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}` }
 
 // ---------- Tres toques ----------
-const DORMIDO = [[4, '4 o menos'], [5, '5'], [6, '6'], [7, '7'], [8, '8 o más']]
+const DORMIDO = [[4, 'Hasta 4'], [5, '5'], [6, '6'], [7, '7'], [8, '8 o más']]
 const CINCO = [1, 2, 3, 4, 5].map((n) => [n, String(n)])
 const hoyNo = () => localStorage.getItem('plan-toques-no') === hoy()
 export const faltanToques = () => { const h = new Date().getHours(); return h >= 4 && h < 13 && !tocado() && !cerrado(hoy()) && !hoyNo() }
@@ -52,7 +52,7 @@ export function DiscoDia({ x, alVer, tipo }) {
   return (<>
     <EsferaDia n={pasos.length} ang={x.ang} dice={dice} />
     <div class="tercios">
-      <a href="#/comida"><small>Comida</small><b>{de ? `+${num(exceso)}` : 'A plomo'}</b><small>{de ? semana != null ? `un ${pct(exceso / (d.plan * 7) * 100)} % de la semana` : 'kcal de más' : 'según plan'}</small></a>
+      <a href="#/comida"><small>Comida</small><b>{de ? `+${num(exceso)}` : 'A plomo'}</b><small>{de ? semana != null ? `${d.salida > d.exceso ? 'previsto, ' : ''}un ${pct(exceso / (d.plan * 7) * 100)} % de la semana` : 'kcal de más' : 'según plan'}</small></a>
       <a href="#/yo/salud"><small>Pasos</small><b>{d.pasos == null ? '–' : num(d.pasos)}</b><small>{d.pasos == null ? 'sin apuntar' : d.paseo ? 'paseo incluido' : d.pasos >= REGLAS.suelo ? 'bien' : d.hora < REGLAS.avisa ? 'es pronto' : 'se puede más'}</small></a>
       <a href="#/progreso/semana"><small>Sueño</small><b>{d.sueno == null ? '–' : `${num(d.sueno, 1)} h`}</b><small>{d.sueno == null ? 'sin apuntar' : d.sueno >= 7 ? 'bien' : d.sueno >= 6 ? 'justo' : 'poco'}</small></a>
     </div>
@@ -66,7 +66,7 @@ const nombre = (p) => p.que === 'andar' ? `Andar ${p.min} minutos, en llano` : p
 // Todo se puede rechazar, y «Hoy no» no resta nada
 export function SiguientePaso({ x, abierta, alCerrar }) {
   const { d, pasos, notas, exceso, queda, semana } = x, andar = pasos.find((p) => p.que === 'andar'), l = pasos.some((p) => p.que === 'ligera') && d.ligera, a = ajuste()
-  const elige = (cuando) => { ponAjuste({ paseo: { min: andar.min, cuando } }); avisar(cuando === 'dos' ? `${Math.ceil(andar.min / 2)} minutos ahora y el resto después de cenar` : 'Venga. Al volver, toca «Ya he vuelto»'); alCerrar() }
+  const elige = (cuando) => { ponAjuste({ paseo: { min: andar.min, cuando } }); if (cuando === 'dos') avisar(`${Math.ceil(andar.min / 2)} minutos ahora y el resto después de cenar`); alCerrar() }
   const cierra = (t, c, deshace) => { ponAjuste(c); avisar(t, 'Deshacer', () => ponAjuste(deshace)); alCerrar() }
   return (
     <Hoja titulo={pasos.length === 1 ? nombre(pasos[0]) : 'Lo que aún está en tu mano'} abierta={abierta} alCerrar={alCerrar}>{abierta && <>
@@ -101,10 +101,11 @@ function Salida({ alAcabar }) {
   // La comida que haces fuera no se toca: se busca en las otras de hoy
   const cual = d.calla ? null : ligeraDe(hoy(), true, fuera[2]), l = cual
   const t = topeDeAndar(d), puede = !d.calla && !d.no && t.min > 0 && d.hora < REGLAS.cierre, kcal = Math.round(gastaAndar(d.kg, t.min) / 10) * 10
-  const queda = Math.max(0, medio - (l && v.ligera ? l.kcal : 0) - (puede && v.andar ? kcal : 0)), sem = d.plan ? queda / (d.plan * 7) * 100 : null
+  const ya = s?.ya ?? d.exceso, queda = Math.max(0, ya + medio - (l && v.ligera ? l.kcal : 0) - (puede && v.andar ? kcal : 0)), sem = d.plan ? queda / (d.plan * 7) * 100 : null
+  // «ya»: lo que se llevaba de más al apuntarla, con la opción ligera ya descontada
   const guarda = async () => {
     if (l && v.ligera) await ponLigera(l)
-    await ponAjuste({ salida: { que: v.que, cuanto: v.cuanto, kcal: medio }, ...(puede && v.andar ? { paseo: { min: t.min, cuando: 'ahora' } } : {}) }); alAcabar(); avisar('Apuntado. Allí, una foto y a disfrutar')
+    await ponAjuste({ salida: { que: v.que, cuanto: v.cuanto, kcal: medio, ya: ya - (l && v.ligera ? l.kcal : 0) }, ...(puede && v.andar ? { paseo: { min: t.min, cuando: 'ahora' } } : {}) }); alAcabar(); avisar('Apuntado. Allí, una foto y a disfrutar')
   }
   return (<>
     <Fichas etiqueta="Qué plan tienes" opciones={PLANES.map(([k, n]) => [k, n])} valor={v.que} alCambiar={(que) => set({ ...v, que })} />
@@ -114,7 +115,7 @@ function Salida({ alAcabar }) {
       {l && <li><button type="button" role="checkbox" aria-checked={v.ligera} onClick={() => set({ ...v, ligera: !v.ligera })}><i class={`check ${v.ligera ? 'si' : ''}`}>{v.ligera && <Icono n="bien" t={20} />}</i><span><b>{l.comida}, la opción ligera</b><small>De tu dieta, {num(l.kcal)} kcal menos</small></span></button></li>}
       {puede && <li><button type="button" role="checkbox" aria-checked={v.andar} onClick={() => set({ ...v, andar: !v.andar })}><i class={`check ${v.andar ? 'si' : ''}`}>{v.andar && <Icono n="bien" t={20} />}</i><span><b>Andar {t.min} minutos antes, en llano</b><small>{[kcal ? `Unas ${num(kcal)} kcal` : null, t.nota].filter(Boolean).join('. ')}</small></span></button></li>}
     </ul>
-    <div class="junto poco">{sem != null && <p><b>Quedaría un {pct(sem)} % por encima en tu semana.</b></p>}<p class="gris">Allí, sin cuentas: una foto y a disfrutar. Mañana, tu plan normal: no se recorta nada para compensar.</p></div>
+    <div class="junto poco">{sem != null && <p><b>{Math.round(sem * 10) ? `Quedaría un ${pct(sem)} % por encima en tu semana.` : 'Así, tu semana sigue a plomo.'}</b></p>}<p class="gris">Allí, sin cuentas: una foto y a disfrutar. Mañana, tu plan normal: no se recorta nada para compensar.</p></div>
     <Boton onClick={guarda}>Me apunto el plan</Boton>
     {s && <Boton tipo="texto medio-c" onClick={async () => { await ponAjuste({ salida: null }); alAcabar(); avisar('Quitado') }}>Al final no salgo</Boton>}
   </>)

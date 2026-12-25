@@ -1,0 +1,73 @@
+# Primera tanda: tres toques, el disco del día, el siguiente paso y «Me voy a salir», con todos sus límites. Todo inventado
+import asyncio, json, re, subprocess, urllib.request, uuid, datetime as dt
+from pathlib import Path
+from playwright.async_api import async_playwright
+U='http://localhost:8080/'; N='http://127.0.0.1:9100'
+def pide(r,c=None): return json.loads(urllib.request.urlopen(urllib.request.Request(N+r,data=json.dumps(c).encode() if c is not None else None,method='POST' if c is not None else 'GET')).read() or '{}')
+def ronda(): return json.loads(urllib.request.urlopen(urllib.request.Request(N+'/functions/v1/avisar',data=b'{"accion":"ronda"}',headers={'x-ronda':'ronda-de-prueba'},method='POST')).read())
+ok=0; mal=[]
+def ve(n,c,extra=''):
+    global ok
+    ok+=bool(c)
+    if not c: mal.append(n); print('  MAL:',n,str(extra)[:900])
+Path('/tmp/v').mkdir(exist_ok=True); F=lambda d: d.isoformat(); HOY=dt.date(2027,2,10); al=lambda t: [{'gr':int(x.split('|')[0]),'n':x.split('|')[1]} for x in t.split(',')]
+# ---------- Las reglas, solas ----------
+def cuenta(**k):
+    d=dict(hora=19,exceso=0,plan=2200,kg=80,pasos=8000,sueno=7,entreno=False,paseo=0,turno=None,trabaja=False,noche=False,ligera=None,salida=0,molesta=False,no=False,calla=False); d.update(k)
+    return json.loads(subprocess.run(['node','--input-type=module','-e',f"import {{decidir}} from './src/lib/motor.js'; console.log(JSON.stringify(decidir({json.dumps(d)})))"],capture_output=True,text=True,check=True).stdout)
+que=lambda r: [p['que'] for p in r['pasos']]
+def reglas():
+    L={'comida':'Cena','kcal':150}
+    r=cuenta(exceso=450,pasos=4200,ligera=L); ve('el ejemplo: cena ligera y 30 minutos', que(r)==['ligera','andar'] and r['min']==30 and r['queda']==220, r)
+    ve('nunca más de 30 minutos', all(cuenta(exceso=e,pasos=p)['min']<=30 for e in (300,3000) for p in (0,3000,9000)))
+    ve('nunca con molestias', que(cuenta(exceso=900,pasos=1000,molesta=True))==[]); ve('ni después de haber salido', 'andar' not in que(cuenta(exceso=900,pasos=1000,paseo=30)))
+    ve('el paseo se descuenta una vez', cuenta(exceso=300,paseo=30)['exceso']==220 and cuenta(exceso=300,paseo=90)['exceso']==220)
+    ve('ni con 10.000 pasos', 'andar' not in que(cuenta(exceso=900,pasos=10500))); ve('ni antes de las cuatro ni de noche', 'andar' not in que(cuenta(exceso=900,hora=11)) and 'andar' not in que(cuenta(exceso=900,hora=22.5)))
+    ve('con poco sueño, menos', cuenta(exceso=900,sueno=4)['min']==15); ve('de turno, menos', cuenta(exceso=900,turno='dia',trabaja=True)['min']==15 and cuenta(exceso=900,turno='noche',trabaja=True,hora=21)['min']==10); ve('si has entrenado, menos', cuenta(exceso=900,entreno=True)['min']==20)
+    ve('«Hoy no», una fiesta o un frente lo callan todo', que(cuenta(exceso=900,no=True,ligera=L))==[] and que(cuenta(exceso=900,calla=True,ligera=L))==[]); ve('sin pasos sabidos no se inventan', que(cuenta(pasos=None))==[])
+    ve('un pellizco ni se menciona', que(cuenta(exceso=60))==[]); ve('la cena, solo antes de las nueve y media', 'ligera' not in que(cuenta(exceso=400,ligera=L,hora=21.6)))
+    ve('a la cama antes, no si hay noche de por medio', 'dormir' in que(cuenta(sueno=5,hora=21)) and 'dormir' not in que(cuenta(sueno=5,hora=21,noche=True))); ve('con una salida prevista, desde la mañana', cuenta(salida=700,hora=12,pasos=2000)['min']==30 and cuenta(salida=700,hora=12)['min']==20)
+    a=Path('src/lib/motor.js').read_text(); b=Path('funciones/avisar/motor.js'); ve('el servidor usa las mismas reglas', not b.exists() or b.read_text()==a)
+CENA=[{'kcal':620,'alimentos':al('200|Salmón,200|Patata')},{'kcal':470,'alimentos':al('250|Merluza,200|Calabacín')},{'kcal':300,'alimentos':al('300|Calabacín')}]
+DIETA=dict(id=str(uuid.uuid4()),nombre='De prueba',activa=True,leida=True,capturas=0,suplementos=[],menus=[{'nombre':'Todos los días','comidas':[{'nombre':'Comida','hora':'14:30','nota':'','opciones':[{'kcal':1100,'alimentos':al('200|Boniato,250|Lomo de cerdo')}]},{'nombre':'Cena','hora':'21:30','nota':'','opciones':CENA}]}])
+def ent(hace): return dict(id=str(uuid.uuid4()),fecha=F(HOY-dt.timedelta(days=hace)),titulo='Espalda',tipo='fuerza',bloques=[],calentamiento_min=10,tabla_min=40,esfuerzo=7,kcal=300,peso_kg=80,tiene_foto=False,fase='hecho',leida=True)
+def dia(hace=0,**k): return {**dict(id=str(uuid.uuid4()),fecha=F(HOY-dt.timedelta(days=hace)),menu='Todos los días',comidas={},extras=[],antojos=[],suplementos={}),**k}
+async def main():
+    reglas(); pide('/_modo',{'dura':86400})
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); err=[]
+        async def movil(st=None):
+            cx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,locale='es-ES',timezone_id='Europe/Madrid',**({'storage_state':st} if st else {})); pg=await cx.new_page(); pg.on('pageerror',lambda e: err.append(str(e))); return cx,pg
+        cx,pg=await movil(); await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(8,0))); await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await pg.get_by_role('button',name='Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('80'); await pg.get_by_role('button',name='Empezar').click(); await pg.wait_for_timeout(600)
+        S=lambda n: pg.screenshot(path=f'/tmp/v/{n}.png',full_page=True); B=lambda n,**k: pg.get_by_role('button',name=n,**k); G=lambda n: pg.get_by_role('group',name=re.compile(n)); H=lambda: pg.locator('.hoja[open]').last; T=lambda: pg.locator('main').inner_text(); D=lambda: next((d for d in pide('/_ver')['T']['dias'] if d['fecha']==F(HOY)),{}); E=lambda: pide('/_ver')['T']['entrenos']
+        async def a(h,m=0,r='/hoy',n=[0]): n[0]+=1; await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(h,m))); await pg.goto(U+f'?v={n[0]}#{r}'); await pg.wait_for_timeout(1100)
+        pide('/_sembrar',{'dietas':[DIETA],'entrenos':[ent(2),ent(4)]}); await a(8)
+        # 1. Tres toques
+        ve('salen por la mañana', await pg.get_by_role('heading',name='Buenos días').count()==1, await T()); await S('d1-toques'); await G('Horas dormidas').get_by_role('button',name='6',exact=True).click(); await G('energía').get_by_role('button',name='3').click(); ve('con dos no se guarda', D().get('energia') is None); await G('estrés').get_by_role('button',name='2').click(); await pg.wait_for_timeout(900)
+        d=D(); ve('con el tercero, solo', (d.get('sueno'),d.get('energia'),d.get('estres'))==(6,3,2), d); ve('y se van', await pg.get_by_role('heading',name='Buenos días').count()==0)
+        t=await T(); ve('por la mañana, a plomo', await pg.locator('h1').inner_text()=='Vas a plomo' and '6 h' in t and 'nada por hacer' in await pg.locator('.esfera').get_attribute('aria-label'), t[:400]); await S('d2-plomo')
+        await a(22,30); t=await T(); ve('por la noche sí pide el cierre', 'Cierra el día' in t, t[:600]); await B('Cerrar el día').first.click(); await pg.wait_for_timeout(300); ve('sin repetir sueño ni energía', 'Sueño de anoche' not in await H().inner_text() and await H().get_by_role('heading',name='Energía').count()==0 and await H().get_by_role('heading',name='Hambre').count()==1); await H().get_by_role('group',name=re.compile('^Hambre')).get_by_role('button',name='2').click(); await H().get_by_role('button',name='Cerrar el día').click(); await pg.wait_for_timeout(900); d=D(); ve('el cierre no borra lo de la mañana', (d['energia'],d['estres'],d['hambre'])==(3,2,2), d); await a(22,31); ve('y queda cerrado', 'Cierra el día' not in await T())
+        # 2. Un exceso a media tarde
+        st=await cx.storage_state(); pide('/_poner',{'limpia':['dias']}); pide('/_sembrar',{'dias':[dia(1,extras=[{'n':'Tarta','kcal':800,'p':5,'h':90,'g':40,'h_':0}]),dia(pasos=4200,sueno=7,energia=3,estres=2,comidas={'Comida':{'hecha':True,'op':0,'n':{'kcal':1100,'p':60,'h':50,'g':20}}},extras=[{'n':'Tarta','kcal':450,'p':5,'h':50,'g':20}])]}); await cx.close()
+        cx,pg=await movil(st); await a(19); t=await T(); ve('dos pasos y listo', await pg.locator('h1').inner_text()=='Dos pasos y listo' and '+450' in t and '4.200' in t, t[:500]); ve('el disco lo dice con palabras', 'andar 30 minutos' in (await pg.locator('.esfera').get_attribute('aria-label')).lower(), await pg.locator('.esfera').get_attribute('aria-label')); ve('un solo botón rojo', await pg.locator('main .boton.lleno').count()==1, await pg.locator('main .boton.lleno').all_inner_texts()); await S('d3-pasos')
+        n=D().get('ajuste',{}).get('nota'); ve('deja la cuenta para el aviso', n and n['e']==450 and n['l']=={'comida':'Cena','kcal':150}, n)
+        await B('Ver qué puedo hacer').click(); await pg.wait_for_timeout(400); t=await H().inner_text(); ve('la hoja, con su cifra y sus salidas', '450 kcal de más' in t and 'quedan 220' in t and 'dos ratos' in t and 'Hoy no' in t and 'solo no lo borra' in t, t); ve('la ligera es la de proteína parecida, no la más baja', 'merluza' in t.lower() and '150 kcal menos' in t, t); await S('d4-hoja')
+        await H().get_by_role('button',name='Ponerla en mi plan').click(); await pg.wait_for_timeout(900); d=D(); ve('la cena cambia de opción', d['comidas']['Cena']['op']==1 and d['comidas']['Cena']['base']==0, d['comidas']); t=await H().inner_text(); ve('y ya no se vuelve a proponer', '300 kcal de más' in t and 'Ponerla' not in t, t)
+        await H().get_by_role('button',name='Lo hago ahora').click(); await pg.wait_for_timeout(700); ve('hasta volver no se apunta', len(E())==2 and D()['ajuste']['paseo']['min']==30); await S('d5-enmarcha'); await B('Ya he vuelto').click(); await pg.wait_for_timeout(1200); x=[e for e in E() if e['tipo']=='andar']; ve('al volver, el paseo', len(x)==1 and x[0]['tabla_min']==30); t=await T(); ve('y a plomo', await pg.locator('h1').inner_text()=='Vas a plomo' and '+220' in t and 'paseo incluido' in t, t[:500]); await S('d6-aplomo')
+        # 3. Al día siguiente no se arrastra nada
+        h=HOY; await pg.clock.set_system_time(dt.datetime.combine(HOY+dt.timedelta(days=1),dt.time(19,0))); await pg.goto(U+'?v=x#/hoy'); await pg.wait_for_timeout(900); ve('lo de ayer no pide nada hoy', await pg.locator('h1').inner_text()=='Vas a plomo', await pg.locator('h1').inner_text())
+        # 4. «Hoy no» y las molestias
+        st=await cx.storage_state(); pide('/_poner',{'limpia':['dias','entrenos']}); pide('/_sembrar',{'entrenos':[ent(2),ent(4)],'dias':[dia(pasos=4200,sueno=7,estres=2)]}); await cx.close(); cx,pg=await movil(st); await a(19); ve('sin entreno y con pocos pasos, un paso', await pg.locator('h1').inner_text()=='Un paso y listo', await T()); await a(19,1,'/hoy/paso'); await H().get_by_role('button',name='Hoy no',exact=True).click(); await pg.wait_for_timeout(700); ve('«Hoy no» lo deja a plomo', await pg.locator('h1').inner_text()=='Vas a plomo' and D()['ajuste']['no'] is True); await B('Deshacer').click(); await pg.wait_for_timeout(600); ve('y se deshace', await pg.locator('h1').inner_text()=='Un paso y listo')
+        await B('Ver qué puedo hacer').click(); await H().get_by_role('button',name=re.compile('molestias')).click(); await pg.wait_for_timeout(700); t=await T(); ve('con molestias, nada de andar', await pg.locator('h1').inner_text()=='Vas a plomo' and '¿Sigues con molestias' in t, t[:900]); await S('d7-molestias')
+        # 5. Me voy a salir
+        await B('Me voy a salir').click(); await pg.wait_for_timeout(300); t=await H().inner_text(); ve('con molestias tampoco al salir', 'Andar' not in t and 'Entre 500 y 900' in t and 'no se recorta nada' in t, t); await pg.keyboard.press('Escape'); await B('Ya estoy bien').click(); await pg.wait_for_timeout(600); await a(12); await B('Me voy a salir').click(); await pg.wait_for_timeout(300); t=await H().inner_text(); ve('la cena que haces fuera no se toca', 'opción ligera' not in t and 'Andar 30 minutos antes' in t, t); await H().get_by_role('button',name='Copas').click(); await H().get_by_role('button',name='Poco').click(); await pg.wait_for_timeout(200); t=await H().inner_text(); ve('con copas, la cena sí', 'Cena, la opción ligera' in t and 'Entre 150 y 300' in t and 'sigue a plomo' in t and ' 0 %' not in t, t); await S('d8-salir'); await H().get_by_role('checkbox',name=re.compile('Andar')).click(); await H().get_by_role('button',name='Me apunto el plan').click(); await pg.wait_for_timeout(1000); d=D(); ve('se guarda', d['ajuste']['salida']=={'que':'copas','cuanto':0,'kcal':225,'ya':-150} and d['comidas']['Cena']['op']==1 and not d['ajuste'].get('paseo'), d); ve('y sale en Hoy', 'Hoy sales: copas' in await T()); await cx.close()
+        # Con algo ya de más, la salida se suma y la opción ligera se descuenta una vez
+        pide('/_poner',{'limpia':['dias']}); pide('/_sembrar',{'dias':[dia(pasos=9900,sueno=7,energia=3,estres=2,extras=[{'n':'Tarta','kcal':450,'p':5,'h':50,'g':20}])]}); cx,pg=await movil(st); await a(17); await B('Me voy a salir').click(); await H().get_by_role('button',name='Copas').click(); await H().get_by_role('button',name='Poco').click(); await H().get_by_role('checkbox',name=re.compile('Andar')).click(); await pg.wait_for_timeout(200); t=await H().inner_text(); ve('la hoja cuenta lo que ya llevas', '4,4 %' in t, t); await H().get_by_role('button',name='Me apunto el plan').click(); await pg.wait_for_timeout(900); t=await T(); ve('y Hoy dice lo mismo', '+525' in t and '4,4 %' in t and 'previsto' in t, t[:300]); await cx.close()
+        # 6. El aviso, con la hora de verdad
+        ya=dt.datetime.now(); H0=ya.date(); hm=(ya-dt.timedelta(minutes=2)).strftime('%H:%M'); lejos='00:01' if ya.hour>2 else '23:50'
+        def pon(aj,av=True,antes=(),**k):
+            pide('/_poner',{'limpia':['dias','entrenos','avisos_hechos'],'perfil':{'peso_kg':80,'turnos':None,'frente':None,'fiestas':None,'avisos':{'si':True,'antojo':{'si':True,'h':lejos},'noche':{'si':True,'h':lejos},'paso':{'si':av,'h':hm}}}})
+            pide('/_sembrar',{'dias':[{**dia(),'fecha':F(H0),'pasos':3000,'ajuste':aj,**k}]+[{**dia(),'fecha':F(H0-dt.timedelta(days=i+1)),'ajuste':x} for i,x in enumerate(antes)]}); ronda(); return sorted(x['que'] for x in pide('/_ver')['T']['avisos_hechos'])
+        ve('el aviso pasa por la ronda', pon({'nota':{'e':400,'l':None,'plan':2200}})==['paso']); ve('apagado, no', pon({},av=False)==[])
+        print('ERRORES',err); print(f'OK {ok} · MAL {mal}'); await b.close()
+asyncio.run(main())

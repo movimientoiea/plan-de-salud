@@ -17,6 +17,7 @@ export function topeDeAndar(d) {
   if (d.paseo > 0) return { min: 0, nota: 'Ya has salido a andar: por hoy no te pido más.' }
   if (d.pasos >= REGLAS.meta) return { min: 0, nota: `Ya has pasado de ${REGLAS.meta / 1000}.000 pasos: no hace falta más.` }
   const l = [[REGLAS.tope, '']]
+  if (d.pasos != null) l.push([Math.max(REGLAS.minimo, a5((REGLAS.meta - d.pasos) / REGLAS.porMinuto)), '']) // hasta los 10.000, no más
   if (d.entreno) l.push([20, 'Ya has entrenado: el paseo es más corto.'])
   if (d.sueno != null && d.sueno < 5) l.push([15, 'Has dormido poco: hoy, suave.'])
   if (d.turno === 'dia' && d.trabaja) l.push([15, 'Estás de turno: en un descanso.'])
@@ -35,7 +36,7 @@ export function decidir(d) {
     const resto = E - cambio, porKcal = resto >= R.desde && d.kg ? resto / gastaAndar(d.kg, 1) : 0, porPasos = !d.entreno && d.pasos != null && d.pasos < R.suelo ? (R.suelo - d.pasos) / R.porMinuto : 0, quiere = Math.max(porKcal, porPasos)
     if (quiere > 0 && d.hora >= (prevista ? 10 : R.avisa) && d.hora < R.cierre) {
       const t = topeDeAndar(d); if (t.nota) notas.push(t.nota)
-      if (t.min) { min = Math.min(t.min, Math.max(R.minimo, a5(quiere))); if (d.pasos != null) min = Math.min(min, Math.max(R.minimo, a5((R.meta - d.pasos) / R.porMinuto))); pasos.push({ que: 'andar', min, pasos: min * R.porMinuto, kcal: -kcal(min) }) }
+      if (t.min) { min = Math.min(t.min, Math.max(R.minimo, a5(quiere))); pasos.push({ que: 'andar', min, pasos: min * R.porMinuto, kcal: -kcal(min) }) }
     }
     if (d.sueno != null && d.sueno < 6 && d.hora >= 20 && !d.noche) pasos.push({ que: 'dormir', kcal: 0 })
   }

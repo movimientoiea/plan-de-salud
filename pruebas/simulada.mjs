@@ -141,7 +141,9 @@ const claude = http.createServer(async (q, s) => {
 })
 const web = http.createServer((q, s) => { let f = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (f.endsWith('/')) f += 'index.html'; f = join(process.env.WEB || 'prueba', f); if (!existsSync(f)) { s.writeHead(404); return s.end() } s.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }[extname(f)] || 'text/plain' }); s.end(readFileSync(f)) })
 srv.listen(9100); claude.listen(9200); web.listen(8080)
-const deno = (f, puerto, extra) => { const h = spawn('npx', ['deno', 'run', '-A', '--node-modules-dir=none', '--no-check', `funciones/${f}/index.ts`], { env: { ...process.env, DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${puerto}`, SUPABASE_URL: 'http://127.0.0.1:9100', SUPABASE_SERVICE_ROLE_KEY: SERVICIO, IA_URL: 'http://127.0.0.1:9200', ...extra }, stdio: ['ignore', 'inherit', 'inherit'] }); process.on('exit', () => h.kill()) }
+const deno = (f, puerto, extra) => { const h = spawn('node_modules/.bin/deno', ['run', '-A', '--node-modules-dir=none', '--no-check', `funciones/${f}/index.ts`], { env: { ...process.env, DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${puerto}`, SUPABASE_URL: 'http://127.0.0.1:9100', SUPABASE_SERVICE_ROLE_KEY: SERVICIO, IA_URL: 'http://127.0.0.1:9200', ...extra }, stdio: ['ignore', 'inherit', 'inherit'] }); process.on('exit', () => h.kill()) }
+// Al cerrarla desde fuera, cierra también sus funciones: si no, se quedan abiertas y se comen la memoria
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(0))
 deno('alta', 9101, {}); deno('ia', 9102, { ANTHROPIC_API_KEY: 'clave-de-prueba' }); deno('ia', 9103, {}); deno('avisar', 9104, { AVISOS_PRUEBA: 'http://127.0.0.1:9300/' }); deno('copia', 9105, { COPIA_HUELLA: createHash('sha256').update('copia-de-prueba').digest('hex'), COPIA_BASE: 'http://127.0.0.1:9100/functions/v1/copia', COPIA_TOPE: '500000' }); deno('entrada', 9106, {})
 process.on('SIGTERM', () => process.exit())
 console.log('lista')

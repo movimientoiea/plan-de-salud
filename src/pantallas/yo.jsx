@@ -3,7 +3,7 @@ import { Aviso, Boton, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, Int
 import { Disco, Palabra } from '../piezas/marca.jsx'
 import { alta, avisar, cola, copiaDeDatos, correo, dieta, entrar, estadoIA, guardarPerfil, ia, medidas, perfil, salir, sinc, sincronizar } from '../lib/datos.js'
 import { enLetra, leerNum, lista as enLista, mayus, num } from '../lib/fechas.js'
-import { aqui, olvidar, repasarAvisos } from '../lib/avisos.js'
+import { PASO, aqui, olvidar, repasarAvisos } from '../lib/avisos.js'
 import { conf, enFiestas, navidad } from '../lib/fiestas.js'
 import { META, config, lista, medida } from '../lib/camara.js'
 import { Avisos } from './avisos.jsx'
@@ -58,7 +58,7 @@ export function Yo({ abre }) {
       <div class="yo-cab"><Disco /><div><h1>{p.nombre || 'Tus datos'}</h1><p>{dd === 1 ? 'Un día' : `${mayus(enLetra(dd))} días`}<br />por semana</p></div></div>
       <section><h2>Tu plan</h2><ul class="filas">
         <Fila icono="yo" hacer={() => setEdita(true)} t="Tus datos y tu objetivo" d="Peso, altura y lo que buscas" />
-        <Con ic="campana" t="Avisos" si={avisos} hacer={() => setAv(true)} d={avisos ? mayus(['antojo', 'noche', 'medirse'].filter((k) => p.avisos[k]?.si).map((k) => k === 'medirse' ? 'medirte' : `${k === 'antojo' ? 'hora mala' : 'cierre'} a las ${p.avisos[k].h}`).join(', ')) || 'Ninguno puesto' : 'Tu hora mala, el cierre y medirte'} />
+        <Con ic="campana" t="Avisos" si={avisos} hacer={() => setAv(true)} d={avisos ? mayus(['antojo', 'paso', 'noche', 'medirse'].filter((k) => (p.avisos[k] ?? (k === 'paso' ? PASO : null))?.si).map((k) => k === 'medirse' ? 'medirte' : `${{ antojo: 'hora mala', paso: 'siguiente paso', noche: 'cierre' }[k]} a las ${(p.avisos[k] ?? PASO).h}`).join(', ')) || 'Ninguno puesto' : 'Tu hora mala, el cierre y medirte'} />
         <Con ic="luna" t="Mis turnos" si={puestos()} hacer={() => setTu(true)} cambia={() => puestos() ? guardarPerfil({ turnos: { ...p.turnos, si: false } }) : setTu(true)} d={puestos() ? 'Cada mañana, en Hoy, un toque' : 'Oficina, sala de día, de noche o libre'} />
         <Fila icono="pulso" href="#/yo/salud" t="Apple Salud" d={llegado.value ? `Entran solos ${enLista(['pasos', 'sueno', 'kg'].filter((k) => llegado.value[k]).map((k) => ({ pasos: 'los pasos', sueno: 'el sueño', kg: 'el peso' })[k]))}` : 'Pasos, sueño y peso, sin apuntarlos'} />
         <Fila icono="hoy" href="#/yo/frente" t="Dejar de fumar" d={!elFrente() ? 'Un programa corto, para cuando tú quieras' : fase() === 'prep' ? 'Preparando tu día' : total() === 1 ? 'Un día en total' : `${num(total())} días en total`} />

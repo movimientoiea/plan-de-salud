@@ -45,7 +45,7 @@ export function hoyMismo(f = hoy(), d = new Date()) {
   return {
     hora: h, exceso: excesoDe(f), plan: Math.round(c.meta.kcal), kg: perfil.value?.peso_kg ?? medidas.value.find((m) => m.kg)?.kg ?? null, pasos: pasosDeHoy(f), sueno: suenoDe(f),
     entreno: ent.some(entrena), paseo: ent.filter((e) => !entrena(e)).reduce((s, e) => s + minutos(e), 0), turno, trabaja, noche: turno === 'noche' || turnoDe(suma(f, -1)) === 'noche',
-    ligera: ligeraDe(f), salida: a.salida ? a.salida.kcal : 0, molesta: molesta(f), no: !!a.no, calla: !!fi || ocupa(f),
+    ligera: ligeraDe(f), salida: a.salida ? Math.max(0, a.salida.kcal + (a.salida.ya ?? 0)) : 0, molesta: molesta(f), no: !!a.no, calla: !!fi || ocupa(f),
   }
 }
 export const tuDia = (f = hoy()) => decidir(hoyMismo(f))
