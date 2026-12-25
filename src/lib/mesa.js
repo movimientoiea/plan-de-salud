@@ -4,10 +4,11 @@ import { busca } from './alimentos.js'
 import { mismo } from './calculo.js'
 import { dias, guardarDia, guardarPerfil, perfil, primeraBajada } from './datos.js'
 import { hoy, suma } from './fechas.js'
-import { comidasDe } from './fiestas.js'
-import { ponTurno, salidasDe, turnoFijo } from './plan.js'
+import { ponTurno, turnoFijo } from './plan.js'
 import { cuentas, limpio } from '../pantallas/comida.jsx'
 import { horasDe, min, valeHora } from './turno.js'
+import { papelMenu } from './eventos.js'
+import { paraComprar } from './medidas-caseras.js'
 
 const guardada = (f) => perfil.value?.turnos?.mesa?.[f] ?? null
 // La opción que tocaba esa comida, si ese día se decidió en la mesa
@@ -32,15 +33,15 @@ const enSala = (c, t) => { if (t !== 'dia' && t !== 'noche') return false; const
 export function laMesa(dia = hoy()) {
   const veces = {}
   return Array.from({ length: 7 }, (_, i) => suma(dia, i)).map((f) => {
-    const { comidas, menu, d } = cuentas(f), im = Math.max(0, d?.menus?.indexOf(menu) ?? 0), t = turnoFijo(f), fuera = salidasDe(f).filter((k) => k !== 'copas').flatMap((k) => comidasDe(k, comidas.map((c) => c.nombre)))
+    const { comidas, menu, d } = cuentas(f), im = Math.max(0, d?.menus?.indexOf(menu) ?? 0), t = turnoFijo(f)
     const l = comidas.map((c, i) => {
       const clave = `${menu?.nombre}|${c.nombre}`, v = veces[clave] ??= {}, fija = c.hecha || c.r.op != null ? c.op : opDeMesa(f, i, im)
       const nota = (o, k) => (v[k] ?? 0) * 2 + (v.ultima === k ? 1 : 0) + (enSala(c, t) && !viaja(o) ? 3 : 0) + (t === 'oficina' && /comida|almuerzo/i.test(c.nombre) && !rapida(o) ? 1 : 0)
       const op = Math.max(0, Math.min(c.opciones.length - 1, fija ?? c.opciones.map((o, k) => [nota(o, k), k]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]?.[1] ?? 0))
       v[op] = (v[op] ?? 0) + 1; v.ultima = op
-      return { ...c, op, o: c.opciones[op] ?? { alimentos: [] }, al: c.r.alimentos && op === c.op ? c.r.alimentos : c.opciones[op]?.alimentos ?? [], sala: enSala(c, t), fuera: fuera.includes(c.nombre) }
+      return { ...c, op, o: c.opciones[op] ?? { alimentos: [] }, al: c.r.alimentos && op === c.op ? c.r.alimentos : c.opciones[op]?.alimentos ?? [], sala: enSala(c, t), fuera: c.deFuera }
     })
-    return { f, t, l, m: im, puesta: guardada(f)?.o?.length === l.length }
+    return { f, t, l, m: im, papel: papelMenu(menu), puesta: guardada(f)?.o?.length >= l.length }
   })
 }
 const guarda = (m) => guardarPerfil({ turnos: { ...perfil.value?.turnos, mesa: Object.fromEntries(m.map((d) => [d.f, { ...(d.t ? { t: d.t } : {}), ...(d.m ? { m: d.m } : {}), o: d.l.map((c) => c.op.toString(36)).join('') }])) } })
@@ -69,7 +70,12 @@ export function laCompra(m = laMesa()) {
   for (const d of m) for (const c of d.l) if (!c.hecha && !c.fiesta && !c.fuera) for (const x of c.al) { const n = limpio(x.n); if (!x.gr || /^(agua|sal\b|especias|hielo)/i.test(n)) continue; const k = mismo(n); (tot[k] ??= { k, n, gr: 0, p: pasillo(n) }).gr += x.gr }
   return Object.values(tot).sort((a, b) => a.p - b.p || a.n.localeCompare(b.n, 'es'))
 }
-export const lleva = (x) => /^huevos?$/.test(x.k) ? `${Math.ceil(x.gr / 60)} ${Math.ceil(x.gr / 60) === 1 ? 'unidad' : 'unidades'}` : x.gr >= 1000 ? `${(Math.round(x.gr / 100) / 10).toLocaleString('es-ES')} kg` : `${Math.round(x.gr)} g`
+// Lo que pesa lo suyo (su rebanada, su yogur), si lo ha corregido: { 'pan-molde': 40 }
+export const pesos = () => perfil.value?.turnos?.pesos ?? {}
+export const ponPeso = (id, g) => { const { [id]: _, ...l } = pesos(); return guardarPerfil({ turnos: { ...perfil.value?.turnos, pesos: g ? { ...l, [id]: g } : l } }) }
+// En lo que se coge de la estantería. La carne, el pescado y la verdura, en gramos o kilos
+export const lleva = (x) => paraComprar(x.n, x.gr, pesos()) ?? enGramos(x)
+const enGramos = (x) => x.gr >= 1000 ? `${(Math.round(x.gr / 100) / 10).toLocaleString('es-ES')} kg` : `${Math.round(x.gr)} g`
 // Lo ya cogido se queda en este móvil y se olvida a la semana
 const K = 'plan-cogido'
 export const cogido = () => { try { const x = JSON.parse(localStorage.getItem(K)); return x && x.f >= suma(hoy(), -6) ? x.l : [] } catch { return [] } }

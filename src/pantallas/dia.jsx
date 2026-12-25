@@ -8,6 +8,7 @@ import { ajuste, hoyMismo, ligeraDe, molestia, ponAjuste, ponLigera, notaParaElA
 import { laBarra } from '../lib/barra.js'
 import { REGLAS, decidir, gastaAndar, topeDeAndar } from '../lib/motor.js'
 import { limpio } from './comida.jsx'
+import { conMenus, conPapeles } from '../lib/fuera.js'
 import { apuntada, margenDe, nombreDeSalidas, planDe, ponSalidas, salidasDe } from '../lib/plan.js'
 import { deSalud } from '../lib/salud.js'
 import { cerrado } from '../lib/semana.js'
@@ -105,13 +106,15 @@ function Salida({ alAcabar }) {
   const s = apuntada(), [v, set] = useState(() => { const l = s?.que ?? salidasDe(hoy()); return { que: l.length ? l : ['cena'], cuanto: s?.cuanto ?? {}, ligera: true, andar: true } }), d = hoyMismo()
   const van = PLANES.filter(([k]) => v.que.includes(k)), [min, max] = margenDe(v.que, v.cuanto), medio = (min + max) / 2, fuera = van.map((x) => x[2]).filter(Boolean).join('|')
   // La comida que haces fuera no se toca: se busca en las otras de hoy
-  const cual = d.calla ? null : ligeraDe(hoy(), true, fuera ? new RegExp(fuera, 'i') : null), l = cual
+  // Con menús de comer fuera, ya manda el de ese día y no se busca otra opción
+  const conMenu = conPapeles() && !!fuera, cual = d.calla || conMenu ? null : ligeraDe(hoy(), true, fuera ? new RegExp(fuera, 'i') : null), l = cual
   const t = topeDeAndar(d), puede = !d.calla && !d.no && t.min > 0 && d.hora < REGLAS.cierre, kcal = Math.round(gastaAndar(d.kg, t.min) / 10) * 10
   const ya = s?.ya ?? d.exceso, queda = Math.max(0, ya + medio - (l && v.ligera ? l.kcal : 0) - (puede && v.andar ? kcal : 0)), sem = d.plan ? queda / (d.plan * 7) * 100 : null
   // «ya»: lo que se llevaba de más al apuntarla, con la opción ligera ya descontada
   const guarda = async () => {
+    const era = { salida: ajuste().salida ?? null, paseo: ajuste().paseo ?? null }
     if (l && v.ligera) await ponLigera(l)
-    await ponAjuste({ salida: { que: van.map(([k]) => k), cuanto: Object.fromEntries(van.map(([k]) => [k, v.cuanto[k] ?? 1])), kcal: medio, ya: ya - (l && v.ligera ? l.kcal : 0) }, ...(puede && v.andar ? { paseo: { min: t.min, cuando: 'ahora' } } : {}) }); if (planDe(lunes(hoy()))) await ponSalidas(hoy(), v.que.filter((k) => k !== 'dulce')); alAcabar(); avisar('Apuntado. Allí, una foto y a disfrutar')
+    await ponAjuste({ salida: { que: van.map(([k]) => k), cuanto: Object.fromEntries(van.map(([k]) => [k, v.cuanto[k] ?? 1])), kcal: medio, ya: ya - (l && v.ligera ? l.kcal : 0) }, ...(puede && v.andar ? { paseo: { min: t.min, cuando: 'ahora' } } : {}) }); const r = planDe(lunes(hoy())) || conMenu ? await conMenus([hoy()], () => ponSalidas(hoy(), v.que.filter((k) => k !== 'dulce'))) : null; alAcabar(); if (r?.dias.length) avisar('Apuntado. Tus menús y la compra se ajustan solos.', 'Deshacer', async () => { await r.vuelve(); await ponAjuste(era) }); else avisar('Apuntado. Allí, una foto y a disfrutar')
   }
   return (<>
     <section class="junto poco"><Fichas etiqueta="Qué plan tienes" varias opciones={PLANES.map(([k, n]) => [k, n])} valor={v.que} alCambiar={(que) => set({ ...v, que })} /><p class="gris">Puedes marcar varios.</p></section>
@@ -123,7 +126,7 @@ function Salida({ alAcabar }) {
     </ul>
     <div class="junto poco">{sem != null && <p><b>{Math.round(sem * 10) ? `Quedaría un ${pct(sem)} % por encima en tu semana.` : 'Así, tu semana sigue a plomo.'}</b></p>}<p class="gris">Allí, sin cuentas: una foto y a disfrutar. Mañana, tu plan normal: no se recorta nada para compensar.</p></div></>}
     <Boton onClick={guarda} disabled={!van.length}>{van.length > 1 ? 'Me apunto los planes' : 'Me apunto el plan'}</Boton>
-    {(s || salidasDe(hoy()).length > 0) && <Boton tipo="texto medio-c" onClick={async () => { await ponAjuste({ salida: null }); if (salidasDe(hoy()).length) await ponSalidas(hoy(), []); alAcabar(); avisar('Quitado') }}>Al final no salgo</Boton>}
+    {(s || salidasDe(hoy()).length > 0) && <Boton tipo="texto medio-c" onClick={async () => { await ponAjuste({ salida: null }); const r = salidasDe(hoy()).length ? await conMenus([hoy()], () => ponSalidas(hoy(), [])) : null; alAcabar(); avisar(r?.dias.length ? 'Quitado. Vuelve tu menú de siempre.' : 'Quitado') }}>Al final no salgo</Boton>}
   </>)
 }
 export const MeVoyASalir = ({ abierta, alCerrar }) => <Hoja titulo="Me voy a salir" abierta={abierta} alCerrar={alCerrar}>{abierta && <Salida alAcabar={alCerrar} />}</Hoja>

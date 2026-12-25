@@ -43,7 +43,7 @@ export function excesoDe(f = hoy()) {
 // Otra opción de la misma comida de su dieta, más ligera y con casi la misma proteína. Nunca menos comida que la que pone el plan
 // Al salir vale cualquiera de las que quedan, menos la que se hace fuera («fuera»)
 export function ligeraDe(f = hoy(), sale = false, fuera = null) {
-  const l = cuentas(f).comidas.filter((c) => !c.hecha && !c.fiesta && !fuera?.test(c.nombre) && !c.r.alimentos && c.r.base == null && c.opciones.length > 1), otra = (c) => c.opciones.map((o, i) => ({ i, o, n: nutre(o) })).filter((x) => x.i !== c.op && x.n.p >= nutre(c.o).p * .9 && nutre(c.o).kcal - x.n.kcal >= 40).sort((a, b) => a.n.kcal - b.n.kcal)[0]
+  const l = cuentas(f).comidas.filter((c) => !c.hecha && !c.fiesta && !c.fuera && !fuera?.test(c.nombre) && !c.r.alimentos && c.r.base == null && c.opciones.length > 1), otra = (c) => c.opciones.map((o, i) => ({ i, o, n: nutre(o) })).filter((x) => x.i !== c.op && x.n.p >= nutre(c.o).p * .9 && nutre(c.o).kcal - x.n.kcal >= 40).sort((a, b) => a.n.kcal - b.n.kcal)[0]
   const c = l.findLast((x) => (sale || /cena/i.test(x.nombre)) && otra(x)); if (!c) return null
   const op = otra(c)
   return { comida: c.nombre, op: op.i, de: c.op, o: op.o, kcal: Math.round(nutre(c.o).kcal - op.n.kcal) }

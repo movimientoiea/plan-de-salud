@@ -349,3 +349,5 @@ form.dime.dime,.dentro form.dime{display:flex;flex-direction:row;align-items:cen
  .cuadrante button{min-height:64px}.mes .varios i{font-size:13px}
  .series li{grid-template-columns:136px 1fr 34px}.tiras li{grid-template-columns:130px 1fr 38px}.actual .suma input{font-size:52px}
 }
+.cambia-menu{display:grid;gap:8px;justify-items:start}.cambia-menu .boton{padding-inline:0;width:auto}
+.alimentos li:has(button.casero){padding-block:8px 2px}.casero{display:block;font-size:var(--t16);color:var(--gris);font-weight:400}button.casero{min-height:44px;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px}

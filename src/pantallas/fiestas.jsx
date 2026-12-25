@@ -7,10 +7,17 @@ import { aqui } from '../lib/avisos.js'
 import { avisar, hechos, perfil } from '../lib/datos.js'
 import { di, dias as entre, hoy, lista, mayus, suma } from '../lib/fechas.js'
 import { balance, conf, diceBalance, enFiestas, fiestaDe, guardarFiesta, guardarFiestas, navidad, nombreFiesta, porContar, tocaPesarse } from '../lib/fiestas.js'
+import { conMenus } from '../lib/fuera.js'
 import { cuentas } from './comida.jsx'
 
 const CON = { Nochebuena: 'la Nochebuena', Navidad: 'el día de Navidad', Nochevieja: 'la Nochevieja', 'Año Nuevo': 'el Año Nuevo', 'Noche de Reyes': 'la Noche de Reyes', Reyes: 'el día de Reyes' }
 
+// Poner, cambiar o apagar las fiestas mueve también los menús de esos días, si tu dieta los lleva. Se puede deshacer
+async function cambiaFiestas(c, texto) {
+  const era = conf(), todos = [...Object.keys(era?.dias ?? {}), ...Object.keys(c.dias ?? {})]
+  const { dias, vuelve } = await conMenus(todos, async () => { await guardarFiestas(c); return () => guardarFiestas(era ?? { si: false }) })
+  if (dias.length || c.si === false) avisar(dias.length ? `${texto} Tus menús y la compra, también.` : texto, 'Deshacer', vuelve); else avisar(texto)
+}
 // Los días, como discos en la barra: grandes, los de fiesta; en rojo, el de hoy
 export function Tira({ c, f = hoy() }) {
   const n = entre(c.desde, c.hasta) + 1, ds = Array.from({ length: n }, (_, i) => suma(c.desde, i)), fi = ds.filter((d) => c.dias[d]), lejos = (d) => Math.abs(ds.indexOf(d) - (n - 1) / 2), medio = [...fi].sort((a, b) => lejos(a) - lejos(b))[0], lejosDeHoy = (d) => !ds.includes(f) || Math.abs(ds.indexOf(d) - ds.indexOf(f)) > n / 5, con = [...[ds[0], n > 8 ? medio : null, ds.at(-1)].filter((d) => d && lejosDeHoy(d)), f]
@@ -56,7 +63,7 @@ export function avisosDeFiestas({ alAjustar, alPesarse }) {
     const t = falta > 1 ? `Nochebuena es en ${falta} días` : falta === 1 ? 'Mañana es Nochebuena' : 'Estamos en Navidad'
     return uno(t, 'Pon el Modo Navidad: dos caprichos cada fiesta', <section class="medio"><h2>{t}</h2>
       <p>Hasta el 6 de enero, la meta es no coger peso. En tus días de fiesta eliges dos caprichos; los demás, tu plan de siempre.</p>
-      <Boton tipo="tinta" onClick={() => { guardarFiestas({ ...n, si: true, visto: false }); avisar('Modo Navidad puesto') }}>Poner el Modo Navidad</Boton>
+      <Boton tipo="tinta" onClick={() => cambiaFiestas({ ...n, si: true, visto: false }, 'Modo Navidad puesto.')}>Poner el Modo Navidad</Boton>
       <div class="dos"><Boton tipo="texto" onClick={alAjustar}>Elegir mis días</Boton><Boton tipo="texto" onClick={() => guardarFiestas({ ...n, si: false })}>Este año no</Boton></div></section>)
   }
   if (!c?.si) return []
@@ -88,7 +95,7 @@ export function AjustesFiestas({ alAcabar }) {
     {ds.some((x) => !d[x]) && <div class="escala"><span class="etiqueta">¿Algún día más?</span><div class="fichas">{ds.filter((x) => !d[x]).map((x) => <button type="button" key={x} aria-label={`Añadir el ${di(x, 'dia')}`} onClick={() => setD({ ...d, [x]: 'cena' })}>{x.slice(8)}/{x.slice(5, 7)}</button>)}</div></div>}
     <ul class="filas checks"><Marca si={pesarse} pon={setPesarse} t="Pesarme los lunes y los jueves" s="En ayunas. Verlo ayuda a no coger peso estos días" />
       {perfil.value?.avisos?.si && aqui.value && <Marca si={recuerda} pon={setRecuerda} t="Avisarme esos días" s="A las 11:00, para elegir los caprichos. Y sin aviso de cierre en mitad de la cena" />}</ul>
-    <Boton disabled={!Object.keys(d).length} onClick={async () => { await guardarFiestas({ nombre: b.nombre, desde: b.desde, hasta: b.hasta, dias: d, pesarse, recuerda, si: true, visto: false }); alAcabar(); avisar(puesto ? 'Guardado' : 'Modo Navidad puesto') }}>{puesto ? 'Guardar mis días' : 'Poner el Modo Navidad'}</Boton>
-    {puesto && <Boton tipo="texto" onClick={async () => { await guardarFiestas({ si: false }); alAcabar(); avisar('Apagado. Vuelve tu plan de siempre.', 'Deshacer', () => guardarFiestas({ si: true })) }}>Apagar el Modo Navidad</Boton>}
+    <Boton disabled={!Object.keys(d).length} onClick={async () => { await cambiaFiestas({ nombre: b.nombre, desde: b.desde, hasta: b.hasta, dias: d, pesarse, recuerda, si: true, visto: false }, puesto ? 'Guardado.' : 'Modo Navidad puesto.'); alAcabar() }}>{puesto ? 'Guardar mis días' : 'Poner el Modo Navidad'}</Boton>
+    {puesto && <Boton tipo="texto" onClick={async () => { await cambiaFiestas({ si: false }, 'Apagado. Vuelve tu plan de siempre.'); alAcabar() }}>Apagar el Modo Navidad</Boton>}
     <p class="nota">Si tu nutricionista te ha dado una pauta para estos días, manda la suya.</p></>)
 }

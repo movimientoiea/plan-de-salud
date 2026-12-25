@@ -14,7 +14,7 @@ export function MarcaTurno({ f = hoy() }) {
   return <Fichas clase="de-turno" etiqueta="Cómo es tu día" opciones={TURNOS} valor={t} alCambiar={(n) => { setCambia(false); guardarDia(f, { turno: n === t ? '' : n }) }} />
 }
 export const conReloj = (a) => a && (a.t === 'dia' || a.t === 'noche')
-const pasos = (a) => pasosDe(a, cuentas(a.f).comidas.filter((c) => !c.fiesta))
+const pasos = (a) => pasosDe(a, cuentas(a.f).comidas.filter((c) => !c.fiesta && !c.fuera))
 export function DiaDeTurno({ a }) {
   const { toca } = pasos(a), h = horasDe(a.t)
   return <Reloj24 de={h.de} a={h.a} toca={toca} dice={`Reloj de 24 horas: sala de ${h.de} a ${h.a}${toca ? `. Ahora toca ${toca.corto}, a las ${toca.h}` : ''}`} />

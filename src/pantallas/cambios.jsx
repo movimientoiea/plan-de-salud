@@ -9,6 +9,7 @@ import { prepararFoto } from '../lib/foto.js'
 import { cambiaTurno } from '../lib/mesa.js'
 import { MINUTOS, diaDePlan, estoyMalo, maloDe, ponMinutos, porVenir, salidasDe, suma1, toca, tocaHoy, turnoPrevisto } from '../lib/plan.js'
 import { TURNOS, puestos } from '../lib/turno.js'
+import { conMenus } from '../lib/fuera.js'
 import { HoyNo, HoySi, Planes } from './plan.jsx'
 
 const conDeshacer = (t, v) => avisar(t, 'Deshacer', v), diaS = (f) => di(f, 'dia').split(' ')[0]
@@ -81,7 +82,7 @@ function Dicta({ alEntender }) {
 }
 function EstoCambia({ l, trae, texto, duda, alAcabar, alVolver }) {
   const [no, setNo] = useState([]), [va, setVa] = useState(false), si = l.filter((x) => !no.includes(x.k)), deNoche = si.some((x) => x.que === 'turno' && x.v === 'noche')
-  const guarda = async () => { setVa(true); const v = await aplica(si); alAcabar(); conDeshacer('Cambiado', v) }
+  const guarda = async () => { setVa(true); const { vuelve, dias: d } = await conMenus(si.filter((x) => x.que === 'salida').map((x) => x.f), () => aplica(si)); alAcabar(); conDeshacer(d.length ? 'Cambiado, con tus menús y la compra' : 'Cambiado', vuelve) }
   return (<><p class="cita">«{texto}»</p>
     <ul class="filas checks">{l.map((x) => { const pone = !no.includes(x.k); return <li key={x.k}><button type="button" role="checkbox" aria-checked={pone} onClick={() => setNo(pone ? [...no, x.k] : no.filter((k) => k !== x.k))}><i class={`check ${pone ? 'si' : ''}`}>{pone && <Icono n="bien" t={20} />}</i><span><b>{x.t}</b><small>{x.d}</small></span></button></li> })}</ul>
     {deNoche && trae.length > 0 && <div class="junto poco">{trae.map((x) => <p key={x.t}><b>{x.t}:</b> {x.d.charAt(0).toLowerCase() + x.d.slice(1)}.</p>)}</div>}

@@ -5,7 +5,9 @@ import { avisar, dieta, nuevoEntreno, perfil } from '../lib/datos.js'
 import { ponAjuste } from '../lib/dia.js'
 import { di, enLetra, hoy, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
 import { cambiaTurno } from '../lib/mesa.js'
-import { MINUTOS, SALIDAS, acepta, aceptada, adelanta, corta, deja, diaDePlan, dura, estoyMalo, huecos, laSemana, maloDesde, metaDe, nombreDeSalidas, pasa, ponMinutos, ponSalidas, porEncajar, porVenir, quitados, sinContar, suma1, toca, yaBien } from '../lib/plan.js'
+import { conMenus, conPapeles, fueraDe, papelDel } from '../lib/fuera.js'
+import { menuDe } from './comida.jsx'
+import { MINUTOS, SALIDAS, acepta, aceptada, adelanta, cambia, corta, deja, diaDePlan, dura, estoyMalo, huecos, laSemana, maloDesde, metaDe, nombreDeSalidas, pasa, ponMinutos, ponSalidas, porEncajar, porVenir, principalDe, quitados, sinContar, suma1, toca, yaBien } from '../lib/plan.js'
 import { TURNOS, puestos } from '../lib/turno.js'
 
 const LETRAS = 'LMXJVSD', diaS = (f) => di(f, 'dia').split(' ')[0], talla = (m) => 20 + Math.round((Math.max(20, Math.min(90, m || 30)) - 20) / 70 * 24)
@@ -52,7 +54,21 @@ export function HojaDeDia({ f, alCerrar }) {
     <Boton tipo="tinta" onClick={alCerrar}>Listo</Boton></>}</Hoja>)
 }
 // Los planes de un día: puede haber varios a la vez
-export const Planes = ({ f, s, etiqueta = 'Planes' }) => <Fichas etiqueta={etiqueta} varias opciones={[['', 'Nada'], ...SALIDAS]} valor={s.length ? s : ['']} alCambiar={(l) => ponSalidas(f, s.length && l.includes('') ? [] : l.filter(Boolean))} />
+export function Planes({ f, s, etiqueta = 'Planes' }) {
+  const [r, setR] = useState(null), pon = async (l) => setR(await conMenus([f], () => ponSalidas(f, l)))
+  return (<><Fichas etiqueta={etiqueta} varias opciones={[['', 'Nada'], ...SALIDAS]} valor={s.length ? s : ['']} alCambiar={(l) => pon(s.length && l.includes('') ? [] : l.filter(Boolean))} />
+    {fueraDe(f).length > 1 && conPapeles() && <><h3>¿Cuál es la fuerte?</h3><Fichas etiqueta="Cuál es la comida fuerte" opciones={[['comida', 'La comida'], ['cena', 'La cena']]} valor={principalDe(f)} alCambiar={(pr) => cambia({ [f]: { pr } })} /></>}
+    <MenusQueTocan f={f} r={r} alDeshacer={async () => { await r.vuelve(); setR(null) }} /></>)
+}
+// Lo que cambia en la dieta por comer fuera ese día: los menús de alrededor, la compra y cómo deshacerlo
+function MenusQueTocan({ f, r, alDeshacer }) {
+  if (!conPapeles()) return null
+  const l = [-1, 0, 1].map((n) => suma(f, n)).filter((x) => x >= hoy()).map((x) => ({ x, p: papelDel(x), m: menuDe(dieta.value, x) })).filter(({ p, m }) => p !== 'normal' && m.papel === p)
+  if (!l.length && !r?.dias.length) return null
+  return (<div class="cambia-menu" aria-live="polite">{l.length > 0 ? <><h3>Tu dieta se ajusta sola</h3><ul class="llano">{l.map(({ x, m }) => <li key={x}><b>{mayus(di(x, 'dia'))}{x === hoy() ? ', hoy' : ''}:</b> {m.nombre}</li>)}</ul></> : <p>Vuelve tu menú de siempre.</p>}
+    {r?.compra && <p class="gris">{r.compra}</p>}
+    {r?.dias.length > 0 && <Boton tipo="texto" onClick={alDeshacer}>Deshacer</Boton>}</div>)
+}
 const comidas = (s) => { const n = s.filter((k) => k !== 'copas'); return n.length > 0 && <p class="gris">{n.length > 1 ? 'Esa comida y esa cena no entran' : `Esa ${n[0]} no entra`} en la compra.</p> }
 // Un entreno de otro día, sin tabla: los minutos salen puestos con lo previsto y se cambian al cerrarlo
 async function apuntaEl(f) { const e = await nuevoEntreno({ base: { tipo: 'fuerza', titulo: '', bloques: [] }, fecha: f }); ir(`/entreno/${e.id}/cerrar`) }

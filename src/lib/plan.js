@@ -1,5 +1,5 @@
 // «Tu semana, viva»: un solo plan, de lunes a domingo, con el turno, el entreno y la salida de cada día. Reglas fijas, sin IA.
-// Va en semanas.plan: { meta, base: [7 minutos aceptados], d: [7 × { t turno, m minutos, s [salidas: comida, cena, copas], e 'no', p motivo, a día al que se pasó }] }.
+// Va en semanas.plan: { meta, base: [7 minutos aceptados], d: [7 × { t turno, m minutos, s [salidas: comida, cena, copas], e 'no', p motivo, a día al que se pasó, pr la comida fuerte si comes y cenas fuera }] }.
 // Lo hecho no se guarda aquí: sale siempre de los entrenos. Sin «meta», la semana aún no está aceptada y se propone en vivo.
 import { entrena, minutos } from './calculo.js'
 import { dias, guardar, guardarDia, hechos, idDe, perfil, semanas } from './datos.js'
@@ -24,6 +24,8 @@ export const turnoFijo = (f) => !puestos() ? null : dias.value[f]?.turno || apun
 const finde = (f) => entre(lunes(f), f) > 4
 export const turnoPrevisto = (f) => !puestos() ? null : turnoFijo(f) ?? (finde(f) ? 'libre' : 'oficina')
 export const salidasDe = (f) => enLista(apunte(f)?.s)
+// Con comida y cena fuera el mismo día, cuál es la fuerte. Si no se dice, la cena
+export const principalDe = (f) => apunte(f)?.pr === 'comida' ? 'comida' : 'cena'
 
 // ---------- Malo: hasta que digas que estás bien o vuelvas a entrenar ----------
 export function maloDesde(f = hoy()) {

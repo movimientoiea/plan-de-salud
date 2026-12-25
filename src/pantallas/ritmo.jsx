@@ -73,7 +73,7 @@ export function Prevision() {
   const Pie = () => <ul class="filas"><Fila icono="pulso" href="#/progreso/aprendido" t="Lo que he aprendido de ti" d="Coincidencias en tus días" /></ul>
   if (!x) return <><Cabecera titulo="Tus antojos" atras="/comida" /><p>Estos días no te hago previsión. Bastante tienes.</p></>
   if (x.falta) return <><Cabecera titulo="Tus antojos" atras="/comida" /><p>Aún no sé bastante de ti. Me hacen falta {DIAS} días con algo apuntado y {ANTOJOS} antojos: llevas {x.van} y {x.antojos}.</p><p class="gris">Cada vez que toques «Tengo antojo», aprendo la hora.</p></>
-  const ini = Math.max(0, Math.min(17, x.h - 4)), snack = cuentas().comidas.find((c) => !c.hecha && !c.fiesta && /snack|merienda|media/i.test(c.nombre)), m = x.h * 60 - 15, aviso = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, ahora = new Date().getHours() * 60 + new Date().getMinutes()
+  const ini = Math.max(0, Math.min(17, x.h - 4)), snack = cuentas().comidas.find((c) => !c.hecha && !c.fiesta && !c.fuera && /snack|merienda|media/i.test(c.nombre)), m = x.h * 60 - 15, aviso = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, ahora = new Date().getHours() * 60 + new Date().getMinutes()
   return (<>
     <Cabecera titulo={x.probable ? `Antojo probable a las ${x.h}` : 'Hoy pinta tranquilo'} atras="/comida" />
     <Horas l={x.horas.slice(ini, ini + 7).map((p, i) => ({ t: String(ini + i), v: Math.round(p * 10), fuerte: ini + i === x.h }))} max={10} dice={`De cada 10 días, a las ${x.h}, ${Math.round(x.p * 10)} con antojo`} />
@@ -103,7 +103,7 @@ export function Mesa() {
   if (!dieta.value?.menus?.length) return <main class="pantalla"><Cabecera titulo="Tu semana en la mesa" atras="/comida" /><p>Primero, añade tu dieta.</p></main>
   return (<main class="pantalla"><Cabecera titulo="Tu semana en la mesa" atras="/comida" />
     <p>{puesta ? 'Decidida. Cada día te saldrá lo que hay aquí, y puedes cambiarlo cuando quieras.' : n ? `Decidida hasta el ${di(m.findLast((d) => d.puesta).f, 'dia')}. Lo que falta te lo propongo yo.` : 'Te propongo esto con las opciones de tu dieta, repitiendo lo menos posible. Toca un día para cambiarlo.'}</p>
-    <ul class="filas">{m.map((d) => <Fila key={d.f} hacer={() => setVe(d.f)} t={`${DIAS7(d.f)}${d.t ? `, ${nomTurno(d.t)}` : ''}`} d={d.l.map((c) => c.fiesta ? 'Fiesta' : c.fuera ? `${c.nombre}, fuera` : plato(c)).join('. ')} />)}</ul>
+    <ul class="filas">{m.map((d) => <Fila key={d.f} hacer={() => setVe(d.f)} t={[DIAS7(d.f), d.t && nomTurno(d.t), { vispera: 'víspera', evento: 'comes fuera', despues: 'el día después' }[d.papel]].filter(Boolean).join(', ')} d={d.l.map((c) => c.fiesta ? 'Fiesta' : c.fuera ? `${c.nombre}, fuera` : plato(c)).join('. ')} />)}</ul>
     {!puesta && <Boton onClick={async () => { await meVale(); avisar('Tu semana, decidida') }}>Me vale</Boton>}
     <Boton tipo={puesta ? 'lleno' : 'borde'} icono="carro" onClick={() => ir('/comida/compra')}>Ver la compra</Boton>
     {n > 0 && <Boton tipo="texto" onClick={() => quitaMesa()}>Empezar de cero</Boton>}
