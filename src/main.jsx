@@ -8,6 +8,7 @@ import { TuSemana } from './pantallas/plan.jsx'
 import { Cuadrante } from './pantallas/cambios.jsx'
 import { Hoy } from './pantallas/hoy.jsx'
 import { Cerrar, Entreno } from './pantallas/entreno.jsx'
+import { MisTablas, SoloReloj, UnaTabla } from './pantallas/tablas.jsx'
 import { Entrenos, Progreso } from './pantallas/lista.jsx'
 import { Bienvenida, Clave, Puerta, Yo } from './pantallas/yo.jsx'
 import { Comida, Dieta, Dietas } from './pantallas/comida.jsx'
@@ -46,7 +47,7 @@ function App() {
   }
   const dentro = a === 'entreno' || a === 'respira'
   return (<>
-    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida abre={b === 'abre' ? decodeURIComponent(c ?? '') : null} key={b} />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'propuestas' ? <Propuestas id={c} key={r} /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : a === 'hoy' && b === 'cuadrante' ? <Cuadrante /> : <Hoy abre={a === 'hoy' && b !== 'dia' ? b : null} todo={b === 'dia'} />}
+    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? (b === 'tablas' ? <MisTablas /> : b === 'tabla' ? <UnaTabla id={c} key={r} /> : b === 'reloj' ? <SoloReloj /> : <Entrenos />) : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida abre={b === 'abre' ? decodeURIComponent(c ?? '') : null} key={b} />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'propuestas' ? <Propuestas id={c} key={r} /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : a === 'hoy' && b === 'cuadrante' ? <Cuadrante /> : <Hoy abre={a === 'hoy' && b !== 'dia' ? b : null} todo={b === 'dia'} />}
     {!dentro && <nav class="menu" aria-label="Secciones">{MENU.map(([h, i, t]) => { const si = r.startsWith(h); return <a key={h} href={'#' + h} class={si ? 'si' : ''} aria-current={si ? 'page' : undefined}><Icono n={i} /><span>{t}</span></a> })}</nav>}
     <HojaMejora />
     <Toast dentro={dentro} />

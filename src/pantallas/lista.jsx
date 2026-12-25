@@ -7,7 +7,7 @@ import { DeComida, Semana } from './semana.jsx'
 import { Carta, LaBarra, TuContraTi } from './avance.jsx'
 import { Aprendido, Banco } from './ritmo.jsx'
 import { TIPOS, diasEntrenados, entrena, kcalDe, logros, marcas, minutos, musculos, pasea, racha, semanas } from '../lib/calculo.js'
-import { aMedias, hechos, medidas } from '../lib/datos.js'
+import { aMedias, hechos, medidas, tablas } from '../lib/datos.js'
 import { di, enLetra, hace, hoy, lista, lunes, mayus, num, suma } from '../lib/fechas.js'
 
 const cuantos = (n) => `${n} ${n === 1 ? 'entreno' : 'entrenos'}`, paseos = (n) => `${n} ${n === 1 ? 'paseo' : 'paseos'}`,
@@ -27,6 +27,7 @@ export function Entrenos() {
       <Cabecera titulo={n ? `${mayus(enLetra(n))} ${n === 1 ? 'entreno' : 'entrenos'}` : del.length ? mayus(deTodo(del)) : l.length ? 'Aún sin entrenos' : 'Tus entrenos'} dato={nombreMes(mes)} />
       {aMedias.value.map((e) => <a key={e.id} class="aviso info" href={`#/entreno/${e.id}`}><Icono n="barra" /><div><p><b>Uno a medias.</b> {e.titulo || 'Tu tabla'}: toca para seguir.</p></div></a>)}
       {!l.length ? <p>Aquí verás cada entreno con su tabla, sus calorías y lo que te digo de él. Empieza por la foto, en Hoy.</p> : del.length > 0 && <p>{num(min)} minutos y {num(kcal)} kcal{n > 0 && del.length > n && `, con ${lista(aparte(del))}`}.</p>}
+      <ul class="filas"><Fila icono="carta" t="Mis tablas" d={tablas.value.length ? `${tablas.value.length} ${tablas.value.length === 1 ? 'guardada' : 'guardadas'}, y el reloj` : 'Guarda las que repites, y el reloj'} href="#/entrenos/tablas" /></ul>
       {l.length > 0 && <Mes mes={mes} l={del} />}
       {del.length > 0 && <p class="nota">Cada disco, una vez que te has movido. Más grande, más esfuerzo.</p>}
       {l.length > 0 && <ul class="filas">{del.map((e) => <Fila key={e.id} href={`#/entreno/${e.id}`} antes={<span class="antes"><Peso n={e.esfuerzo || 1} /><span class="solo-voz">Esfuerzo {e.esfuerzo} de 10.</span></span>} t={e.titulo || TIPOS[e.tipo]} d={`${mayus(di(e.fecha, 'dia'))}, ${minutos(e)} min`} b={`${num(kcalDe(e))} kcal`} />)}

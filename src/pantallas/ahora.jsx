@@ -41,6 +41,7 @@ export function Apuntar({ abierta, alCerrar, conFoto, hacer }) {
       {hacer.plato && <F k="plato" icono="camara" t="Lo que voy a comer" d="Una foto y sale lo que lleva" />}
       {hacer.antojo && <F k="antojo" icono="plato" t="Tengo antojo" d="Una salida antes de abrir el armario" />}
       <F k="escribe" icono="lapiz" t="Un entreno, escrito o dictado" d="O solo el tiempo, sin tabla" />
+      {hacer.tabla && <F k="tabla" icono="carta" t="Una de mis tablas" d="Con los kilos de la última vez" />}
       <F k="juega" icono="pulso" t="Un deporte" d="Fútbol, pádel, nadar, yoga…" />
       <F k="anda" icono="andar" t="Salir a andar" d="Cuenta desde que sales" />
       {hacer.sale && <F k="sale" icono="hoy" t="Me voy a salir" d="Comida, cena o copas" />}

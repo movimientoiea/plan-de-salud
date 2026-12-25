@@ -6,9 +6,10 @@ import { hechos, perfil } from '../lib/datos.js'
 import { carga } from '../lib/fuerza.js'
 import { nivel } from '../lib/refuerzo.js'
 import { cambiado, choca, comoEstaba, cualDe, llevaPeso, porElegir } from '../lib/tabla.js'
+import { comoSalio, relojDe, texto } from '../lib/reloj.js'
 import { enLetra, hoy, leerNum, lista, mayus, minus, num } from '../lib/fechas.js'
 
-const cuenta = (x) => x.series ? `${x.series}×${x.reps || '?'}` : x.reps || ''
+export const cuenta = (x) => x.series ? `${x.series}×${x.reps || '?'}` : x.reps || ''
 let n = 0
 const clave = () => `m${Date.now().toString(36)}${n++}`
 // «Prensa hecha», «Fondos hechos»: el botón dice el ejercicio que acabas
@@ -56,7 +57,7 @@ export function Choques({ e, hinchadas = [], alCambiar }) {
     <p class="gris">Lo miro con lo que pusiste en tus datos. Si algo te duele, para: mandan tu médico o tu fisio.</p></section>
 }
 // La tabla del gimnasio: lo hecho con su marca, lo que toca en grande y el resto debajo. Todo se toca para corregirlo
-export function Pizarra({ e, alCambiar, ahora, antes, hoja, alCerrarHoja, sin }) {
+export function Pizarra({ e, alCambiar, ahora, antes, hoja, alCerrarHoja, sin, reloj }) {
   const [edita, setEdita] = useState(null), bloques = e.bloques || [], todos = ejercicios(e), marcado = todos.some((x) => x.hecho), acabado = e.fase === 'hecho'
   const cambia = (k, c) => alCambiar(cambiaEn(bloques, k, c)), quita = (k) => alCambiar(bloques.map((b) => ({ ...b, ejercicios: b.ejercicios.filter((x) => x.k !== k) })).filter((b) => b.ejercicios.length))
   const iguales = (x) => todos.filter((y) => igual(x, y)), duda = (x) => { const l = x.dudoso ? iguales(x) : []; return l[0]?.k === x.k ? DUDA(l.length) : null }
@@ -68,11 +69,14 @@ export function Pizarra({ e, alCambiar, ahora, antes, hoja, alCerrarHoja, sin })
   }
   const nuevo = () => setEdita({ nombre: '', series: null, reps: '', kg: null, detalle: '', musculos: [], dudoso: false }), mejores = acabado ? marcas(hechos.value).filter((m) => m.superadas && m.fecha === e.fecha).map((m) => m.nombre + m.mejor) : []
   const toca = ahora && todos.find((x) => x.k === ahora)
+  // Con el reloj delante, el formato no se dice dos veces
+  const titulo = (b, suyo) => { const f = suyo && b.formato && b.formato === texto(relojDe(b)) ? '' : b.formato; return (f || (b.nombre && mismo(b.nombre) !== mismo(e.titulo))) && <h2>{[b.nombre, f].filter(Boolean).join(', ')}</h2> }
   return (<>
     {!sin && <div class="tabla">
       {antes}
       {bloques.map((b, i) => (
-        <section key={i}>{(b.formato || (b.nombre && mismo(b.nombre) !== mismo(e.titulo))) && <h2>{[b.nombre, b.formato].filter(Boolean).join(', ')}</h2>}
+        <section key={i}>{titulo(b, reloj?.(b, i))}
+          {b.salio && <p class="gris">{mayus(comoSalio(b.salio))}.</p>}{reloj?.(b, i)}
           <ul>{b.ejercicios.map((x) => <li key={x.k}>{porElegir(x) ? <Elige x={x} hecho={acabado || e.fecha < hoy()} explica={x === todos.find(porElegir)} alElegir={(c) => cambia(x.k, c)} /> : x === toca ? <Actual x={x} duda={duda(x)} id={e.id} alCambiar={(c) => cambia(x.k, c)} alTocar={() => setEdita(x)}>{e.fase === 'tabla' && choca(x) && <><p class="con-ojo"><Icono n="ojo" t={20} />{x.ojo}</p><Remedio x={x} bloques={bloques} alCambiar={(b) => alCambiar(b)} /></>}</Actual>
             : <Linea x={x} duda={duda(x)} volver={x.antes ? `Volver a ${minus(x.antes.nombre)}, como en la tabla` : `Cambiar ${x.nombre} por otra opción de la tabla`} alVolver={x.antes ? () => cambia(x.k, comoEstaba(x)) : x.opciones ? () => cambia(x.k, { elegida: false, hecho: false }) : null} si={acabado && !marcado ? true : !!x.hecho} mejor={mejores.includes(x.nombre + x.kg)} alMarcar={acabado && !marcado ? null : () => cambia(x.k, { hecho: !x.hecho })} alTocar={() => setEdita(x)} />}</li>)}</ul>
         </section>))}
@@ -118,7 +122,7 @@ function Actual({ x, duda, id, alCambiar, alTocar, children }) {
         {x.antes ? <button type="button" class="enlace" onClick={() => alCambiar(comoEstaba(x))}>Volver a {minus(x.antes.nombre)}</button> : x.opciones && <button type="button" class="enlace" onClick={() => alCambiar({ elegida: false })}>Elegir otra</button>}</div>
     </section>)
 }
-function Editor({ x, iguales = 1, alGuardar, alQuitar }) {
+export function Editor({ x, iguales = 1, alGuardar, alQuitar }) {
   const [varias, setVarias] = useState(true)
   const [v, set] = useState({ ...x, series: x.series ?? '', kg: x.kg ? num(x.kg, 2) : '' })
   const p = (k) => (e) => set({ ...v, [k]: e.currentTarget.value })

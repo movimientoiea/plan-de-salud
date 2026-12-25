@@ -4,7 +4,7 @@ import { Esfera } from '../piezas/marca.jsx'
 import { DE_TABLA, TIPOS, entrena, kcalDe, minutos, musculos, ritmoDe, semana } from '../lib/calculo.js'
 import { RITMOS as NIVELES, nivelDe } from '../lib/deportes.js'
 import { esIphone, instalada } from '../lib/avisos.js'
-import { aMedias, avisar, dias, dieta, guardar, hechos, ia, medidas, nuevoEntreno, primeraBajada, retratos, semanas, sinc, cola } from '../lib/datos.js'
+import { aMedias, avisar, dias, dieta, guardar, hechos, ia, medidas, nuevoEntreno, primeraBajada, retratos, semanas, sinc, cola, tablas } from '../lib/datos.js'
 import { cuando, di, enLetra, hace, hoy, lista, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
 import { cerrado, semanaDe } from '../lib/semana.js'
 import { diaDe, prepararFoto } from '../lib/foto.js'
@@ -14,6 +14,7 @@ import { HojasDeComida, conArticulo, cuentas, useAntojo } from './comida.jsx'
 import { HojaPaseo } from './paseo.jsx'
 import { propuestaHecha } from './mejoras.jsx'
 import { HojaDeporte } from './deporte.jsx'
+import { ElegirTabla } from './tablas.jsx'
 import { platosAMedias } from './plato.jsx'
 import { Cierre, loQueCambia } from './semana.jsx'
 import { diceBalance, enFiestas, fiestaDe, tocaPesarse } from '../lib/fiestas.js'
@@ -45,7 +46,7 @@ export async function conFoto(archivo) {
 }
 export function Hoy({ abre, todo: entero }) {
   useReloj(30000)
-  const tn = ahoraMismo(), enSala = conReloj(tn), [cambiaHoy, setCambia] = useState(false), [elegido, setElegido] = useState(null), [apunta, setApunta] = useState(false)
+  const tn = ahoraMismo(), enSala = conReloj(tn), [cambiaHoy, setCambia] = useState(false), [elegido, setElegido] = useState(null), [apunta, setApunta] = useState(false), [eligeTabla, setTablas] = useState(false)
   const [escribe, setEscribe] = useState(false), [pesa, setPesa] = useState(false), [otro, setOtro] = useState(false), [hoja, setHoja] = useState(null), [cierra, setCierra] = useState(null), [fiestas, setFiestas] = useState(false), [fume, setFume] = useState(null), [anda, setAnda] = useState(false), [juega, setJuega] = useState(false), [paso, setPaso] = useState(false), [sale, setSale] = useState(false), [, otraVez] = useState(0)
   const [sinIcono, setSinIcono] = useState(() => esIphone && !instalada() && !localStorage.getItem('plan-sin-icono'))
   const todo = hechos.value, h = todo.filter(entrena), dia = hoy(), sem = semana(h), n = sem.filter((d) => d.n).length, meta = metaDe(lunes(dia)), plan = h.length > 0 ? diaDePlan(dia) : null, toca = tocaHoy(dia), malo = maloDe(dia)
@@ -133,7 +134,8 @@ export function Hoy({ abre, todo: entero }) {
         {salidasDe(dia).length > 0 && <Fila hacer={() => setSale(true)} t={nombreSalida() ? `Hoy sales: ${minus(nombreSalida())}` : `Hoy tienes ${minus(nombreDeSalidas(salidasDe(dia)))}`} d={nombreSalida() ? 'Toca para cambiarlo o quitarlo' : 'Toca y preparamos el resto del día'} />}
         <Fila href="#/hoy/dia" t="Todo lo de hoy" d="Cómo vas, tu entrenador y lo apuntado" />
       </ul>
-      <Apuntar abierta={apunta} alCerrar={() => setApunta(false)} conFoto={conFoto} hacer={{ antojo: dieta.value && (() => setHoja('antojo')), plato: dieta.value && (() => ir('/comida')), escribe: () => setEscribe(true), juega: () => setJuega(true), anda: () => setAnda(true), sale: x && (() => setSale(true)), pesa: () => setPesa(true) }} />
+      <ElegirTabla abierta={eligeTabla} alCerrar={() => setTablas(false)} />
+      <Apuntar abierta={apunta} alCerrar={() => setApunta(false)} conFoto={conFoto} hacer={{ antojo: dieta.value && (() => setHoja('antojo')), plato: dieta.value && (() => ir('/comida')), escribe: () => setEscribe(true), tabla: tablas.value.some((t) => t.bloques?.length) && (() => setTablas(true)), juega: () => setJuega(true), anda: () => setAnda(true), sale: x && (() => setSale(true)), pesa: () => setPesa(true) }} />
       {hojas}
     </main>)
   }

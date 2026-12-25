@@ -10,10 +10,10 @@ export const nube = createClient(__NUBE__, __CLAVE__, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'plan-sesion' },
 })
 
-const TABLAS = ['entrenos', 'medidas', 'retratos', 'dietas', 'dias', 'semanas', 'platos', 'salud']
+const TABLAS = ['entrenos', 'medidas', 'retratos', 'dietas', 'dias', 'semanas', 'platos', 'salud', 'tablas']
 // ---------- Base de datos del móvil ----------
 const abierta = new Promise((ok, mal) => {
-  const r = indexedDB.open('plan-de-salud', 7)
+  const r = indexedDB.open('plan-de-salud', 8)
   r.onupgradeneeded = () => {
     const d = r.result, crea = (n, o) => d.objectStoreNames.contains(n) || d.createObjectStore(n, o)
     for (const t of TABLAS) crea(t, { keyPath: 'id' })
@@ -44,6 +44,7 @@ export const todosDias = signal([])
 export const todasSemanas = signal([])
 export const todosPlatos = signal([])
 export const todaSalud = signal([])
+export const todasTablas = signal([])
 export const todasMejoras = signal([])
 export const cola = signal(new Set())
 export const sinc = signal('bien') // bien · subiendo · sinred · error
@@ -64,6 +65,8 @@ export const dias = computed(() => Object.fromEntries(todosDias.value.map((d) =>
 // Las semanas, por su lunes
 export const semanas = computed(() => Object.fromEntries(todasSemanas.value.filter((x) => !x.borrado).map((x) => [x.lunes, x])))
 export const platos = computed(() => todosPlatos.value.filter((x) => !x.borrado).sort(porFecha))
+// Las tablas de entreno guardadas, para repetirlas
+export const tablas = computed(() => todasTablas.value.filter((x) => !x.borrado).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')))
 export const retratos = computed(() => todosRetratos.value.filter((m) => !m.borrado).sort(porFecha))
 export const avisar = (texto, accion, hacer) => { const id = Date.now(); toast.value = { id, texto, accion, hacer }; setTimeout(() => { if (toast.value?.id === id) toast.value = null }, accion ? 7000 : 3500) }
 
@@ -77,10 +80,11 @@ const CAMPOS = {
   dias: ['id', 'fecha', 'menu', 'comidas', 'extras', 'antojos', 'suplementos', 'agua', 'sueno', 'pasos', 'animo', 'energia', 'hambre', 'nota', 'fiesta', 'turno', 'frente', 'estres', 'ajuste', 'borrado'],
   semanas: ['id', 'lunes', 'resumen', 'plan', 'borrado'],
   platos: ['id', 'fecha', 'hora', 'comida', 'fotos', 'nota', 'titulo', 'items', 'kcal', 'p', 'h', 'g', 'leida', 'apuntado', 'antes', 'elegida', 'contexto', 'afina', 'real', 'ajuste', 'borrado'],
+  tablas: ['id', 'nombre', 'tipo', 'bloques', 'borrado'],
   salud: [], // solo la escribe el servidor, con lo que manda el atajo del iPhone
 }
 const elegir = (o, ks) => Object.fromEntries(ks.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]))
-const senal = { entrenos: todos, medidas: todasMedidas, retratos: todosRetratos, dietas: todasDietas, dias: todosDias, semanas: todasSemanas, platos: todosPlatos, salud: todaSalud }
+const senal = { entrenos: todos, medidas: todasMedidas, retratos: todosRetratos, dietas: todasDietas, dias: todosDias, semanas: todasSemanas, platos: todosPlatos, salud: todaSalud, tablas: todasTablas }
 const meter = (t, fila) => { const s = senal[t], hay = s.value.some((x) => x.id === fila.id); s.value = hay ? s.value.map((x) => x.id === fila.id ? fila : x) : [...s.value, fila] }
 
 // La marca de «pendiente de subir» se pone en el mismo instante en que tocas algo, antes de guardar nada:
@@ -235,7 +239,7 @@ async function vuelta() {
   try {
     const { data } = await nube.auth.getSession()
     if (!data.session) throw new SinRed('sesion')
-    const turno = (t) => ['perfil', 'medidas', 'dias', 'platos', 'fplato', 'plato', 'consulta', 'entrenos', 'foto', 'leer', 'dietas', 'captura', 'dieta', 'analizar', 'semanas', 'semana', 'retratos', 'retrato', 'mejora', 'vistamejora', 'borramejora'].indexOf(t.clave.split(':')[0])
+    const turno = (t) => ['perfil', 'medidas', 'dias', 'platos', 'fplato', 'plato', 'consulta', 'tablas', 'entrenos', 'foto', 'leer', 'dietas', 'captura', 'dieta', 'analizar', 'semanas', 'semana', 'retratos', 'retrato', 'mejora', 'vistamejora', 'borramejora'].indexOf(t.clave.split(':')[0])
     const tareas = (await bd.todos('cola')).sort((a, b) => turno(a) - turno(b) || a.orden - b.orden)
     for (const t of tareas) {
       try { await hacer(t.clave) } catch (e) {
@@ -413,7 +417,7 @@ async function sinClave() {
 }
 
 // ---------- Entrar y salir ----------
-const vaciarTodo = async () => { for (const s of [...TABLAS, 'mejoras', 'cola', 'fotos', 'kv']) await bd.vaciar(s); todos.value = []; todasMedidas.value = []; todosRetratos.value = []; todasDietas.value = []; todosDias.value = []; todasSemanas.value = []; todosPlatos.value = []; todaSalud.value = []; todasMejoras.value = []; perfil.value = null; cola.value = new Set(); ia.value = null; localStorage.removeItem('plan-bajado'); primeraBajada.value = false }
+const vaciarTodo = async () => { for (const s of [...TABLAS, 'mejoras', 'cola', 'fotos', 'kv']) await bd.vaciar(s); todos.value = []; todasMedidas.value = []; todosRetratos.value = []; todasDietas.value = []; todosDias.value = []; todasSemanas.value = []; todosPlatos.value = []; todaSalud.value = []; todasTablas.value = []; todasMejoras.value = []; perfil.value = null; cola.value = new Set(); ia.value = null; localStorage.removeItem('plan-bajado'); primeraBajada.value = false }
 export async function entrar(email, clave) {
   const { data, error } = await nube.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: clave })
   if (error) throw error
@@ -446,8 +450,8 @@ export async function alta(codigo, email, clave) {
 export async function salir() { await nube.auth.signOut({ scope: 'local' }).catch(() => {}); await vaciarTodo(); localStorage.removeItem('plan-quien'); localStorage.removeItem('plan-llave-salud'); quien.value = null }
 
 export async function arrancar() {
-  const [e, m, t, dt, ds, se, pl, sa, c, p, i] = await Promise.all([...TABLAS.map(bd.todos), bd.todos('cola'), bd.leer('kv', 'perfil'), bd.leer('kv', 'ia')])
-  todos.value = e; todasMedidas.value = m; todosRetratos.value = t; todasDietas.value = dt; todosDias.value = ds; todasSemanas.value = se; todosPlatos.value = pl; todaSalud.value = sa; cola.value = new Set(c.map((x) => x.clave)); perfil.value = p ?? null; ia.value = i ?? null
+  const [e, m, t, dt, ds, se, pl, sa, tb, c, p, i] = await Promise.all([...TABLAS.map(bd.todos), bd.todos('cola'), bd.leer('kv', 'perfil'), bd.leer('kv', 'ia')])
+  todos.value = e; todasMedidas.value = m; todosRetratos.value = t; todasDietas.value = dt; todosDias.value = ds; todasSemanas.value = se; todosPlatos.value = pl; todaSalud.value = sa; todasTablas.value = tb; cola.value = new Set(c.map((x) => x.clave)); perfil.value = p ?? null; ia.value = i ?? null
   todasMejoras.value = await bd.todos('mejoras')
   listo.value = true
   nube.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && quien.value) { localStorage.removeItem('plan-quien'); quien.value = null } })
@@ -459,5 +463,5 @@ export async function arrancar() {
 }
 export async function copiaDeDatos() {
   const limpio = (l) => l.map(({ _rev, ...x }) => x)
-  return new Blob([JSON.stringify({ hecho: new Date().toISOString(), perfil: perfil.value, entrenos: limpio(todos.value), medidas: limpio(todasMedidas.value), fotos: limpio(todosRetratos.value), dietas: limpio(todasDietas.value), dias: limpio(todosDias.value), semanas: limpio(todasSemanas.value), platos: limpio(todosPlatos.value), mejoras: todasMejoras.value }, null, 2)], { type: 'application/json' })
+  return new Blob([JSON.stringify({ hecho: new Date().toISOString(), perfil: perfil.value, entrenos: limpio(todos.value), medidas: limpio(todasMedidas.value), fotos: limpio(todosRetratos.value), dietas: limpio(todasDietas.value), dias: limpio(todosDias.value), semanas: limpio(todasSemanas.value), platos: limpio(todosPlatos.value), tablas: limpio(todasTablas.value), mejoras: todasMejoras.value }, null, 2)], { type: 'application/json' })
 }

@@ -5,7 +5,7 @@ import { createHash, randomUUID, webcrypto as wc } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 
-const SERVICIO = 'servicio', T = { invitaciones: [], perfil: [], entrenos: [], medidas: [], retratos: [], dietas: [], dias: [], gasto_ia: [], semanas: [], platos: [], avisos: [], avisos_hechos: [], copias: [], salud: [], llaves: [], mejoras: [] }, claves = { ronda: 'ronda-de-prueba' }, usuarios = [], fotos = new Map(), fechas = new Map(), modo = { clave: true, ia: 'bien', lento: 600 }, visto = [], recuerda = [], enlaces = new Set()
+const SERVICIO = 'servicio', T = { invitaciones: [], perfil: [], entrenos: [], medidas: [], retratos: [], dietas: [], dias: [], gasto_ia: [], semanas: [], platos: [], avisos: [], avisos_hechos: [], copias: [], salud: [], llaves: [], mejoras: [], tablas: [] }, claves = { ronda: 'ronda-de-prueba' }, usuarios = [], fotos = new Map(), fechas = new Map(), modo = { clave: true, ia: 'bien', lento: 600 }, visto = [], recuerda = [], enlaces = new Set()
 const DEL_SERVIDOR = ['lectura', 'lectura_estado', 'lectura_error', 'lectura_desde', 'analisis', 'analisis_estado', 'analisis_error', 'analisis_desde', 'informe', 'informe_estado', 'informe_error', 'informe_desde', 'fallos', 'actualizado', 'creado']
 const invita = () => T.invitaciones.push({ codigo_hash: createHash('sha256').update('codigo-de-prueba-1234567890ab').digest('hex'), email: null, caduca: '2099-01-01T00:00:00Z', usada: null }); invita()
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
