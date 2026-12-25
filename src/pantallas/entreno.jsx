@@ -19,6 +19,7 @@ import { ComoVa } from '../piezas/refuerzo.jsx'
 import { Dia, alDia } from '../piezas/dia.jsx'
 import { FichaPaseo } from './paseo.jsx'
 import { FichaDeporte } from './deporte.jsx'
+import { DibujosDeLaTabla } from '../piezas/dibujo.jsx'
 import { HojaReloj, Reloj } from '../piezas/reloj.jsx'
 import { deEste, quitar as quitarReloj, relojDe, salio, ultimaVez } from '../lib/reloj.js'
 import { paraOtraVez } from '../lib/tablas.js'
@@ -112,6 +113,7 @@ function Sesion({ e }) {
       {marca && <Aviso icono="pulso"><b>Hoy, a por marca.</b> {llega.dice} y has dormido bien. Ve a por ella en {minus(marca.x.nombre)}: {num(marca.p.kg, 2)} kilos. Si la primera serie no sale limpia, vuelve a {num(marca.p.antes, 2)}.</Aviso>}
       {prueba.length > 0 && <Probar e={e} l={deHoy} />}
       {(hay || !espera) && <Pizarra e={e} sin={prueba.length > 0} ahora={entero ? null : toca?.k} antes={calienta} reloj={c ? (b, i) => i === nb && <Reloj id={rid} c={corre?.c ?? c} ultima={ultimaVez(hechos.value, b, c, e.id)} alCambiar={() => setConf(true)} /> : null} hoja={corrige} alCerrarHoja={() => setCorrige(false)} alCambiar={(bloques) => pon({ bloques })} />}
+      {hay && !espera && !tabla && <DibujosDeLaTabla e={e} />}
       <div class="junto poco">{hay && <Boton tipo="texto" onClick={() => setCorrige(true)}>Corregir la tabla</Boton>}
         {hay && e.leida && e.tiene_foto && e.fase === 'borrador' && <Boton tipo="texto" onClick={async () => { const deshaz = await releer(e); avisar('Leo la foto otra vez', 'Deshacer', deshaz) }}>Leer la foto otra vez</Boton>}
         {serie && <Boton tipo="texto" onClick={() => setCuanto(true)}>Cambiar el descanso</Boton>}

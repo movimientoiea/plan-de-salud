@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals'
 import { useState } from 'preact/hooks'
 import { Boton, Campo, Fichas, Fila, Hoja, Icono } from './basicas.jsx'
+import { DibujoDeAhora, HojaDibujo } from './dibujo.jsx'
 import { Marca, Regla } from './marca.jsx'
 import { MUSCULOS, ejercicios, marcas, mismo, ultimoPeso } from '../lib/calculo.js'
 import { hechos, perfil } from '../lib/datos.js'
@@ -105,10 +106,11 @@ function Linea({ x, duda, volver, alVolver, si, mejor, alMarcar, alTocar }) {
 // El ejercicio de ahora, en grande: los kilos se ponen con los botones, escribiéndolos o arrastrando la regla
 function Actual({ x, serie, duda, id, alCambiar, alTocar, children }) {
   const u = ultimoPeso(hechos.value, x.nombre, id), v = serie ? kilosDe(x, u) : x.kg ?? null, pon = (kg) => alCambiar({ kg: kg > 0 ? Math.min(500, kg) : null, puesto: false }), texto = v ? num(v, 2) : '', guia = u ? num(u.kg, 2) : '0'
-  const con = llevaPeso(x)
+  const con = llevaPeso(x), [como, setComo] = useState(null)
   return (
     <section class="banda actual" aria-label={`Ahora, ${x.nombre}`}>
       <header><h2>{x.nombre}</h2><span>{cuenta(x)}</span></header>
+      <DibujoDeAhora x={x} alAbrir={setComo} /><HojaDibujo x={como} alCerrar={() => setComo(null)} />
       {serie && <Series x={x} alCambiar={alCambiar} />}
       {duda && <button type="button" class="enlace con-ojo" onClick={alTocar}><Icono n="ojo" t={20} />{duda}</button>}
       {children}

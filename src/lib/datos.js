@@ -72,7 +72,7 @@ export const avisar = (texto, accion, hacer) => { const id = Date.now(); toast.v
 
 // ---------- Lo que escribe la app (lo demás es del servidor) ----------
 const CAMPOS = {
-  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla', 'salud', 'frente', 'suplementos'],
+  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla', 'salud', 'frente', 'suplementos', 'dibujos'],
   entrenos: ['id', 'fecha', 'empezado', 'tabla_desde', 'titulo', 'tipo', 'bloques', 'texto', 'calentamiento_min', 'tabla_min', 'esfuerzo', 'peso_kg', 'kcal', 'kcal_reloj', 'nota', 'fase', 'tiene_foto', 'leida', 'respuesta', 'deporte', 'km', 'cuenta', 'borrado'],
   medidas: ['id', 'fecha', 'kg', 'grasa', 'cintura', 'pecho', 'cadera', 'cuello', 'brazo_i', 'brazo_d', 'muslo_i', 'muslo_d', 'hombros', 'antebrazo_i', 'antebrazo_d', 'gemelo_i', 'gemelo_d', 'origen', 'borrado'],
   retratos: ['id', 'fecha', 'pose', 'ancho', 'alto', 'borrado'],
@@ -206,6 +206,7 @@ async function hacer(clave) {
     if (fila) mirar(await nube.from(que).upsert(elegir(fila, CAMPOS[que]), { onConflict: 'id' }))
     const m = senal[que].value.find((x) => x.id === id)
     if (!fila || !m || m._rev === fila._rev) await desencolar(clave)
+  } else if (que === 'dibujo') { await subirAvisoDibujo(id); await desencolar(clave)
   } else if (que === 'mejora' || que === 'vistamejora' || que === 'borramejora') { await subirMejora(que, id); await desencolar(clave)
   } else if (que === 'foto') { await subirFoto(id); await desencolar(clave)
   } else if (que === 'fplato') { await subirFoto(`plato/${id}`); await desencolar(clave)
@@ -239,7 +240,7 @@ async function vuelta() {
   try {
     const { data } = await nube.auth.getSession()
     if (!data.session) throw new SinRed('sesion')
-    const turno = (t) => ['perfil', 'medidas', 'dias', 'platos', 'fplato', 'plato', 'consulta', 'tablas', 'entrenos', 'foto', 'leer', 'dietas', 'captura', 'dieta', 'analizar', 'semanas', 'semana', 'retratos', 'retrato', 'mejora', 'vistamejora', 'borramejora'].indexOf(t.clave.split(':')[0])
+    const turno = (t) => ['perfil', 'medidas', 'dias', 'platos', 'fplato', 'plato', 'consulta', 'tablas', 'entrenos', 'foto', 'leer', 'dietas', 'captura', 'dieta', 'analizar', 'semanas', 'semana', 'retratos', 'retrato', 'mejora', 'vistamejora', 'borramejora', 'dibujo'].indexOf(t.clave.split(':')[0])
     const tareas = (await bd.todos('cola')).sort((a, b) => turno(a) - turno(b) || a.orden - b.orden)
     for (const t of tareas) {
       try { await hacer(t.clave) } catch (e) {
@@ -390,6 +391,18 @@ async function bajarMejoras() {
   const mias = todasMejoras.value.filter((x) => cola.value.has(`mejora:${x.id}`)), l = [...mias, ...r.data.filter((x) => !mias.some((y) => y.id === x.id)).map((x) => cola.value.has(`vistamejora:${x.id}`) ? { ...x, visto: true } : x)]
   if (JSON.stringify(l) === JSON.stringify(todasMejoras.value)) return
   await bd.vaciar('mejoras'); for (const x of l) await bd.poner('mejoras', x); todasMejoras.value = l
+}
+
+// ---------- Lo que falla en los dibujos ----------
+// Qué nombre no tenía dibujo, cuál se cambió por cuál o cuál está mal. Sin series, kilos ni texto libre. Espera en el móvil hasta que hay cobertura y no se vuelve a bajar
+export async function avisaDibujo({ tipo, nombre, clave = null, elegida = null, zona = null, cosa = null, motivo = null }) {
+  const id = crypto.randomUUID(); await bd.poner('kv', { id, tipo, nombre: nombre.trim().slice(0, 60), clave, elegida, zona, cosa, motivo }, `dibujo/${id}`); await encolar(`dibujo:${id}`); sincronizar()
+}
+async function subirAvisoDibujo(id) {
+  const x = await bd.leer('kv', `dibujo/${id}`); if (!x) return
+  // Al llegar al tope del día, los demás no se guardan: solo sirven para mejorar los dibujos
+  try { mirar(await nube.from('ejercicios_avisos').upsert(x, { onConflict: 'id', ignoreDuplicates: true })) } catch (e) { if (e instanceof SinRed || !/demasiados/.test(e.message)) throw e }
+  await bd.quitar('kv', `dibujo/${id}`)
 }
 
 // ---------- Esperar a la IA ----------
