@@ -32,8 +32,8 @@ async def main():
         await pg.add_init_script("window.__dicho=[];Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],speak:u=>__dicho.push([u.lang,u.text]),cancel(){}}})")
         S=lambda n: pg.screenshot(path=f'/tmp/v/{n}.png'); B=lambda n,**k: pg.get_by_role('button',name=n,**k); H=lambda: pg.locator('.hoja[open]').last; V=lambda: pide('/_ver')['T']; k=0
         async def T(): return re.sub(r'[ \xa0]+',' ',await pg.locator('main').inner_text())
-        async def a(h,r='/hoy',d=HOY): nonlocal k; k+=1; await pg.clock.set_system_time(dt.datetime.combine(d,dt.time(h))); await pg.goto(U+f'?v={k}#{r}'); await pg.wait_for_timeout(1200); return await T()
-        async def con(h,r='/hoy',d=HOY,perfil=None,nivel=None,**t):
+        async def a(h,r='/hoy/dia',d=HOY): nonlocal k; k+=1; await pg.clock.set_system_time(dt.datetime.combine(d,dt.time(h))); await pg.goto(U+f'?v={k}#{r}'); await pg.wait_for_timeout(1200); return await T()
+        async def con(h,r='/hoy/dia',d=HOY,perfil=None,nivel=None,**t):
             pide('/_poner',{'limpia':['dias','entrenos','dietas','semanas'],'perfil':{'peso_kg':80,'dias_semana':4,'sesion_min':60,'cuidado':'','turnos':None,'frente':None,'fiestas':None,'actualizado':dt.datetime.now(dt.timezone.utc).isoformat(),**(perfil or {})}}); pide('/_sembrar',{'dietas':[DIETA],**t})
             await pg.evaluate("async(n)=>{localStorage.setItem('plan-nivel',n??9);localStorage.removeItem('plan-semana-no');for(const d of await indexedDB.databases()){const x=await new Promise(r=>{const q=indexedDB.open(d.name);q.onsuccess=()=>r(q.result)});const l=['dias','entrenos','dietas','semanas'].filter(y=>x.objectStoreNames.contains(y));if(l.length){const t=x.transaction(l,'readwrite');l.forEach(y=>t.objectStore(y).clear());await new Promise(r=>t.oncomplete=r)}x.close()}}",nivel)
             return await a(h,r,d)
@@ -58,7 +58,7 @@ async def main():
         for n in ('Cena fuera','Copas'): await G('Planes').get_by_role('button',name=n).click(); await pausa(600)
         await H().get_by_role('button',name='Listo').click(); await pausa()
         await filas().nth(0).click(); await pausa(); await G('Entreno, en minutos').get_by_role('button',name='45').click(); await pausa(700); g=[x.get('m') for x in pl()['d']]; ve('tocar los minutos fija los demás',g[0]==45 and sum(x>0 for x in g)==4 and pl().get('meta') is None,pl()); await H().get_by_role('button',name='Listo').click(); await pausa()
-        await B('Así está bien: 4 entrenos').click(); await pausa(900); t=await T(); g=pl(); ve('aceptada',g['meta']==4 and len(g['base'])==7 and all(x.get('t') for x in g['d']) and g['d'][5]['s']==['cena','copas'],g); ve('Hoy lo sabe',await pg.locator('.semanita').count()==1 and 'Hoy entrenas' in t and '¿Cuánto tiempo tienes?' in t and 'una serie menos' in t and '0 de 4 entrenos' in t,t); ve('y es muy corto',len(json.dumps(g))<700,len(json.dumps(g))); await S('p4-hoy')
+        await B('Así está bien: 4 entrenos').click(); await pausa(900); await pg.evaluate("location.hash='/hoy/dia'"); await pg.wait_for_timeout(300); t=await T(); g=pl(); ve('aceptada',g['meta']==4 and len(g['base'])==7 and all(x.get('t') for x in g['d']) and g['d'][5]['s']==['cena','copas'],g); ve('Hoy lo sabe',await pg.locator('.semanita').count()==1 and 'Hoy entrenas' in t and '¿Cuánto tiempo tienes?' in t and 'una serie menos' in t and '0 de 4 entrenos' in t,t); ve('y es muy corto',len(json.dumps(g))<700,len(json.dumps(g))); await S('p4-hoy')
         ve('un solo rojo',await pg.locator('main .boton.lleno').count()==1); ve('el turno se pone solo cada día',(t:=await a(10,d=DE(2))) and 'Noche de sala' in t or 'Sala de noche' in t,t[:300])
         t=await a(10,'/comida/mesa',L); ve('la mesa lee los mismos turnos','Sala de noche' in t.replace('sala de noche','Sala de noche') and 'Cena, fuera' in t,t)
         # 2. Hoy no

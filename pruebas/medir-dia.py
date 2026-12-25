@@ -17,7 +17,7 @@ async def main():
                     nonlocal vistas; vistas+=1; await mide(pg,f'{d}/{n}',w,res)
                 async def pon(h,**k):
                     nonlocal v; v+=1; pide('/_poner',{'limpia':['dias']}); pide('/_sembrar',{'dias':[dia(**k)] if k else []}); await pg.evaluate("indexedDB.databases().then(l=>Promise.all(l.map(x=>new Promise(r=>{const o=indexedDB.open(x.name);o.onsuccess=()=>{const d=o.result;if(!d.objectStoreNames.contains('dias')){d.close();return r()}const t=d.transaction('dias','readwrite');t.objectStore('dias').clear();t.oncomplete=()=>{d.close();r()}}}))))")
-                    await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(h,0))); await pg.goto(U+f'?m={v}#/hoy'); await pg.wait_for_timeout(1100)
+                    await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(h,0))); await pg.goto(U+f'?m={v}#/hoy/dia'); await pg.wait_for_timeout(1100)
                 await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(8,0))); await pg.goto(U+('#/alta/codigo-de-prueba-1234567890ab' if primero else '')); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1')
                 if primero: await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); primero=False; await pg.wait_for_selector('.menu'); pide('/_sembrar',{'dietas':[DIETA2],'entrenos':[ent(2),ent(4)]})
                 else: await B('Entrar').click()

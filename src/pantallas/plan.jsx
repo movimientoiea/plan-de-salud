@@ -58,20 +58,20 @@ const comidas = (s) => { const n = s.filter((k) => k !== 'copas'); return n.leng
 async function apuntaEl(f) { const e = await nuevoEntreno({ base: { tipo: 'fuerza', titulo: '', bloques: [] }, fecha: f }); ir(`/entreno/${e.id}/cerrar`) }
 
 // ---------- Lo de hoy ----------
-export function PlanDeHoy({ medio, foto, otras, alCambiar }) {
+export function PlanDeHoy({ medio, foto, otras, alCambiar, solo }) {
   const f = hoy(), d = diaDePlan(f), ayer = sinContar(f), malo = maloDesde(f), [no, setNo] = useState(null), [si, setSi] = useState(false)
   const encaja = porEncajar(f), destino = d.e === 'no' && d.a > f ? d.a : null
   const siHoy = async () => { if (porVenir(f).length) setSi(true); else conDeshacer('Puesto: 45 minutos', await suma1(f)) }
   return (<>
-    {ayer && !medio && !malo && <section class="medio"><h2>¿Entrenaste ayer?</h2><p>Tenías {ayer.m} minutos y no hay nada apuntado.</p><div class="dos"><Boton tipo="tinta" onClick={() => apuntaEl(ayer.f)}>Sí</Boton><Boton tipo="borde" onClick={() => setNo(ayer.f)}>No</Boton></div></section>}
-    {medio ? foto : malo ? <section class="medio"><h2>{malo === f ? 'Cuídate' : '¿Cómo sigues?'}</h2><p>{malo === f ? 'He quitado el entreno de hoy y no te pido andar. Mañana te pregunto. Si va a más, médico.' : 'Mientras estés malo no te pongo entreno ni te pido andar. Si dura o va a más, que te vea un médico.'}</p>
+    {ayer && !medio && !malo && solo !== 'hoy' && <section class="medio"><h2>¿Entrenaste ayer?</h2><p>Tenías {ayer.m} minutos y no hay nada apuntado.</p><div class="dos"><Boton tipo="tinta" onClick={() => apuntaEl(ayer.f)}>Sí</Boton><Boton tipo="borde" onClick={() => setNo(ayer.f)}>No</Boton></div></section>}
+    {solo === 'ayer' ? null : medio ? foto : malo ? <section class="medio"><h2>{malo === f ? 'Cuídate' : '¿Cómo sigues?'}</h2><p>{malo === f ? 'He quitado el entreno de hoy y no te pido andar. Mañana te pregunto. Si va a más, médico.' : 'Mientras estés malo no te pongo entreno ni te pido andar. Si dura o va a más, que te vea un médico.'}</p>
       <Boton tipo="borde" onClick={async () => { await yaBien(f); avisar('Me alegro. Hoy no hay entreno puesto: si quieres, lo pones tú') }}>Ya estoy bien</Boton>{malo !== f && <Boton tipo="texto" onClick={() => estoyMalo(f)}>Sigo malo</Boton>}</section>
       : encaja ? <section class="medio"><h2>Hoy no tocaba, y lo has hecho</h2><p>¿Es uno de más o adelantas otro?</p><Boton tipo="tinta" onClick={() => setSi(true)}>Decirlo</Boton></section>
         : d.hecho ? <>{foto}{otras}</>
           : toca(d) ? <section class="medio"><h2>¿Cuánto tiempo tienes?</h2><Fichas etiqueta="Minutos de hoy" opciones={minutosDe(d.m).map((m) => [m, String(m)])} valor={d.m} alCambiar={(m) => ponMinutos(f, m)} />
             <p>{d.saliente && 'Sales de noche: sin subir kilos. '}{corta(d.m)}</p>{foto}{otras}<Boton tipo="texto medio-c" onClick={() => setNo(f)}>Hoy no entreno</Boton></section>
             : <section class="medio"><h2>{d.e === 'no' ? 'Apuntado: hoy no' : 'Hoy no tocaba entrenar'}</h2><p>{destino && `Lo tienes el ${diaS(destino)}. `}{d.e === 'no' ? 'Si al final puedes, dilo y lo pongo hoy.' : 'Si te apetece, vale igual: cambias un día por otro o lo sumas.'}</p><Boton tipo="borde" onClick={siHoy}>Hoy sí entreno</Boton></section>}
-    <Boton tipo="texto medio-c" onClick={alCambiar}>Ha cambiado algo hoy</Boton>
+    {!solo && <Boton tipo="texto medio-c" onClick={alCambiar}>Ha cambiado algo hoy</Boton>}
     <Hoja titulo={no === f ? 'Hoy no entreno' : no ? `El ${diaS(no)} no fue` : ''} abierta={!!no} alCerrar={() => setNo(null)}>{no && <HoyNo f={no} alAcabar={() => setNo(null)} key={no} />}</Hoja>
     <Hoja titulo="Hoy sí entreno" abierta={si} alCerrar={() => setSi(false)}>{si && <HoySi f={f} d={d} alAcabar={() => setSi(false)} />}</Hoja></>)
 }

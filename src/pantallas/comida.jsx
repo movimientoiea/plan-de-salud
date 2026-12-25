@@ -51,8 +51,13 @@ const foto = (n) => ({ kcal: Math.round(n.kcal), p: Math.round(n.p), h: Math.rou
 
 export const conArticulo = (c) => /^(snack|desayuno|almuerzo|postre|t[eé]ntempi)/i.test(c) ? `el ${minus(c)}` : `la ${minus(c)}`
 const corta = (n) => n.length < 5 ? n : n.slice(0, 3)
-export function Comida() {
-  const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [repite, setRepite] = useState(false), [ve, setVe] = useState(null), [atras, setAtras] = useState(0), [fue, setFue] = useState(false), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f), antojo = useAntojo()
+// Marcarla desde Hoy, con la opción que tocaba. Devuelve cómo volver atrás
+export async function marcaHecha(c) {
+  const f = hoy(), { dia, menu } = cuentas(f), antes = { menu: dias.value[f]?.menu ?? null, comidas: dia.comidas ?? {} }
+  await guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [c.nombre]: { ...(dia.comidas?.[c.nombre] ?? {}), hecha: true, libre: false, op: c.op, n: foto(c.n) } } }); return () => guardarDia(f, antes)
+}
+export function Comida({ abre }) {
+  const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [repite, setRepite] = useState(false), [ve, setVe] = useState(abre ?? null), [atras, setAtras] = useState(0), [fue, setFue] = useState(false), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f), antojo = useAntojo()
   if (!d || !menu) return <SinDieta />
   const quedan = comidas.filter((c) => !c.hecha && !c.fiesta), hechas = comidas.filter((c) => c.hecha), sig = quedan[0], pon = (n, c) => guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }), abierta = ve && comidas.find((c) => c.nombre === ve)
   const titulo = fi ? fi.nombre : atras && quedan.length ? `${num(lleva.kcal)} de ${num(meta.kcal)} kcal` : !quedan.length ? 'Todo comido' : quedan.length === 1 ? `Falta ${conArticulo(sig.nombre)}` : quedan.length === comidas.length && !dia.extras?.length ? `Hoy tocan ${num(meta.kcal)} kcal` : `Faltan ${enLetra(quedan.length, true)} comidas`
@@ -98,7 +103,7 @@ const LADOS = [['p', 'Proteína'], ['h', 'Hidratos'], ['g', 'Grasa']]
 export const Macros = ({ lleva, meta }) => <ul class="macros3">{LADOS.map(([k, t]) => <li key={k} class="macro"><span>{t}</span><b>{num(lleva[k])}</b><span>de {num(meta[k])} g</span><span class="barrita" aria-hidden="true"><i style={{ width: `${Math.min(100, meta[k] ? lleva[k] / meta[k] * 100 : 0)}%` }} /></span></li>)}</ul>
 const LaDeFiesta = ({ c, fi }) => <section class="plato"><header><h2>{c.nombre}{c.hora && <small> {c.hora}</small>}</h2><span class="dato">Fiesta</span></header><p>Lo que haya, con tus dos caprichos{fi.caprichos.length === 2 ? `: ${fi.caprichos.join(' y ').toLowerCase()}` : ''}. No se cuenta nada.</p></section>
 // Cada plato, con su nombre: sus tres primeros alimentos
-const quePlato = (o) => { const l = o.alimentos.filter((x) => !/^(aceite|agua|sal\b|especias)/i.test(x.n)).slice(0, 3).map((x) => limpio(x.n).toLowerCase()); return mayus(lista(l)) || 'Sin leer' }
+export const quePlato = (o) => { const l = o.alimentos.filter((x) => !/^(aceite|agua|sal\b|especias)/i.test(x.n)).slice(0, 3).map((x) => limpio(x.n).toLowerCase()); return mayus(lista(l)) || 'Sin leer' }
 // Una comida abierta: sus opciones, sus gramos y lo que se puede hacer con ella
 function Plato({ c, pon, alCerrar, alCambiar, alOtra, afina }) {
   const hecha = c.hecha

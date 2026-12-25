@@ -43,7 +43,7 @@ const srv = http.createServer(async (q, s) => {
   if (p === '/auth/v1/admin/generate_link') { if (yo.rol !== 'servicio') return di(403, {}); const x = usuarios.find((y) => y.email === j().email); enlaces.add('h-' + x.id); return di(200, { ...publico(x), action_link: '', email_otp: '', hashed_token: 'h-' + x.id, redirect_to: '', verification_type: 'magiclink' }) }
   if (p === '/auth/v1/verify') { const c = j(), x = enlaces.delete(c.token_hash) && usuarios.find((y) => 'h-' + y.id === c.token_hash); return x ? di(200, sesion(x)) : di(403, { error_code: 'otp_expired', msg: 'caducado' }) }
   if (p === '/auth/v1/logout') return di(204)
-  if (p === '/auth/v1/admin/users') { if (yo.rol !== 'servicio') return di(403, {}); if (q.method === 'GET') return di(200, { users: usuarios.map(publico), aud: '' }); const c = j(); if (usuarios.some((x) => x.email === c.email)) return di(422, { code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' }); const n = { id: randomUUID(), email: c.email, clave: c.password }; usuarios.push(n); return di(200, publico(n)) }
+  if (p === '/auth/v1/admin/users') { if (yo.rol !== 'servicio') return di(403, {}); if (q.method === 'GET') return di(200, { users: usuarios.map(publico), aud: '' }); const c = j(); if (usuarios.some((x) => x.email === c.email)) return di(422, { code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' }); if (!T.invitaciones.some((x) => x.email?.toLowerCase() === c.email.toLowerCase() && !x.usada && x.caduca > new Date().toISOString())) return di(500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error creating new user' }); const n = { id: randomUUID(), email: c.email, clave: c.password }; usuarios.push(n); return di(200, publico(n)) }
   if (p.startsWith('/auth/v1/admin/users/')) { const x = usuarios.find((y) => y.id === p.split('/').pop()); x.clave = j().password; return di(200, publico(x)) }
   if (p.startsWith('/rest/v1/')) {
     if (p.startsWith('/rest/v1/rpc/')) { if (yo.rol !== 'servicio') return di(403, { message: 'permission denied' }); const c = j(); if (p.endsWith('guardar_clave_servidor')) claves[c.n] ??= c.v; return di(200, claves[c.n] ?? null) }
@@ -63,7 +63,7 @@ const srv = http.createServer(async (q, s) => {
       return di(201)
     }
     if (q.method === 'DELETE') { const l = filtra(mias(), u.searchParams); T[t] = T[t].filter((r) => !l.includes(r)); return di(204) }
-    if (q.method === 'PATCH') { const l = filtra(mias(), u.searchParams); for (const r of l) Object.assign(r, j(), { actualizado: new Date().toISOString() }); return di(204) }
+    if (q.method === 'PATCH') { const l = filtra(mias(), u.searchParams); for (const r of l) Object.assign(r, j(), { actualizado: new Date().toISOString() }); return /return=representation/.test(q.headers.prefer || '') ? di(200, l) : di(204) }
   }
   if (p === '/storage/v1/object/list/fotos') {
     const c = j(), pre = `fotos/${c.prefix}/`, r = new Map(); if (yo.rol === 'usuario' && !`${c.prefix}/`.startsWith(`${yo.id}/`)) return di(200, [])

@@ -48,6 +48,7 @@ export function tituloDeDia({ d, pasos }) {
   if (pasos.length) return pasos.length === 1 ? 'Un paso y listo' : `${mayus(enLetra(pasos.length))} pasos y listo`
   return d.entreno && d.paseo ? 'Dos entrenos hoy' : d.hora >= REGLAS.cierre ? 'Hoy ya está' : 'Vas a plomo'
 }
+export const queda = ({ pasos }) => mayus(lista(pasos.map((p) => minus(nombre(p)))))
 export function DiscoDia({ x, alVer, tipo, entreno }) {
   const { d, pasos, exceso, semana } = x, queda = [entreno && 'el entreno', ...pasos.map((p) => minus(nombre(p)))].filter(Boolean), dice = queda.length ? `Te ${queda.length === 1 ? 'queda una cosa' : `quedan ${enLetra(queda.length, true)} cosas`} en tu mano: ${lista(queda)}` : 'Vas a plomo: no te queda nada por hacer'
   const de = exceso >= REGLAS.desde

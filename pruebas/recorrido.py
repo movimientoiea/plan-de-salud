@@ -60,23 +60,23 @@ async def main():
                 t,ej=rut[n%4] if not (n%4==0 and i<14) else rut[1]; n+=1; esf=random.choice([4,5,6,7,7,8,9]); tab=random.choice([40,45,50,55])
                 filas.append(dict(id=str(uuid.uuid4()),fecha=f.isoformat(),fase='hecho',titulo=t,tipo='circuito' if t=='Circuito' else 'fuerza',leida=True,tiene_foto=False,calentamiento_min=10,tabla_min=tab,esfuerzo=esf,kcal=int(180+esf*22+tab),kcal_reloj=None,peso_kg=82,bloques=[dict(nombre='',formato='',ejercicios=[dict(k=f'{n}{j}',nombre=a,series=s,reps=r,musculos=m,kg=(kg+2.5*(n//8)) if kg else None,detalle='',dudoso=False) for j,(a,s,r,m,kg) in enumerate(ej)])]))
         for i,kg in enumerate([85.1,84.6,84.3,84.4,83.7,83.2,82.9,82.4]): med.append(dict(id=str(uuid.uuid4()),fecha=(hoy-dt.timedelta(days=(7-i)*7+1)).isoformat(),kg=kg,cintura=86-i*.6))
-        pide('/_sembrar',{'entrenos':filas,'medidas':med}); await pg.goto(U+'#/hoy'); await pg.reload(); await pg.wait_for_timeout(1800); await S('11-hoy'); await pg.screenshot(path='/tmp/v/11-hoy-todo.png',full_page=True)
+        pide('/_sembrar',{'entrenos':filas,'medidas':med}); await pg.goto(U+'#/hoy/dia'); await pg.reload(); await pg.wait_for_timeout(1800); await S('11-hoy'); await pg.screenshot(path='/tmp/v/11-hoy-todo.png',full_page=True)
         await pg.get_by_role('link',name='Entrenos').click(); await pg.wait_for_timeout(300); await S('12-entrenos')
         await pg.get_by_role('link',name='Progreso').click(); await pg.wait_for_timeout(300); await pg.screenshot(path='/tmp/v/13-progreso.png',full_page=True)
         await pg.get_by_role('link',name='Yo',exact=True).click(); await pg.wait_for_timeout(900); await S('14-yo')
         # 6. Sin cobertura
-        await pg.goto(U+'#/hoy'); await pg.wait_for_timeout(300); await cx.set_offline(True); await pg.wait_for_timeout(200)
+        await pg.goto(U+'#/hoy/dia'); await pg.wait_for_timeout(300); await cx.set_offline(True); await pg.wait_for_timeout(200)
         await foto(); await pg.wait_for_selector('text=Sin cobertura'); await S('15-sin-cobertura')
         ve('nada perdido sin red', await T('está guardada y la leo').is_visible()); await cx.set_offline(False); await pg.wait_for_selector('text=Press militar',timeout=15000); ve('se lee al volver la red', True); ve('recuerda el peso anterior', await T('La última vez, 62,5 kg').is_visible())
         # 7. Quitar y deshacer
-        await pg.get_by_role('button',name='Quitar este entreno').click(); await pg.wait_for_selector('text=Deshacer'); await pg.get_by_role('button',name='Deshacer').click(); await pg.wait_for_timeout(400); ve('deshacer', await T('Tienes un entreno a medias').is_visible()); await S('16-a-medias')
+        await pg.get_by_role('button',name='Quitar este entreno').click(); await pg.wait_for_selector('text=Deshacer'); await pg.get_by_role('button',name='Deshacer').click(); await pg.wait_for_timeout(400); await pg.evaluate("location.hash='/hoy/dia'"); await pg.wait_for_timeout(300); ve('deshacer', await T('Tienes un entreno a medias').is_visible()); await S('16-a-medias')
         await pg.get_by_role('button',name='Seguir').click(); await pg.wait_for_timeout(300); await pg.get_by_role('button',name='Quitar este entreno').click(); await pg.wait_for_timeout(700)
         # 8. Escrita
-        (await pg.get_by_role('button',name='Apuntar otro entreno').count()) and await pg.get_by_role('button',name='Apuntar otro entreno').click(); await pg.get_by_role('button',name='Escribirla').click(); await pg.wait_for_timeout(300); await S('17-escribir'); await pg.locator('.hoja textarea').fill('press banca 4 de 8 con 60'); await pg.get_by_role('button',name='Leer mi tabla').click(); await pg.wait_for_selector('text=Fondos en paralelas',timeout=15000); ve('tabla escrita', True)
+        await pg.evaluate("location.hash='/hoy/dia'"); await pg.wait_for_timeout(300); (await pg.get_by_role('button',name='Apuntar otro entreno').count()) and await pg.get_by_role('button',name='Apuntar otro entreno').click(); await pg.get_by_role('button',name='Escribirla').click(); await pg.wait_for_timeout(300); await S('17-escribir'); await pg.locator('.hoja textarea').fill('press banca 4 de 8 con 60'); await pg.get_by_role('button',name='Leer mi tabla').click(); await pg.wait_for_selector('text=Fondos en paralelas',timeout=15000); ve('tabla escrita', True)
         await pg.get_by_role('button',name='Quitar este entreno').click(); await pg.wait_for_timeout(500)
         # 9. Errores de la IA
         for m,frase in [({'ia':'no_se_lee'},'No he encontrado un entreno'),({'ia':'sin_saldo'},'Se ha acabado el crédito'),({'ia':'mala'},'La clave de la IA no vale'),({'ia':'bien','clave':False},'Falta la clave de la IA. En cuanto')]:
-            pide('/_modo',m); await foto()
+            pide('/_modo',m); await pg.evaluate("location.hash='/hoy/dia'"); await pg.wait_for_timeout(300); await foto()
             try: await pg.wait_for_selector('text='+frase,timeout=15000); ve(frase,True)
             except Exception: ve(frase,False)
             if 'no_se_lee' in str(m): await S('18-no-se-lee')

@@ -16,6 +16,7 @@ try:
     for _ in range(60):
         try: urllib.request.urlopen(urllib.request.Request(A,method='OPTIONS')); break
         except Exception: time.sleep(.5)
+    pide(N+'/rest/v1/invitaciones',[dict(codigo_hash='x',email='prueba@ejemplo.es',caduca='2099-01-01T00:00:00Z',usada=None)],authorization='Bearer servicio')
     pide(N+'/auth/v1/admin/users',{'email':'prueba@ejemplo.es','password':'una-clave-larga-1'},authorization='Bearer servicio'); s=pide(P+'/_ver')
     AV={'si':True,'antojo':{'si':False,'h':'17:30'},'noche':{'si':False,'h':'22:00'},'medirse':{'si':False,'h':'08:00','d':1},'paso':{'si':True,'h':'19:00'}}; TU={'si':True}
     pide(N+'/_sembrar',{'perfil':[{'peso_kg':80,'avisos':AV,'turnos':TU}],'avisos':[dict(id=str(uuid.uuid4()),endpoint=P+'/movil',p256dh=s['p256dh'],auth=s['auth'],aparato='iPhone',fallos=0)]})
