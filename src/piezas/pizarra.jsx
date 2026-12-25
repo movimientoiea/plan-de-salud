@@ -95,6 +95,7 @@ function Linea({ x, duda, volver, alVolver, si, mejor, alMarcar, alTocar }) {
       {alVolver && <button type="button" class="redondo" aria-label={volver} onClick={alVolver}><Icono n="cambio" t={20} /></button>}
     </div>)
 }
+// La casilla lleva «defaultValue»: con «value», si la pantalla se repinta mientras escribes, se borraría lo escrito
 // El ejercicio de ahora, en grande: los kilos se ponen con los botones, escribiéndolos o arrastrando la regla
 function Actual({ x, duda, id, alCambiar, alTocar, children }) {
   const u = ultimoPeso(hechos.value, x.nombre, id), v = x.kg ?? null, pon = (kg) => alCambiar({ kg: kg > 0 ? Math.min(500, kg) : null, puesto: false }), texto = v ? num(v, 2) : '', guia = u ? num(u.kg, 2) : '0'
@@ -106,8 +107,8 @@ function Actual({ x, duda, id, alCambiar, alTocar, children }) {
       {children}
       {con && <><div class="suma">
         <button type="button" class="redondo borde" aria-label="Bajar 2,5 kg" onClick={() => pon(v == null ? u?.kg ?? 0 : v - 2.5)}><Icono n="menos" w={2.5} /></button>
-        <label><input inputMode="decimal" aria-label={`Kilos de ${x.nombre}`} placeholder={guia} value={texto} key={texto} style={{ width: `${Math.max(1.2, (texto || guia).length * .6)}em` }} onFocus={(e) => e.currentTarget.select()}
-          onInput={(e) => { e.currentTarget.style.width = `${Math.max(1.2, (e.currentTarget.value || guia).length * .6)}em` }} onChange={(e) => pon(leerNum(e.currentTarget.value) || 0)} />kg</label>
+        <label><input inputMode="decimal" aria-label={`Kilos de ${x.nombre}`} placeholder={guia} defaultValue={texto} key={texto} style={{ width: `${Math.max(1.2, (texto || guia).length * .6)}em` }} onFocus={(e) => e.currentTarget.select()}
+          onInput={(e) => { e.currentTarget.style.width = `${Math.max(1.2, (e.currentTarget.value || guia).length * .6)}em` }} onChange={(e) => { const n = leerNum(e.currentTarget.value) || 0; if (!(n > 0)) e.currentTarget.value = ''; pon(n) }} />kg</label>
         <button type="button" class="redondo borde" aria-label="Subir 2,5 kg" onClick={() => pon(v == null ? u?.kg ?? 2.5 : v + 2.5)}><Icono n="mas" w={2.5} /></button>
       </div>
       <Regla valor={v ?? u?.kg ?? 0} alCambiar={pon} nombre={x.nombre} /></>}
