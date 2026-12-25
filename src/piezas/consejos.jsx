@@ -5,13 +5,13 @@ import { avisar } from '../lib/datos.js'
 import { dias as entre, hoy, lista, mayus, minus } from '../lib/fechas.js'
 import { C, deDieta, deEntreno, deSemana, enTexto, preguntas, trae } from '../lib/reglas.js'
 
-const useReglas = () => { useEffect(() => { trae() }, []); return C.value }
+export const useReglas = () => { useEffect(() => { trae() }, []); return C.value }
 const unaVez = (l) => [...new Map(l.flatMap((x) => x.fuentes ?? []).map((f) => [f[0], f])).values()]
 function Consejo({ x, dieta }) {
   const pide = dieta && x.nivel !== 'para' && /\?$/.test(x.haz ?? '')
   return <li><h3>{x.t}</h3><p>{x.dice} {x.porque}</p>{x.haz && <p class="haz-esto">{pide ? <><b>Pregúntale:</b> {x.haz}</> : <b>{x.haz}</b>}</p>}</li>
 }
-const Fuentes = ({ l }) => <section><h3>En qué me baso</h3><ul class="llano fuentes">{unaVez(l).map(([t, u]) => <li key={t}>{u ? <a href={u} target="_blank" rel="noreferrer">{t}</a> : t}</li>)}</ul></section>
+export const Fuentes = ({ l, titulo = 'En qué me baso' }) => <section><h3>{titulo}</h3><ul class="llano fuentes">{unaVez(l).map(([t, u]) => <li key={t}>{u ? <a href={u} target="_blank" rel="noreferrer">{t}</a> : t}</li>)}</ul></section>
 function Lista({ r, titulo, intro, dieta, corta }) {
   const [todo, setTodo] = useState(false), grave = r.ver.some((x) => x.nivel === 'para'), q = dieta ? preguntas(r) : []
   const copia = async () => { try { await navigator.clipboard.writeText(enTexto(q)); avisar('Preguntas copiadas') } catch { setTodo(true); avisar('No he podido copiarlas. Aquí las tienes para copiarlas a mano.') } }

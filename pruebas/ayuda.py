@@ -61,7 +61,7 @@ async def main():
         t=await con([ent(n,[ej('Prensa',100,['cuádriceps'])]) for n in (2,4,9)],'#/hoy',dieta=[DIETA]); await S('ay10-nuevo'); ve('a quien ya la usa, sin primeros pasos', 'Tu primera semana' not in t, t); ve('le cuenta lo nuevo', NUEVO[0] in t, t)
         x=B(re.compile('^Qué ha cambiado')); 
         if await x.count(): await x.click(); await pausa()
-        await B('Enséñamelo').click(); await pausa(900); ve('y se lo enseña', NUEVO[1] in await pg.locator('.senalado').inner_text()); await B('Entendido').click(); await pg.goto(U+'?v=90#/hoy'); await pausa(900); ve('una sola vez', NUEVO[0] not in await M())
+        await B('Enséñamelo').click(); await pausa(900); ve('y se lo enseña', NUEVO[1] in await pg.locator('.senalado').evaluate("e=>e.innerText+' '+(e.getAttribute('aria-label')??'')")); await B('Entendido').click(); await pg.goto(U+'?v=90#/hoy'); await pausa(900); ve('una sola vez', NUEVO[0] not in await M())
         await pg.goto(U+'?v=0#/yo/novedades'); await pausa(); await S('ay11-novedades'); ve('todo lo nuevo', await pg.locator('.nuevo li').count()>=5)
         # 6. La primera semana se marca sola y se quita
         await pg.evaluate("localStorage.setItem('plan-primeros','1')"); t=await con([ent(1,[ej('Prensa',100,['cuádriceps'])])],'#/hoy'); ve('se marca sola', await pg.locator('.primeros .si').count()==1 and 'Tu primera semana' in t, t); await S('ay12-semana')

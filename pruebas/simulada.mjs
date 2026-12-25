@@ -5,8 +5,8 @@ import { createHash, randomUUID, webcrypto as wc } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 
-const SERVICIO = 'servicio', T = { invitaciones: [], perfil: [], entrenos: [], medidas: [], retratos: [], dietas: [], dias: [], gasto_ia: [], semanas: [], platos: [], avisos: [], avisos_hechos: [], copias: [], salud: [], llaves: [], mejoras: [], tablas: [], ejercicios_avisos: [] }, claves = { ronda: 'ronda-de-prueba' }, usuarios = [], fotos = new Map(), fechas = new Map(), modo = { clave: true, ia: 'bien', lento: 600 }, visto = [], recuerda = [], enlaces = new Set()
-const DEL_SERVIDOR = ['lectura', 'lectura_estado', 'lectura_error', 'lectura_desde', 'analisis', 'analisis_estado', 'analisis_error', 'analisis_desde', 'informe', 'informe_estado', 'informe_error', 'informe_desde', 'fallos', 'actualizado', 'creado']
+const SERVICIO = 'servicio', T = { invitaciones: [], perfil: [], entrenos: [], medidas: [], retratos: [], dietas: [], dias: [], gasto_ia: [], semanas: [], platos: [], avisos: [], avisos_hechos: [], copias: [], salud: [], llaves: [], mejoras: [], tablas: [], preguntas: [], ejercicios_avisos: [] }, claves = { ronda: 'ronda-de-prueba' }, usuarios = [], fotos = new Map(), fechas = new Map(), modo = { clave: true, ia: 'bien', lento: 600 }, visto = [], recuerda = [], enlaces = new Set()
+const DEL_SERVIDOR = ['lectura', 'lectura_estado', 'lectura_error', 'lectura_desde', 'analisis', 'analisis_estado', 'analisis_error', 'analisis_desde', 'informe', 'informe_estado', 'informe_error', 'informe_desde', 'respuesta_estado', 'respuesta_error', 'respuesta_desde', 'fallos', 'actualizado', 'creado']
 const invita = () => T.invitaciones.push({ codigo_hash: createHash('sha256').update('codigo-de-prueba-1234567890ab').digest('hex'), email: null, caduca: '2099-01-01T00:00:00Z', usada: null }); invita()
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const jwt = (u) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, role: 'authenticated', aud: 'authenticated', email: u.email, exp: Math.floor(Date.now() / 1000) + (modo.dura ?? 3600) })}.firmafal`
@@ -59,7 +59,7 @@ const srv = http.createServer(async (q, s) => {
       const c = j(), l = Array.isArray(c) ? c : [c], k = u.searchParams.get('on_conflict')
       if (t === 'mejoras' && l.some((f) => !/^[a-z]{1,20}(\/[a-z]{1,20})?$/.test(f.pantalla) || !['hoy', 'entreno', 'comida', 'cuerpo', 'plan', 'suplementos', 'yo', 'otra'].includes(f.seccion) || (f.tipo !== 'encanta' && f.texto.trim().length < 3))) return di(400, { code: '23514', message: 'check' })
       if (t === 'ejercicios_avisos' && l.some((f) => !['no_esta', 'cambiado', 'dibujo_mal'].includes(f.tipo) || !f.nombre || f.nombre.length > 60 || Object.keys(f).some((x) => !['id', 'tipo', 'nombre', 'clave', 'elegida', 'zona', 'cosa', 'motivo'].includes(x)))) return di(400, { code: '23514', message: 'check' })
-      for (const f of l) { if (yo.rol === 'usuario') { const mal = Object.keys(f).filter((x) => DEL_SERVIDOR.includes(x) || (t === 'mejoras' && !['id', 'tipo', 'texto', 'seccion', 'pantalla', 'version'].includes(x))); if (mal.length || t === 'gasto_ia' || t === 'invitaciones' || t === 'avisos_hechos' || t === 'copias' || t === 'salud' || t === 'llaves') return di(403, { code: '42501', message: 'permission denied ' + mal }) }
+      for (const f of l) { if (yo.rol === 'usuario') { const mal = Object.keys(f).filter((x) => DEL_SERVIDOR.includes(x) || (t === 'preguntas' && !['id', 'user_id', 'fecha', 'hora', 'texto', 'previa', 'contexto', 'borrado'].includes(x)) || (t === 'mejoras' && !['id', 'tipo', 'texto', 'seccion', 'pantalla', 'version'].includes(x))); if (mal.length || t === 'gasto_ia' || t === 'invitaciones' || t === 'avisos_hechos' || t === 'copias' || t === 'salud' || t === 'llaves') return di(403, { code: '42501', message: 'permission denied ' + mal }) }
         if (t === 'avisos_hechos' && T[t].some((r) => r.user_id === f.user_id && r.que === f.que && r.dia === f.dia)) return di(409, { code: '23505', message: 'duplicate key' })
         const ya = k && T[t].find((r) => r[k] === f[k]); if (ya && /ignore-duplicates/.test(q.headers.prefer || '')) continue; if (ya) Object.assign(ya, f, { actualizado: new Date().toISOString() }); else T[t].push({ user_id: yo.id, creado: new Date().toISOString(), ...(t === 'copias' ? { id: T[t].length + 1, hecha: new Date().toISOString() } : {}), ...(t === 'mejoras' ? { estado: 'recibida', visto: false, respuesta: null } : {}), ...f, actualizado: new Date().toISOString() }) }
       return di(201)
@@ -128,18 +128,33 @@ const push = http.createServer(async (q, s) => {
   } catch (e) { console.log('push', e); llegan.push({ mal: String(e) }); s.writeHead(400); s.end() }
 })
 push.listen(9300)
+// «Pregúntale a Aplomo»: varias vueltas con consultas. modo.pregunta = { pide: [[nombre, entrada]…] por vuelta, dice: la respuesta, para: con qué acaba }
+const DICE = { respuesta: 'Sí, vas bien. Has entrenado lo que tocaba y no te has saltado comidas.\n\nEl peso se mueve solo de un día a otro.', haz: 'Apunta tu peso el lunes al levantarte.', pregunta_nutricionista: null, reglas: [] }
+let antesDe = null
+function charla(b, mal) {
+  const p = modo.pregunta ?? {}, vuelta = (b.messages.length + 1) / 2
+  if (!Array.isArray(b.system) || !b.system[0].cache_control) mal.push('system sin memoria')
+  for (const h of b.tools ?? []) { if (!h.strict) mal.push(h.name + ' sin strict'); mal.push(...mira(h.input_schema, h.name)) }
+  if ((JSON.stringify(b).match(/"cache_control"/g) ?? []).length > 4) mal.push('más de 4 puntos de memoria')
+  b.messages.forEach((m, i) => { if (m.role !== (i % 2 ? 'assistant' : 'user')) mal.push('turnos'); if (i % 2) { const ids = m.content.filter((c) => c.type === 'tool_use').map((c) => c.id), r = b.messages[i + 1].content; if (ids.some((k, n) => r[n]?.tool_use_id !== k)) mal.push('falta un resultado'); if (!m.content.some((c) => c.signature === 'x' + i)) mal.push('sin lo que pensó') } })
+  // Solo se añade al final: lo de antes, idéntico
+  if (vuelta > 1 && JSON.stringify(b.messages.slice(0, -2)) !== antesDe) mal.push('ha cambiado lo de antes'); antesDe = JSON.stringify(b.messages)
+  const pide = p.pide?.[vuelta - 1], firma = { type: 'thinking', thinking: '', signature: 'x' + b.messages.length }
+  return pide ? { content: [firma, ...pide.map(([name, input], n) => ({ type: 'tool_use', id: `t${vuelta}-${n}`, name, input }))], stop_reason: 'tool_use' } : { content: [firma, { type: 'text', text: JSON.stringify({ ...DICE, ...(p.dice ?? {}) }) }], stop_reason: p.para ?? 'end_turn' }
+}
 const claude = http.createServer(async (q, s) => {
-  const b = JSON.parse((await cuerpo(q)).toString()), mal = [...mira(b.output_config?.format?.schema)]
+  const b = JSON.parse((await cuerpo(q)).toString()), mal = [...mira(b.output_config?.format?.schema)], preg = Array.isArray(b.system), sale = preg && charla(b, mal); if (preg) b.system = b.system[0].text
   for (const k of ['temperature', 'top_p', 'top_k', 'thinking', 'tool_choice']) if (k in b) mal.push('no admite ' + k)
   if (q.headers['anthropic-version'] !== '2026-10-21') mal.push('versión'); if (!q.headers['x-api-key']) mal.push('clave')
   const lee = /tabla de entrenamiento/.test(b.system), dieta = /la dieta que un nutricionista/.test(b.system), sem = /Una vez por semana lees/.test(b.system), pla = /calculando platos a ojo/.test(b.system), cons = /Te pregunta antes de comer/.test(b.system), impre = /qué ha cambiado en su día/.test(b.system), cuad = /cuadrante de turnos de un mes/.test(b.system), medi = /Copias las medidas del cuerpo/.test(b.system), con = b.messages[0].content
-  visto.push({ que: medi ? 'medidas' : impre ? 'imprevisto' : cuad ? 'cuadrante' : cons ? 'consulta' : pla ? 'plato' : sem ? 'semana' : dieta ? 'dieta' : lee ? 'leer' : 'analizar', imagenes: con.filter((c) => c.type === 'image').length, mal, modelo: b.model, max: b.max_tokens, effort: b.output_config.effort, imagen: con.find((c) => c.type === 'image')?.source.data.length ?? 0, texto: con.find((c) => c.type === 'text').text })
+  visto.push({ que: preg ? 'pregunta' : medi ? 'medidas' : impre ? 'imprevisto' : cuad ? 'cuadrante' : cons ? 'consulta' : pla ? 'plato' : sem ? 'semana' : dieta ? 'dieta' : lee ? 'leer' : 'analizar', imagenes: con.filter((c) => c.type === 'image').length, mal, modelo: b.model, max: b.max_tokens, effort: b.output_config.effort, imagen: con.find((c) => c.type === 'image')?.source.data.length ?? 0, texto: con.find((c) => c.type === 'text').text, ...(preg ? { mensajes: b.messages, sistema: b.system } : {}) })
   await new Promise((r) => setTimeout(r, modo.lento))
   const di = (e, c) => { s.writeHead(e, { 'content-type': 'application/json' }); s.end(JSON.stringify(c)) }
   if (mal.length) return di(400, { type: 'error', error: { type: 'invalid_request_error', message: mal.join('; ') } })
   if (modo.ia === 'sin_saldo') return di(400, { error: { message: 'Your credit balance is too low to access the Anthropic API.' } })
   if (modo.ia === 'mala') return di(401, { error: { message: 'invalid x-api-key' } })
   if (modo.ia === 'saturada') return di(529, { error: { message: 'overloaded' } })
+  if (preg) return di(200, { id: 'm', ...sale, usage: { input_tokens: 300, cache_creation_input_tokens: 4000, cache_read_input_tokens: 2000, output_tokens: 500 } })
   const cual = /^Está en un bar/.test(con.at(-1).text) ? 'carta' : /^Está en casa/.test(con.at(-1).text) ? 'casa' : 'duda'
   const r = medi ? { que_es: 'medidas', dias: [], otros: [], dudas: null, ...(modo.medidas ?? {}) } : impre ? { turnos: [], salidas: [], entrenos: [], dormido: null, malo: false, duele: false, duda: null, ...(modo.imprevisto ?? {}) } : cuad ? { es_cuadrante: modo.ia !== 'no_se_lee', filas: [], mes: null, noches: [], dias: [], libres: [], dudas: null, ...(/Su fila es/.test(con.at(-1).text) ? { ...modo.cuadrante, filas: [] } : modo.cuadrante ?? {}) } : cons ? (modo.ia === 'no_se_lee' ? { se_entiende: false, respuesta: '', opciones: [], mejor_otro_dia: null, dudas: 'Se ve un perro en un sofá.' } : CONSULTA[cual]) : pla ? (modo.ia === 'no_se_lee' ? { es_comida: false, etiqueta: false, titulo: '', items: [], margen: 25, pregunta: null, dudas: 'Se ve un perro en un sofá.' } : { ...PLATO, ...(modo.plato ?? {}) }) : sem ? { ...SEMANA, ...(modo.informe ?? {}) } : dieta ? (modo.ia === 'no_se_lee' ? { es_dieta: false, menus: [], suplementos: [], dudas: 'Se ve un paisaje.' } : DIETA) : lee ? (modo.ia === 'no_se_lee' ? { es_tabla: false, titulo: '', tipo: 'fuerza', dudas: 'Se ve una mancuerna, pero ninguna tabla.', bloques: [] } : { ...LEIDO, ...(modo.tabla ?? {}) }) : { ...ANALIZADO, ...(modo.analisis ?? {}) }
   di(200, { id: 'm', content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: JSON.stringify(r) }], stop_reason: modo.para ?? 'end_turn', usage: { input_tokens: 4200, output_tokens: 900 } })

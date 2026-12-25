@@ -46,12 +46,13 @@ export function Apuntar({ abierta, alCerrar, conFoto, hacer }) {
       <F k="anda" icono="andar" t="Salir a andar" d="Cuenta desde que sales" />
       {hacer.sale && <F k="sale" icono="hoy" t="Me voy a salir" d="Comida, cena o copas" />}
       <F k="pesa" icono="progreso" t="Peso y medidas" d="A mano o desde una foto" />
+      <F k="pregunta" icono="idea" t="Preguntarle a Aplomo" d="Escrito o dictado, con tus datos delante" />
     </ul></>}</Hoja>)
 }
 // El mismo «+» en las otras cuatro secciones: el antojo se resuelve ahí mismo y lo demás se abre en Hoy
 export function Mas({ conFoto }) {
   const [abierta, setAbierta] = useState(false), [ganas, setGanas] = useState(null), a = (k) => () => ir(`/hoy/${k}`)
   return (<><button type="button" class="apunta flota" aria-label="Apuntar algo" onClick={() => setAbierta(true)}><Icono n="mas" t={26} /></button>
-    <Apuntar abierta={abierta} alCerrar={() => setAbierta(false)} conFoto={conFoto} hacer={{ antojo: dieta.value && setGanas, plato: dieta.value && !ruta.value.startsWith('/comida') && (() => ir('/comida')), escribe: a('escribe'), tabla: tablas.value.some((t) => t.bloques?.length) && a('tabla'), juega: a('juega'), anda: a('anda'), sale: dieta.value && hechos.value.length > 0 && a('sale'), pesa: a('medirse') }} />
+    <Apuntar abierta={abierta} alCerrar={() => setAbierta(false)} conFoto={conFoto} hacer={{ pregunta: () => ir('/pregunta'), antojo: dieta.value && setGanas, plato: dieta.value && !ruta.value.startsWith('/comida') && (() => ir('/comida')), escribe: a('escribe'), tabla: tablas.value.some((t) => t.bloques?.length) && a('tabla'), juega: a('juega'), anda: a('anda'), sale: dieta.value && hechos.value.length > 0 && a('sale'), pesa: a('medirse') }} />
     {ganas && <HojasDeComida que="antojo" ganas={ganas} alCerrar={() => setGanas(null)} />}</>)
 }

@@ -98,7 +98,7 @@ export function Hoy({ abre, todo: entero }) {
     sinIcono && { k: 'icono', t: 'Ponla en tu pantalla de inicio', d: 'Se abre como una app más', v: <section class="medio"><h2>Ponla en tu pantalla de inicio</h2><p>Se abre como una app más. Es un minuto y se hace una vez.</p><Boton tipo="tinta" onClick={() => ir('/yo/icono')}>Ver cómo se hace</Boton><Boton tipo="texto medio-c" onClick={() => { localStorage.setItem('plan-sin-icono', '1'); setSinIcono(false) }}>Ahora no</Boton></section> },
     ...deFiestas.filter((x) => x.k === 'fiestas'), novedad(h.length > 0, () => otraVez((n) => n + 1)), dieta.value && !fi && avisoDeManana(),
   ].filter(Boolean)
-  const apuntar = <Apuntar abierta={apunta} alCerrar={() => setApunta(false)} conFoto={conFoto} hacer={{ antojo: dieta.value && ((k) => { setGanas(k); setHoja('antojo') }), plato: dieta.value && (() => ir('/comida')), escribe: () => setEscribe(true), tabla: tablas.value.some((t) => t.bloques?.length) && (() => setTablas(true)), juega: () => setJuega(true), anda: () => setAnda(true), sale: x && (() => setSale(true)), pesa: () => setPesa(true) }} />
+  const apuntar = <Apuntar abierta={apunta} alCerrar={() => setApunta(false)} conFoto={conFoto} hacer={{ pregunta: () => ir('/pregunta'), antojo: dieta.value && ((k) => { setGanas(k); setHoja('antojo') }), plato: dieta.value && (() => ir('/comida')), escribe: () => setEscribe(true), tabla: tablas.value.some((t) => t.bloques?.length) && (() => setTablas(true)), juega: () => setJuega(true), anda: () => setAnda(true), sale: x && (() => setSale(true)), pesa: () => setPesa(true) }} />
   const hojas = <>
       {cambiaHoy && <HojaDeCambios alCerrar={() => setCambia(false)} alSalir={x || fi ? () => setSale(true) : null} />}
       <Hoja titulo="Tengo ganas" abierta={hoja === 'ganas'} alCerrar={deja(() => setHoja(null))}>{hoja === 'ganas' && <Ganas alAcabar={deja(() => setHoja(null))} />}</Hoja>
@@ -155,7 +155,7 @@ export function Hoy({ abre, todo: entero }) {
     <PrimeraSemana alQuitar={() => otraVez((n) => n + 1)} />
     <Avisos l={avisos.filter((y) => y.k !== 'cerrar')} />
     {cerrar}
-    <ul class="filas"><Fila href="#/hoy/dia" t="Todo lo de hoy" d="Tu semana, tus medidas y lo apuntado" /></ul>
+    <ul class="filas"><Fila href="#/hoy/dia" t="Todo lo de hoy" d="Tu semana, tus medidas y lo apuntado" /><Fila href="#/pregunta" t="Pregúntame lo que quieras" d="Contesto con tus datos delante" /></ul>
     {apuntar}{hojas}
   </main>)
   return (

@@ -61,7 +61,7 @@ function Guardarla({ k, alSalir }) {
     </ol></main>)
 }
 
-const NOMBRES = { entrenos: ['entreno', 'entrenos'], medidas: ['medida', 'medidas'], dietas: ['dieta', 'dietas'], dias: ['día de comida', 'días de comida'], semanas: ['semana', 'semanas'], platos: ['plato', 'platos'], tablas: ['tabla guardada', 'tablas guardadas'], fotos: ['foto', 'fotos'] }
+const NOMBRES = { entrenos: ['entreno', 'entrenos'], medidas: ['medida', 'medidas'], dietas: ['dieta', 'dietas'], dias: ['día de comida', 'días de comida'], semanas: ['semana', 'semanas'], platos: ['plato', 'platos'], tablas: ['tabla guardada', 'tablas guardadas'], preguntas: ['pregunta', 'preguntas'], fotos: ['foto', 'fotos'] }
 // Las fichas de las fotos del cuerpo solo se nombran si no hay nada más que contar: lo que se ve son las fotos
 const cuenta = (o) => { const l = Object.entries(NOMBRES).filter(([t]) => o[t]).map(([t, [uno, varios]]) => `${num(o[t])} ${o[t] === 1 ? uno : varios}`); return l.length || !o.retratos ? l : [`la lista de tus fotos del cuerpo`] }
 const sinMinis = (l) => l.filter((x) => !x.n.endsWith('-m.jpg')).length || l.length
