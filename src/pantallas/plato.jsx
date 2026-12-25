@@ -1,4 +1,5 @@
 // La foto del plato: se calcula, se corrige con un toque, entra en tu día y se cuadra lo que queda.
+import { SacaFotos } from '../piezas/sacafotos.jsx'
 import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, BotonFoto, Cabecera, Campo, Fichas, Fila, Icono, Proponer, ir } from '../piezas/basicas.jsx'
 import { Cifra, Espera, Margen } from '../piezas/marca.jsx'
@@ -144,8 +145,9 @@ function Fotos({ x, cambia }) {
   const l = Array.from({ length: x.fotos }, (_, i) => i), blobs = () => Promise.all(l.map((i) => fotoPlato(x.id, i))), [v, setV] = useState(0)
   const pon = async (b) => { await ponerFotos(x.id, b.filter(Boolean)); setV(v + 1) }
   if (!x.fotos && !cambia) return null
-  return (<div class={`minis ${cambia ? '' : 'solo'}`}>{l.map((i) => <figure key={`${v}-${i}`}><Mini id={x.id} i={i} alt={`Plato ${i + 1}`} />{cambia && <button type="button" class="redondo" aria-label={`Quitar la foto ${i + 1}`} onClick={async () => pon((await blobs()).filter((_, j) => j !== i))}><Icono n="cerrar" t={20} /></button>}</figure>)}
-    {cambia && x.fotos < 4 && <label class="otra"><Icono n="camara" t={28} /><span>{x.fotos ? 'Otra foto' : 'Poner una foto'}</span><input type="file" accept="image/*" multiple onChange={async (e) => { const a = [...e.currentTarget.files]; e.currentTarget.value = ''; if (a.length) try { await pon([...(await blobs()), ...(await encoge(a))].slice(0, 4)) } catch { avisar('Esa imagen no se puede abrir') } }} /></label>}</div>)
+  return (<><div class={`minis ${cambia ? '' : 'solo'}`}>{l.map((i) => <figure key={`${v}-${i}`}><Mini id={x.id} i={i} alt={`Plato ${i + 1}`} />{cambia && <button type="button" class="redondo" aria-label={`Quitar la foto ${i + 1}`} onClick={async () => pon((await blobs()).filter((_, j) => j !== i))}><Icono n="cerrar" t={20} /></button>}</figure>)}
+    {cambia && x.fotos < 4 && <label class="otra"><Icono n="camara" t={28} /><span>{x.fotos ? 'Otra foto' : 'Poner una foto'}</span><input type="file" accept="image/*" multiple onChange={async (e) => { const a = [...e.currentTarget.files]; e.currentTarget.value = ''; if (a.length) try { await pon([...(await blobs()), ...(await encoge(a))].slice(0, 4)) } catch { avisar('Esa imagen no se puede abrir') } }} /></label>}</div>
+    {!cambia && <SacaFotos enlace l={l.map((i) => ({ k: i, fecha: x.fecha, nombre: `plato ${i + 1}`, trae: () => fotoPlato(x.id, i) }))} />}</>)
 }
 function Donde({ x }) {
   const l = cuentas(x.fecha).comidas.filter((c) => !c.hecha || c.r.platos || c.nombre === x.comida)

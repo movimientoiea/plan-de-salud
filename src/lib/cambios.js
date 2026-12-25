@@ -83,6 +83,8 @@ export async function aplica(l) {
 
 // ---------- La foto del cuadrante ----------
 const aBase64 = (b) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = mal; r.readAsDataURL(b) })
+// Unas medidas ya apuntadas en otro sitio. Van solo las fotos y el día de hoy; lo leído se repasa en medidas-leidas.js
+export const leeMedidas = async (fotos) => llama({ accion: 'medidas', hoy: `${di(hoy(), 'dia')} (${hoy()})`, fotos: await Promise.all(fotos.map(aBase64)) })
 export const leeCuadrante = async (fotos, quien) => llama({ accion: 'cuadrante', hoy: `${di(hoy(), 'dia')} (${hoy()})`, quien, fotos: await Promise.all(fotos.map(aBase64)) })
 export const diasDelMes = (mes) => { const [a, m] = mes.split('-').map(Number); return Array.from({ length: new Date(a, m, 0).getDate() }, (_, i) => `${mes}-${String(i + 1).padStart(2, '0')}`) }
 const finde = (f) => entre(lunes(f), f) > 4

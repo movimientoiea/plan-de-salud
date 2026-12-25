@@ -1,4 +1,6 @@
 // «Copia de seguridad»: crear la llave, ver la última y comprobar o recuperar una. La llave que abre solo se enseña una vez.
+import { bajarArchivo } from '../lib/baja.js'
+export { bajarArchivo }
 import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, Cabecera, Campo, Fila, Hoja, Icono, ir } from '../piezas/basicas.jsx'
 import { TARDE, copias, cuantoFalta, devolver, encenderCopia, laLlave, mirarCopia, parada, porDia, probarLlave, repasarCopias, ultima } from '../lib/copia.js'
@@ -8,7 +10,6 @@ import { DICE, mismaLlave, nuevaLlave } from '../lib/llave.js'
 
 const peso = (b) => b < 1e6 ? `${num(Math.max(1, b / 1e3))} KB` : `${num(b / 1e6, 1)} MB`
 const RED = 'No hay cobertura. Prueba otra vez en un momento.'
-export function bajarArchivo(b, nombre) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 export const diceCopia = () => !laLlave() ? 'Cada domingo, en tu Google Drive y cerrada con llave' : parada() > TARDE ? `Llevo ${parada()} días sin poder hacerla` : ultima() ? `La última, ${cuando(iso(new Date(ultima().hecha)))}` : 'La primera sale el domingo'
 // En Hoy: falta crear la llave, o lleva demasiado sin hacerse
 export const LineaDeCopia = () => laLlave() ? null : <Fila href="#/yo/copia" t="Tu copia de seguridad" d="Falta crear tu llave: un minuto" />

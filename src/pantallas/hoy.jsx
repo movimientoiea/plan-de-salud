@@ -108,7 +108,7 @@ export function Hoy({ abre, todo: entero }) {
       <HojaPaseo abierta={anda} alCerrar={() => setAnda(false)} />
       <HojaDeporte abierta={juega} alCerrar={() => setJuega(false)} alAndar={() => { setJuega(false); setAnda(true) }} />
       <Hoja titulo="Modo Navidad" abierta={fiestas} alCerrar={() => setFiestas(false)}>{fiestas && <AjustesFiestas alAcabar={() => setFiestas(false)} />}</Hoja>
-      <Hoja titulo="Peso y cintura" abierta={pesa} alCerrar={deja(() => setPesa(false))}><Medirse corta alAcabar={deja(() => setPesa(false))} /></Hoja>
+      <Hoja titulo="Tus medidas" abierta={pesa} alCerrar={deja(() => setPesa(false))}><Medirse corta alAcabar={deja(() => setPesa(false))} /></Hoja>
   </>
   if (una) {
     const importantes = avisos.filter((y) => y.k !== 'cerrar'), nada = !ya
@@ -181,7 +181,7 @@ export function Hoy({ abre, todo: entero }) {
         {ultimos.map((e) => <Fila key={e.id} href={`#/entreno/${e.id}`} t={`${mayus(cuando(e.fecha))}, ${nombre(e)}`} d={`${minutos(e)} minutos, ${e.tipo === 'deporte' ? minus(NIVELES[nivelDe(e.esfuerzo)].t) : entrena(e) ? `esfuerzo ${e.esfuerzo}` : minus(ritmoDe(e).t)}`} b={`${num(kcalDe(e))} kcal`} />)}
         {olvidado && <Fila href="#/progreso/entreno" t={mayus(olvidado.grupo)} d="El músculo que más tiempo lleva parado" b={`${olvidado.dias} días`} />}
         <LineaDeFiestas alAjustar={() => setFiestas(true)} />
-        <Fila hacer={() => setPesa(true)} t="Peso y cintura" d={!peso ? 'Con tu peso calculo tus calorías' : debe ? `Toca medirse: la última vez, ${hace(diasDesde(peso.fecha))}` : tocaPesarse() && hora >= 15 ? 'Mañana toca pesarse, en ayunas' : (enFiestas() && diceBalance()) || (peso.fecha === suma(dia, -6) ? 'Toca mañana' : `Toca el ${di(suma(peso.fecha, 7), 'dia').split(' ')[0]}${peso.fecha === dia ? ' que viene' : ''}`)} />
+        <Fila hacer={() => setPesa(true)} t="Peso y medidas" d={!peso ? 'Con tu peso calculo tus calorías' : debe ? `Toca medirse: la última vez, ${hace(diasDesde(peso.fecha))}` : tocaPesarse() && hora >= 15 ? 'Mañana toca pesarse, en ayunas' : (enFiestas() && diceBalance()) || (peso.fecha === suma(dia, -6) ? 'Toca mañana' : `Toca el ${di(suma(peso.fecha, 7), 'dia').split(' ')[0]}${peso.fecha === dia ? ' que viene' : ''}`)} />
         {retratos.value.length > 0 && diasDesde(retratos.value[0].fecha) >= 7 && <Fila href="#/progreso/fotos" t="Toca hacerse las fotos" d={`Las 3 de la semana: las últimas, ${hace(diasDesde(retratos.value[0].fecha))}`} />}
         <LineaDeCopia />
       </ul>

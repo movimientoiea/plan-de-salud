@@ -26,11 +26,11 @@ hidrato|Alubias cocidas|105|7|15.5|.5|alubias,judias blancas
 hidrato|Guiso de lentejas|126|7.5|14.5|3.6|lentejas guisadas
 hidrato|Maíz dulce|86|3|16|1.2|maiz
 hidrato|Tortilla de trigo|300|8|50|7|wrap,fajita de trigo
-proteina|Pechuga de pollo|110|23|0|1.6|pollo,pechuga de pollo cruda,pechuga de pollo a la plancha
+proteina|Pechuga de pollo|110|23|0|1.6|pollo,pechuga de pollo cruda,pechuga de pollo a la plancha,solomillo de pollo,solomillos de pollo,carne picada de pollo,carne picada de pavo y pollo,carne picada de pollo y pavo,pinchitos de pollo
 proteina|Muslo de pollo sin piel|125|19.5|0|5|contramuslo de pollo
-proteina|Filete de pavo|107|24|0|1.1|pavo,pechuga de pavo fresca
+proteina|Filete de pavo|107|24|0|1.1|pavo,pechuga de pavo fresca,solomillo de pavo,carne picada de pavo,pinchitos de pavo,solomillos de pavo
 proteina|Fiambre de pavo|95|18|2|1.5|pechuga de pavo en lonchas,fiambre de pavo cocido,pechuga de pavo 90% carne,pechuga de pavo
-proteina|Ternera magra|135|21.5|0|5.3|ternera
+proteina|Ternera magra|135|21.5|0|5.3|ternera,solomillo de ternera
 proteina|Filete de ternera|155|21|0|8|entrecot magro
 proteina|Carne picada de ternera 5 %|130|21|0|5|carne picada
 proteina|Lomo de cerdo|130|21.5|0|4.7|lomo
@@ -48,7 +48,7 @@ proteina|Dorada|105|19.5|0|2.9|
 proteina|Salmón|200|20.5|0|13|
 proteina|Pez espada|121|19.5|0|4.5|emperador
 proteina|Atún al natural|103|24|0|.7|atun claro al natural,atun
-proteina|Atún fresco|140|23.5|0|5|
+proteina|Atún fresco|140|23.5|0|5|lomo de atun,lomos de atun
 proteina|Sardinas|150|19|0|8|sardina
 proteina|Calamar|84|16|1.5|1.3|calamares
 proteina|Sepia|78|16.5|.7|.9|
@@ -111,6 +111,14 @@ fruta|Melón|32|.7|7|.1|
 fruta|Sandía|30|.6|7|.1|
 fruta|Uvas|68|.7|16|.2|
 fruta|Melocotón|40|.9|8.5|.2|
+proteina|Caballa|150|15|0|10|
+proteina|Boquerones|127|17.6|0|6.3|boqueron,anchoas frescas
+proteina|Jurel|124|15.7|0|6.8|chicharro
+proteina|Bonito fresco|138|21|0|6|bonito,bonito del norte
+proteina|Trucha|90|15.7|0|3|
+proteina|Lomo embuchado|386|50|0|20.7|cana de lomo
+proteina|Atún en aceite escurrido|198|29|0|8.2|atun en aceite,atun claro en aceite,atun en aceite de oliva,atun en aceite de girasol
+lacteo|Bebida de avena|45|1|7.5|1.3|leche de avena
 otro|Café|2|.1|.3|0|cafe solo
 otro|Infusión|1|0|.2|0|te verde,cola de caballo,te
 otro|Edulcorante|0|0|0|0|eritritol & sucralosa,eritritol,sucralosa,stevia

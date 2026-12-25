@@ -1,3 +1,4 @@
+import { SacaFotos } from '../piezas/sacafotos.jsx'
 import { useEffect, useState } from 'preact/hooks'
 import { minutosPrevistos } from '../lib/plan.js'
 import { Aviso, Boton, BotonFoto, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, ir, useReloj, volver } from '../piezas/basicas.jsx'
@@ -41,7 +42,7 @@ function Foto({ e }) {
   if (!e.tiene_foto || !url) return null
   return (<>
     <button type="button" class="foto" onClick={() => setGrande(true)} aria-label="Ver la foto en grande"><img src={url} alt="Foto de tu tabla" /></button>
-    <Hoja titulo="La foto de tu tabla" abierta={grande} alCerrar={() => setGrande(false)}><img class="entera" src={url} alt="Foto de tu tabla" /></Hoja></>)
+    <Hoja titulo="La foto de tu tabla" abierta={grande} alCerrar={() => setGrande(false)}><img class="entera" src={url} alt="Foto de tu tabla" />{grande && <SacaFotos l={[{ k: e.id, fecha: e.fecha, nombre: 'tabla', trae: () => fotoDe(e) }]} />}</Hoja></>)
 }
 function Lectura({ e }) {
   const otra = async (f) => { try { await cambiarFoto(e.id, await prepararFoto(f)) } catch { avisar('Esa imagen no se puede abrir. Prueba con otra foto.') } }

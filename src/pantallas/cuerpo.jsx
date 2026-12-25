@@ -2,18 +2,22 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Aviso, Boton, BotonFoto, Cabecera, Campo, Fichas, Hoja, Icono, Proponer, ir } from '../piezas/basicas.jsx'
 import { Chispa, Cifra, Espera } from '../piezas/marca.jsx'
 import { avisar, guardar, guardarMedida, guardarRetrato, medidas, perfil, retratoDe, retratos } from '../lib/datos.js'
-import { di, dias, enLetra, hace, hoy, iso, leerNum, mayus, num } from '../lib/fechas.js'
+import { di, dias, enLetra, hace, hoy, iso, leerNum, mayus, minus, num } from '../lib/fechas.js'
 import { encoger, fechaDe } from '../lib/foto.js'
+import { LIMITES } from '../lib/medidas-leidas.js'
+import { SacaFotos } from '../piezas/sacafotos.jsx'
+import { MedidasDeFoto } from './medidasfoto.jsx'
 import { CamaraGuiada } from './avance.jsx'
 import { Dia, HojaDia, alDia } from '../piezas/dia.jsx'
 
 // ---------- Qué se mide ----------
-// s: cada semana · r: en la revisión de cada 4 semanas · o: solo si quieres
+// m: lo mínimo · a: la ampliada. El orden es el de la pantalla
 export const MEDIDAS = [
-  ['kg', 'Peso', 'kg', 's', 30, 300], ['cintura', 'Cintura', 'cm', 's', 30, 250],
-  ['pecho', 'Pecho', 'cm', 'r', 30, 250], ['cadera', 'Cadera', 'cm', 'r', 30, 250], ['cuello', 'Cuello', 'cm', 'r', 20, 80], ['brazo_i', 'Brazo izquierdo', 'cm', 'r', 10, 90], ['muslo_i', 'Muslo izquierdo', 'cm', 'r', 20, 120], ['muslo_d', 'Muslo derecho', 'cm', 'r', 20, 120],
-  ['grasa', 'Grasa de la báscula', '%', 'o', 2, 70], ['brazo_d', 'Brazo derecho', 'cm', 'o', 10, 90], ['antebrazo_i', 'Antebrazo izquierdo', 'cm', 'o', 10, 70], ['antebrazo_d', 'Antebrazo derecho', 'cm', 'o', 10, 70], ['gemelo_i', 'Gemelo izquierdo', 'cm', 'o', 15, 80], ['gemelo_d', 'Gemelo derecho', 'cm', 'o', 15, 80], ['hombros', 'Hombros', 'cm', 'o', 30, 250],
+  ['kg', 'Peso', 'kg', 'm'], ['grasa', 'Grasa', '%', 'm'], ['cintura', 'Cintura', 'cm', 'm'], ['pecho', 'Pecho', 'cm', 'm'], ['cadera', 'Cadera', 'cm', 'm'], ['brazo_i', 'Brazo izquierdo', 'cm', 'm'], ['brazo_d', 'Brazo derecho', 'cm', 'm'], ['muslo_i', 'Muslo izquierdo', 'cm', 'm'], ['muslo_d', 'Muslo derecho', 'cm', 'm'],
+  ['cuello', 'Cuello', 'cm', 'a'], ['hombros', 'Hombros', 'cm', 'a'], ['antebrazo_i', 'Antebrazo izquierdo', 'cm', 'a'], ['antebrazo_d', 'Antebrazo derecho', 'cm', 'a'], ['gemelo_i', 'Gemelo izquierdo', 'cm', 'a'], ['gemelo_d', 'Gemelo derecho', 'cm', 'a'],
 ]
+// En los campos, corto, para que cada lado vaya al lado del otro
+export const corto = (t) => t.replace('izquierdo', 'izq.').replace('derecho', 'der.')
 const porClave = Object.fromEntries(MEDIDAS.map((m) => [m[0], m]))
 export const serie = (k) => k === 'contornos' ? contornos() : medidas.value.filter((m) => m[k] != null).map((m) => ({ id: m.id, fecha: m.fecha, v: Number(m[k]) })).reverse()
 // Grasa con la cinta: fórmula de la Marina de EE. UU. (Hodgdon y Beckett, 1984), en centímetros.
@@ -26,25 +30,30 @@ export function grasaCinta(m, altura, sexo) {
 const contornos = () => medidas.value.map((m) => ({ id: m.id, fecha: m.fecha, v: grasaCinta({ cintura: Number(m.cintura), cuello: Number(m.cuello), cadera: Number(m.cadera) }, Number(perfil.value?.altura_cm), perfil.value?.sexo) })).filter((x) => x.v > 2 && x.v < 60).map((x) => ({ ...x, v: Math.round(x.v * 10) / 10 })).reverse()
 
 // ---------- Apuntar ----------
-export function Medirse({ alAcabar, corta, completa }) {
-  const ultimaRevision = medidas.value.find((m) => m.pecho || m.muslo_i || m.cuello), toca = !ultimaRevision || dias(ultimaRevision.fecha, hoy()) >= 25
-  const [v, set] = useState({ fecha: hoy() }), [rev, setRev] = useState(completa || (!corta && toca)), [mas, setMas] = useState(false), [mal, setMal] = useState('')
-  const p = (k) => (e) => { setMal(''); set({ ...v, [k]: e.currentTarget.value }) }
+const PARTES = [['m', 'Lo mínimo'], ['a', 'Ampliada']], NIVEL = 'plan-medidas'
+export function Medirse({ alAcabar, corta, foto, alCambiarTitulo }) {
+  const [v, set] = useState({ fecha: hoy() }), [n, setN] = useState(corta ? 'c' : localStorage.getItem(NIVEL) === 'a' ? 'a' : 'm'), [mal, setMal] = useState(''), [deFoto, setDeFoto] = useState(!!foto)
+  const p = (k) => (e) => { setMal(''); set({ ...v, [k]: e.currentTarget.value }) }, nivel = (x) => { setN(x); localStorage.setItem(NIVEL, x) }
+  useEffect(() => { alCambiarTitulo?.(deFoto) }, [deFoto])
   const envia = async (e) => {
     e.preventDefault()
     const m = {}
-    for (const [k, t, , , a, b] of MEDIDAS) { const x = leerNum(v[k]); if (x === null) continue; if (x < a || x > b) return setMal(`Revisa ${t.toLowerCase()}: ${num(x, 1)} no me cuadra.`); m[k] = x }
+    for (const [k, t] of MEDIDAS) { const x = leerNum(v[k]), [a, b] = LIMITES[k]; if (x === null) continue; if (x < a || x > b) return setMal(`Revisa ${minus(t)}: ${num(x, 1)} no me cuadra.`); m[k] = x }
     if (!Object.keys(m).length) return setMal('Pon al menos un dato.')
     const f = v.fecha || hoy(), ya = medidas.value.find((x) => x.fecha === f)
     await guardarMedida({ ...m, id: ya?.id ?? crypto.randomUUID(), fecha: f }); alAcabar(); avisar('Medidas guardadas')
   }
-  const campo = ([k, t, u]) => <Campo key={k} t={`${t} (${u})`}><input inputMode="decimal" value={v[k] ?? ''} onInput={p(k)} placeholder={ultimo(k)} /></Campo>
+  if (deFoto) return <MedidasDeFoto alAcabar={alAcabar} aMano={() => { setDeFoto(false); if (n === 'c') setN('m') }} />
+  const campo = ([k, t, u]) => <Campo key={k} t={`${corto(t)} (${u})`} clase={k === 'kg' && n !== 'c' ? 'entero' : ''}><input inputMode="decimal" aria-label={`${t} (${u})`} value={v[k] ?? ''} onInput={p(k)} placeholder={ultimo(k)} /></Campo>, caen = MEDIDAS.filter((m) => n === 'c' ? ['kg', 'cintura'].includes(m[0]) : m[3] === 'm')
   return (
     <form onSubmit={envia}>
+      <Boton tipo="borde" icono="fototeca" onClick={() => setDeFoto(true)}>Traerlas de una foto</Boton>
       <Campo t="Día"><input type="date" max={hoy()} value={v.fecha} onInput={p('fecha')} /></Campo>
-      <div class="dos">{MEDIDAS.filter((m) => m[3] === 's').map(campo)}</div>
-      {rev ? <><p class="nota">La revisión de cada cuatro semanas. En gris, lo último que apuntaste.</p><div class="dos">{MEDIDAS.filter((m) => m[3] === 'r').map(campo)}</div></> : <Boton tipo="texto" onClick={() => setRev(true)}>Hacer la revisión completa</Boton>}
-      {rev && (mas ? <div class="dos">{MEDIDAS.filter((m) => m[3] === 'o').map(campo)}</div> : <Boton tipo="texto" onClick={() => setMas(true)}>Más medidas</Boton>)}
+      {n !== 'c' && <Fichas etiqueta="Cuántas medidas" opciones={PARTES} valor={n} alCambiar={nivel} />}
+      {n !== 'c' && <p class="nota">Rellena solo las que te hayas tomado. En gris, lo último que apuntaste.</p>}
+      <div class="dos">{caen.map(campo)}</div>
+      {n === 'a' && <><p class="nota">Con el cuello y la cintura te calculo la grasa con la cinta, que es más de fiar que la de la báscula.</p><div class="dos">{MEDIDAS.filter((m) => m[3] === 'a').map(campo)}</div></>}
+      {n === 'c' && <Boton tipo="texto" onClick={() => setN('m')}>Más medidas</Boton>}
       {mal && <p class="mal" role="alert">{mal}</p>}
       <Boton type="submit">Guardar</Boton>
     </form>)
@@ -54,23 +63,22 @@ const ultimo = (k) => { const m = medidas.value.find((x) => x[k] != null); retur
 // ---------- Cuerpo ----------
 const signo = (n, u, d = 1) => n === 0 ? 'Igual' : `${n > 0 ? '+' : '−'}${num(Math.abs(n), d)}${u === '%' ? ' %' : ` ${u}`}`
 export function Cuerpo() {
-  const [abre, setAbre] = useState(null), [ve, setVe] = useState(null), m = medidas.value, p = perfil.value || {}
+  const [abre, setAbre] = useState(null), [deFoto, setDeFoto] = useState(false), [ve, setVe] = useState(null), m = medidas.value, p = perfil.value || {}
   const filas = [...MEDIDAS, ['contornos', 'Grasa con la cinta', '%', 'c']].map(([k, t, u, g]) => ({ k, t, u, g, s: serie(k) })).filter((x) => x.s.length)
   const kg = filas.find((x) => x.k === 'kg')?.s ?? [], dia = p.avisos?.medirse?.si ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][p.avisos.medirse.d] : null, dif = (s) => s.length > 1 ? Math.round((s.at(-1).v - s[0].v) * 10) / 10 : null
   const dk = dif(kg), sem = kg.length > 1 ? Math.round(dias(kg[0].fecha, kg.at(-1).fecha) / 7) : 0, bas = filas.find((x) => x.k === 'grasa')
-  const grupos = [[dia ? `Cada ${dia}` : 'Cada semana', 's'], ['Cada cuatro semanas', 'r'], ['Grasa con la cinta', 'c'], ['Lo demás', 'o']]
+  const grupos = [[dia ? `Cada ${dia}` : 'Lo mínimo', 'm'], ['Grasa con la cinta', 'c'], ['La ampliada', 'a']]
   return (<>
     {kg.length ? <><h1 class="solo-voz">Tu cuerpo</h1><Cifra n={num(kg.at(-1).v, 1)}>kg{dk !== null && <><br />{dk === 0 ? 'Igual que hace' : `${num(Math.abs(dk), 1)} ${dk < 0 ? 'menos' : 'más'} en`}<br />{sem <= 1 ? 'una semana' : `${enLetra(sem, true)} semanas`}</>}</Cifra></> : <Cabecera titulo="Tus medidas" />}
     {!m.length && <p>Pésate siempre igual: en ayunas y el mismo día de la semana. Con dos medidas te dibujo la línea.</p>}
     {kg.length > 1 && <Curva s={kg} u="kg" />}
-    <Boton tipo={m.length ? 'borde' : 'lleno'} icono="bascula" onClick={() => setAbre('corta')}>Apuntar peso y cintura</Boton>
+    <div class="junto poco"><Boton tipo={m.length ? 'tinta' : 'lleno'} icono="bascula" onClick={() => setAbre('mano')}>Apuntar mis medidas</Boton><Boton tipo="borde" icono="fototeca" onClick={() => setAbre('foto')}>Traerlas de una foto</Boton></div>
     {grupos.map(([t, g]) => { const l = filas.filter((x) => x.g === g); return l.length > 0 && <section key={g}><h2>{t}</h2>
       {g === 'c' && <p class="nota">Sale de tu cintura, tu cuello y tu altura.{bas ? ' Las básculas miden mal la grasa: fíate más de esta línea que del número de la tuya.' : ''}</p>}
       <ul class="filas">{l.map((x) => { const d = dif(x.s); return <li key={x.k}><button type="button" class="con-linea" onClick={() => setVe(x.k)}><span><b>{x.t}</b><small>{x.s.length > 1 ? `De ${num(x.s[0].v, 1)} a ${num(x.s.at(-1).v, 1)}` : mayus(hace(dias(x.s[0].fecha, hoy())))}</small></span><Chispa v={x.s.slice(-20).map((y) => y.v)} /><span class="dato">{num(x.s.at(-1).v, 1)} {x.u}{d !== null && <small>{d === 0 ? 'Igual' : `${d > 0 ? '+' : '−'}${num(Math.abs(d), 1)}`}</small>}</span></button></li> })}</ul></section> })}
     {!p.altura_cm && m.some((x) => x.cuello && x.cintura) && <Aviso icono="bascula" accion="Poner mi altura" hacer={() => ir('/yo')}>Con tu altura te calculo la grasa con la cinta, que es más de fiar que la de la báscula.</Aviso>}
-    <Boton tipo="borde" onClick={() => setAbre('completa')}>Hacer la revisión completa</Boton>
     {kg.length > 0 && <Proponer texto />}
-    <Hoja titulo={abre === 'corta' ? 'Peso y cintura' : 'Tus medidas de hoy'} abierta={!!abre} alCerrar={() => setAbre(null)}>{abre && <Medirse corta={abre === 'corta'} completa={abre === 'completa'} alAcabar={() => setAbre(null)} />}</Hoja>
+    <Hoja titulo={deFoto ? 'De una foto' : 'Tus medidas'} abierta={!!abre} alCerrar={() => setAbre(null)}>{abre && <Medirse key={abre} foto={abre === 'foto'} alCambiarTitulo={setDeFoto} alAcabar={() => setAbre(null)} />}</Hoja>
     <Hoja titulo={ve ? filas.find((x) => x.k === ve)?.t ?? '' : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <Detalle k={ve} />}</Hoja>
   </>)
 }
@@ -114,7 +122,7 @@ function Img({ id, mini, alt, clase }) {
 }
 const junto = (f) => { const c = (k) => medidas.value.filter((m) => m[k] != null).map((m) => [Math.abs(dias(m.fecha, f)), m[k]]).sort((a, b) => a[0] - b[0])[0], kg = c('kg'), ci = c('cintura'); return [kg?.[0] <= 6 && `${num(kg[1], 1)} kg`, ci?.[0] <= 6 && `cintura ${num(ci[1], 1)}`].filter(Boolean).join(', ') }
 export function Fotos() {
-  const [guia, setGuia] = useState(false)
+  const [guia, setGuia] = useState(false), [saca, setSaca] = useState(null)
   const r = retratos.value, [sube, setSube] = useState(null), [ve, setVe] = useState(null), dd = [...new Set(r.map((x) => x.fecha))]
   const quita = async (x) => { setVe(null); await guardar('retratos', { id: x.id, borrado: true }); avisar('Foto quitada', 'Deshacer', () => guardar('retratos', { id: x.id, borrado: false })) }
   return (<>
@@ -124,24 +132,26 @@ export function Fotos() {
     {navigator.mediaDevices?.getUserMedia && <Boton tipo="tinta" icono="camara" onClick={() => setGuia(true)}>Hacerlas con la silueta</Boton>}
     <BotonFoto varias tipo={r.length ? 'borde' : 'lleno'} icono="fototeca" alElegir={setSube}>Añadir fotos</BotonFoto>
     <p class="nota"><Icono n="candado" t={16} /> Solo las ves tú: están en tu espacio privado y no pasan por la IA.</p>
-    {dd.map((f) => <section key={f} class="semana-fotos"><h3>{mayus(di(f, 'corta'))} <small>{junto(f)}</small></h3><div class="tres-fotos">{POSES.map(([p, t]) => { const x = r.filter((y) => y.fecha === f && y.pose === p); return x.length ? x.map((y) => <button type="button" key={y.id} onClick={() => setVe(y)}><Img id={y.id} mini alt={`${t}, ${di(f, 'corta')}`} /></button>) : <span key={p} class="sin-foto">{t}</span> })}</div></section>)}
+    {dd.map((f) => <section key={f} class="semana-fotos"><h3>{mayus(di(f, 'corta'))} <small>{junto(f)}</small></h3><div class="tres-fotos">{POSES.map(([p, t]) => { const x = r.filter((y) => y.fecha === f && y.pose === p); return x.length ? x.map((y) => <button type="button" key={y.id} onClick={() => setVe(y)}><Img id={y.id} mini alt={`${t}, ${di(f, 'corta')}`} /></button>) : <span key={p} class="sin-foto">{t}</span> })}</div><button type="button" class="enlace" aria-label={`Guardar en el móvil las fotos del ${di(f, 'corta')}`} onClick={() => setSaca(f)}><Icono n="bajar" t={20} />Guardar en el móvil</button></section>)}
     <Hoja titulo="La misma foto" abierta={guia} alCerrar={() => setGuia(false)}>{guia && <ConSilueta r={r} alAcabar={() => setGuia(false)} />}</Hoja>
+    <Hoja titulo="A tu fototeca" abierta={!!saca} alCerrar={() => setSaca(null)}>{saca && <SacaFotos l={r.filter((x) => x.fecha === saca).map((x) => ({ k: x.id, fecha: x.fecha, nombre: x.pose, trae: () => retratoDe(x.id) }))} elegir />}</Hoja>
     <Hoja titulo={sube ? 'Revisa y guarda' : ''} abierta={!!sube} alCerrar={() => setSube(null)}>{sube && <Importar archivos={sube} alAcabar={() => setSube(null)} />}</Hoja>
-    <Hoja titulo={ve ? `${mayus(ve.pose)}, ${di(ve.fecha, 'corta')}` : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <><Img id={ve.id} alt={`${ve.pose}, ${di(ve.fecha, 'corta')}`} clase="entera" /><p class="nota">{junto(ve.fecha)}</p><Dia f={ve.fecha} d="El día de la foto" alCambiar={async (f) => { const antes = ve.fecha; await guardar('retratos', { id: ve.id, fecha: f }); setVe({ ...ve, fecha: f }); avisar(`Pasada ${alDia(f)}`, 'Deshacer', () => { guardar('retratos', { id: ve.id, fecha: antes }); setVe(null) }) }} /><Boton tipo="texto" icono="papelera" onClick={() => quita(ve)}>Quitar esta foto</Boton></>}</Hoja>
+    <Hoja titulo={ve ? `${mayus(ve.pose)}, ${di(ve.fecha, 'corta')}` : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <><Img id={ve.id} alt={`${ve.pose}, ${di(ve.fecha, 'corta')}`} clase="entera" /><p class="nota">{junto(ve.fecha)}</p><Dia f={ve.fecha} d="El día de la foto" alCambiar={async (f) => { const antes = ve.fecha; await guardar('retratos', { id: ve.id, fecha: f }); setVe({ ...ve, fecha: f }); avisar(`Pasada ${alDia(f)}`, 'Deshacer', () => { guardar('retratos', { id: ve.id, fecha: antes }); setVe(null) }) }} /><SacaFotos key={ve.id} l={[{ k: ve.id, fecha: ve.fecha, nombre: ve.pose, trae: () => retratoDe(ve.id) }]} /><Boton tipo="texto" icono="papelera" onClick={() => quita(ve)}>Quitar esta foto</Boton></>}</Hoja>
   </>)
 }
 // Frente, perfil y espalda, con la silueta y tu última foto debajo. De aquí va a tu espacio privado, como las demás
 function ConSilueta({ r, alAcabar }) {
-  const [k, setK] = useState(0), [foto, setFoto] = useState(null), [mal, setMal] = useState(false), [van, setVan] = useState(false), [pose, nombre] = POSES[k], ultima = r.find((x) => x.pose === pose)
+  const [k, setK] = useState(0), [foto, setFoto] = useState(null), [mal, setMal] = useState(false), [van, setVan] = useState(false), [hechas, setHechas] = useState([]), [fin, setFin] = useState(false), [pose, nombre] = POSES[k], ultima = r.find((x) => x.pose === pose)
   useEffect(() => () => foto && URL.revokeObjectURL(foto.url), [foto])
-  const sigue = () => { setFoto(null); if (k < 2) setK(k + 1); else alAcabar() }
-  const guarda = async () => { setVan(true); try { const { foto: mini } = await encoger(foto.b, 420, 0.72), g = await encoger(foto.b, 1600, 0.82); await guardarRetrato({ fecha: hoy(), pose, foto: g.foto, mini, ancho: g.ancho, alto: g.alto }); avisar(`${nombre}, guardada`); sigue() } catch { avisar('No se ha podido guardar. Prueba otra vez.') } setVan(false) }
+  const sigue = (l = hechas) => { setFoto(null); if (k < 2) setK(k + 1); else if (l.length) setFin(true); else alAcabar() }
+  const guarda = async () => { setVan(true); try { const { foto: mini } = await encoger(foto.b, 420, 0.72), g = await encoger(foto.b, 1600, 0.82); await guardarRetrato({ fecha: hoy(), pose, foto: g.foto, mini, ancho: g.ancho, alto: g.alto }); const l = [...hechas, { k: pose, fecha: hoy(), nombre: pose, trae: async () => foto.b }]; setHechas(l); avisar(`${nombre}, guardada`); sigue(l) } catch { avisar('No se ha podido guardar. Prueba otra vez.') } setVan(false) }
+  if (fin) return <><p><b>Ya están en Aplomo.</b> Si también las quieres en tu fototeca, para subirlas a otro sitio, salen enteras, sin silueta ni marcas.</p><SacaFotos l={hechas} /><Boton tipo="borde" onClick={alAcabar}>Listo</Boton></>
   if (mal) return <><p>La cámara no se ha abierto. Puede que falte darle permiso: en el iPhone, Ajustes › Privacidad y seguridad › Cámara.</p><p>Mientras, hazlas con la cámara de siempre y añádelas desde aquí.</p><Boton onClick={alAcabar}>Entendido</Boton></>
   return (<>
     <p><b>{nombre}, {k + 1} de 3.</b> Apoya el móvil a la altura de la cintura y ponte dentro de la silueta. Misma distancia y misma luz que la última vez.</p>
     {foto ? <><div class="visor"><img src={foto.url} alt={`Tu foto de ${nombre.toLowerCase()}`} /></div><Boton disabled={van} onClick={guarda}>{van ? 'Guardando…' : 'Guardar'}</Boton><Boton tipo="borde" disabled={van} onClick={() => setFoto(null)}>Repetir</Boton></>
       : <CamaraGuiada key={pose} pose={pose} debajo={ultima && <Img id={ultima.id} alt="" clase="fantasma" />} alHacer={(b) => setFoto({ b, url: URL.createObjectURL(b) })} alFallar={() => setMal(true)} />}
-    {!foto && <Boton tipo="texto" onClick={sigue}>Saltar esta</Boton>}
+    {!foto && <Boton tipo="texto" onClick={() => sigue()}>Saltar esta</Boton>}
     <p class="nota"><Icono n="candado" t={16} /> Se queda en tu espacio privado: la IA no la ve.</p></>)
 }
 function Comparar({ r }) {

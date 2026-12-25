@@ -45,6 +45,6 @@ export function Apuntar({ abierta, alCerrar, conFoto, hacer }) {
       <F k="juega" icono="pulso" t="Un deporte" d="Fútbol, pádel, nadar, yoga…" />
       <F k="anda" icono="andar" t="Salir a andar" d="Cuenta desde que sales" />
       {hacer.sale && <F k="sale" icono="hoy" t="Me voy a salir" d="Comida, cena o copas" />}
-      <F k="pesa" icono="progreso" t="Peso y cintura" d="Mejor en ayunas" />
+      <F k="pesa" icono="progreso" t="Peso y medidas" d="A mano o desde una foto" />
     </ul></>}</Hoja>)
 }

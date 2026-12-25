@@ -247,3 +247,8 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .cuenta-atras i{display:block;height:12px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--gris);overflow:hidden}.cuenta-atras u{display:block;height:100%;background:var(--tinta)}.prepara .cuenta-atras u{background:var(--rojo)}
 .rondas{display:flex;align-items:center;gap:12px}.rondas p{flex:1;font-weight:600;white-space:nowrap}.rondas p b{font-size:32px;line-height:1}.rondas .boton{width:auto;flex:1.4}.rondas .redondo{margin:0!important}
 .fichas.dos-f{display:grid;grid-template-columns:1fr 1fr}.fichas.dos-f button{padding:4px 8px}.fichas.dos-f button:first-child:nth-last-child(odd){grid-column:1/-1}.forma .cifra:has(input){width:auto;min-width:88px}
+
+/* Medidas desde una foto, y fotos a la fototeca */
+.dos>.entero{grid-column:1/-1}.repaso .entero{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);align-content:start}.repaso .con-ojo{display:flex;gap:8px;align-items:flex-start;font-size:16px;line-height:1.35}.repaso .con-ojo svg{flex:none;margin-top:1px}.repaso section+section{border-top:1.5px solid var(--acero);padding-top:18px}
+.saca .check{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--tinta);color:var(--fondo)}.tres-fotos.saca button:only-child{grid-column:2}
+button.enlace:has(svg){display:inline-flex;align-items:center;gap:8px;justify-self:start}.minis+.enlace{margin-top:-4px}

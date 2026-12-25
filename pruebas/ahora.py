@@ -21,10 +21,10 @@ PASOS='''
         await B('Otra cosa').click(); await Q(); ve('«Otra cosa» abre su comida', await H().count()==1 and 'cena' in (await H().inner_text()).lower())
         await a(21,15); ve('de noche, la cena', await C()=='Ahora, la cena', await T()); await S('ahora-2115'); await B('Hecha',exact=True).click(); await Q()
         await a(22,30); await S('ahora-2230'); ve('y al final, cerrar el día', await C()=='Cierra el día' and await B('Cerrar el día').count()==1, await T())
-        await a(17); await B('Apuntar algo').click(); await Q(); await S('ahora-mas'); h=await H().inner_text(); ve('«+» apunta cualquier cosa', all(x in h for x in ('Foto de la tabla','Lo que voy a comer','Tengo antojo','Salir a andar','Me voy a salir','Peso y cintura')), h)
-        await H().get_by_role('button',name=re.compile('^Peso y cintura')).click(); await Q(); ve('y abre lo suyo', await H().get_by_label(re.compile('Peso')).count()>0)
+        await a(17); await B('Apuntar algo').click(); await Q(); await S('ahora-mas'); h=await H().inner_text(); ve('«+» apunta cualquier cosa', all(x in h for x in ('Foto de la tabla','Lo que voy a comer','Tengo antojo','Salir a andar','Me voy a salir','Peso y medidas')), h)
+        await H().get_by_role('button',name=re.compile('^Peso y medidas')).click(); await Q(); ve('y abre lo suyo', await H().get_by_label(re.compile('Peso')).count()>0)
         await a(17); await B('Ha cambiado algo hoy').click(); await Q(); ve('«Ha cambiado algo hoy»', await H().count()==1)
-        await a(17); await pg.get_by_role('link',name=re.compile('^Todo lo de hoy')).click(); await Q(); t=await T(); await S('ahora-todo'); ve('«Todo lo de hoy» no pierde nada', all(x in t for x in ('Pasos','Comida','Peso y cintura','Salir a andar','Me voy a salir')), t)
+        await a(17); await pg.get_by_role('link',name=re.compile('^Todo lo de hoy')).click(); await Q(); t=await T(); await S('ahora-todo'); ve('«Todo lo de hoy» no pierde nada', all(x in t for x in ('Pasos','Comida','Peso y medidas','Salir a andar','Me voy a salir')), t)
         await B('Volver').click(); await Q(); ve('y vuelve', await pg.locator('.linea').count()==1)
         # Un entreno a medias manda sobre la hora
         pide('/_sembrar',{'dietas':[DIETA],'entrenos':[ent(2),ent(4),{**ent(0),'fase':'haciendo'}]}); await a(14,40); ve('un entreno a medias manda', await B('Seguir').count()==1, await T()); await S('ahora-medias')

@@ -87,5 +87,5 @@ export function Hoja({ titulo, abierta, alCerrar, children }) {
       {abierta && <div class="dentro"><header><h2>{titulo}</h2><button type="button" class="redondo" aria-label="Cerrar" onClick={() => ref.current.close()}><Icono n="cerrar" /></button></header>{children}</div>}
     </dialog>)
 }
-export const Campo = ({ t, ayuda, children }) => <label class="campo"><span class="etiqueta">{t}</span>{children}{ayuda && <small>{ayuda}</small>}</label>
+export const Campo = ({ t, ayuda, clase = '', children }) => <label class={`campo ${clase}`}><span class="etiqueta">{t}</span>{children}{ayuda && <small>{ayuda}</small>}</label>
 export function useReloj(ms = 1000) { const [, set] = useState(0); useEffect(() => { const i = setInterval(() => set((x) => x + 1), ms); return () => clearInterval(i) }, [ms]) }

@@ -81,7 +81,7 @@ export function TuContraTi() {
 }
 
 // ---------- La cámara con silueta ----------
-const S = 10
+const S = 5
 export function CamaraGuiada({ pose, debajo, alHacer, alFallar }) {
   const v = useRef(), pista = useRef(null), [lado, setLado] = useState('user'), [lista, setLista] = useState(false), [cuenta, setCuenta] = useState(0)
   useEffect(() => {
