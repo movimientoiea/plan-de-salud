@@ -9,6 +9,8 @@ import { comidasDe, enFiestas, fiestaDe } from '../lib/fiestas.js'
 import { horaDe } from '../lib/turno.js'
 import { DiaDeFiesta, Tira } from './fiestas.jsx'
 import { BotonQueComo } from './quecomo.jsx'
+import { tieneMios } from '../lib/suplementos.js'
+import { SuplementosDelDia } from './suplementos.jsx'
 import { Cierre } from './semana.jsx'
 import { ParaAfinar, invitaCamara } from './camara.jsx'
 import { BotonPlato, OtraCosa, Repetir, hayRepetidos, nombrePlatos, palabra, platosAMedias } from './plato.jsx'
@@ -73,10 +75,11 @@ export function Comida() {
         {hechas.map((c) => <Fila key={c.nombre} antes={<Marca />} t={c.nombre} d={c.platos ? nombrePlatos(c.platos) : c.libre ? 'Comida libre' : quePlato({ alimentos: c.al })} b={c.libre ? 'Libre' : num(c.n.kcal)} {...(c.platos ? { href: `#/comida/plato/${c.platos.at(-1)}` } : { hacer: () => setVe(c.nombre) })} />)}
         {dia.extras?.map((x, i) => <Fila key={i} antes={<Marca />} t={x.n} d={`Fuera del plan, ${minus(x.cuanto)}`} b={num(x.kcal)} {...(x.plato ? { href: `#/comida/plato/${x.plato}` } : { hacer: () => quitaExtra(i), signo: 'cerrar', etiqueta: `Quitar ${x.n}, ${num(x.kcal)} kcal` })} />)}</ul></section>}
       {!atras && <div class="dos"><Boton tipo="borde" onClick={() => setGanas(true)}>Tengo antojo</Boton><Boton tipo="borde" onClick={() => setExtra(true)}>Me he salido</Boton></div>}
-      {d.suplementos?.length > 0 && <Suplementos l={d.suplementos} dia={dia} f={f} />}
+      {tieneMios() ? <SuplementosDelDia f={f} /> : d.suplementos?.length > 0 && <Suplementos l={d.suplementos} dia={dia} f={f} />}
       <ul class="filas">{atras > 0 && <Fila icono="luna" hacer={() => setFue(true)} t="Cómo fue ese día" d="Hambre, energía, sueño y lo demás" />}
         <Fila icono="carro" hacer={() => setCompra(true)} t="Lista de la compra" d="Lo que falta para esta semana" />
         {hayRepetidos() && <Fila icono="repetir" hacer={() => setRepite(true)} t="Repetir un plato" d="Sin foto, de un toque" />}
+        {!tieneMios() && <Fila icono="reloj" href="#/comida/suplementos" t="Mis suplementos" d="Los que tomas, a su hora" />}
         <Fila icono="carta" href="#/comida/dietas" t="Tu dieta" d={d.desde ? `Desde el ${di(d.desde, 'suelta')}` : d.nombre || 'La de ahora'} /></ul>
       <p class="nota">Las calorías de cada opción son las de tu nutricionista. La proteína, los hidratos y la grasa los estimo yo con tablas de alimentos.</p>
       <Hoja titulo={abierta ? mayus(conArticulo(abierta.nombre)) : ''} abierta={!!abierta} alCerrar={() => setVe(null)}>{abierta && <Plato c={abierta} pon={pon} alCerrar={() => setVe(null)} alCambiar={(i) => setCambia({ c: abierta, i })} alOtra={() => { setOtra(abierta.nombre); setVe(null) }} afina={!atras} />}</Hoja>

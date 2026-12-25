@@ -82,6 +82,7 @@ svg text{font-family:Archivo,-apple-system,sans-serif;font-weight:700}
 .elige ul{display:grid;gap:8px;grid-template-columns:1fr 1fr}.elige li{display:grid}.elige button{min-height:60px;padding:8px 14px;border:2px solid var(--gris);border-radius:16px;text-align:left;font-size:18px;line-height:1.25}.elige button b{display:block;font-weight:600}.elige button span{color:var(--gris);font-variant-numeric:tabular-nums}.tabla li:has(>.elige){margin:18px 0}.tabla>section:first-child li:first-child:has(>.elige){margin-top:0}.elige h2,.tabla .elige h2{padding:0}
 .fila-e:has(>.redondo) .kg:empty{min-width:0}
 .con-quitar li>div{padding:0!important}.con-quitar li>div>button:first-child{flex:1;min-height:64px;text-align:left;padding:8px 0}
+.supl-ahora h2 small{font-size:16px;font-stretch:100%;font-weight:400;color:var(--gris)}.supl-editor{display:grid;gap:18px}.supl-editor fieldset{border:0;border-top:1px solid var(--acero);padding:16px 0 0;margin:0;display:grid;gap:12px;min-width:0}.supl-editor legend{float:left;font-weight:700;font-size:20px;padding:0}.linea-si{display:flex;align-items:center;gap:12px}.linea-si>span{flex:1}.linea-si b,.linea-si small{display:block}
 /* El pie, con lo que toca */
 .pie{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:600px;background:var(--papel);border-top:1px solid var(--acero);padding:14px var(--l) max(12px,calc(var(--ab) - 4px));display:grid;gap:6px;z-index:5}
 .crono{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.crono b{font-size:32px;line-height:1.2;font-stretch:112%}

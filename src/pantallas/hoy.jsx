@@ -18,6 +18,7 @@ import { deAnoche } from './quecomo.jsx'
 import { LineaDeCopia, copiaParada } from './copia.jsx'
 import { deSalud } from '../lib/salud.js'
 import { elFrente, fase, repaso } from '../lib/frente.js'
+import { SuplementosDeAhora } from './suplementos.jsx'
 import { FrenteDeHoy, Ganas, LineaDeFrente, Recaida } from './frente.jsx'
 import { ahoraMismo, cierraMañana, turnoDe } from '../lib/turno.js'
 import { DiaDeTurno, FilasDeTurno, MarcaTurno, conReloj } from './turno.jsx'
@@ -83,6 +84,7 @@ export function Hoy({ abre }) {
         {otras}
       </div>
       {fase() === 'mes' && <FrenteDeHoy alTenerGanas={() => setHoja('ganas')} alFumar={setFume} sueno={deSalud(dia).sueno ?? dias.value[dia]?.sueno} comida={sig && !fi ? conArticulo(sig.nombre) : null} entreno={quedaHoy} />}
+      <SuplementosDeAhora />
       {enSala && !fi && <FilasDeTurno a={tn} />}
       <Avisos l={avisos} />
       <ul class="filas">

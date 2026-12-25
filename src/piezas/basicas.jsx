@@ -50,14 +50,14 @@ export function Fila({ t, d, b, s, icono, antes, href, hacer, signo = 'sigue', e
 }
 export const Interruptor = ({ si, etiqueta, hacer, ...p }) => <button type="button" role="switch" aria-checked={!!si} aria-label={etiqueta} class="interruptor" onClick={hacer} {...p}><i><b>{si && <Icono n="bien" t={16} w={3} />}</b></i></button>
 export const Paginas = ({ t, atras, sigue, dAtras = 'Anterior', dSigue = 'Siguiente' }) => <div class="paginas"><button type="button" class="redondo" aria-label={dAtras} disabled={!atras} onClick={atras || undefined}><Icono n="atras" /></button><span>{t}</span><button type="button" class="redondo" aria-label={dSigue} disabled={!sigue} onClick={sigue || undefined}><Icono n="sigue" /></button></div>
-export function Contador({ etiqueta, valor, alCambiar, paso = 5, min = 0, max = 240 }) {
+export function Contador({ etiqueta, valor, alCambiar, paso = 5, min = 0, max = 240, unidad = 'min' }) {
   const pon = (n) => alCambiar(Math.max(min, Math.min(max, n)))
   return (
     <div class="contador">
       <span class="etiqueta">{etiqueta}</span>
-      <button type="button" class="redondo borde" aria-label={`Quitar ${paso} minutos de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.floor(valor / paso) * paso : valor - paso)}><Icono n="menos" w={2.5} /></button>
-      <label class="cifra"><input inputMode="numeric" aria-label={`Minutos de ${etiqueta.toLowerCase()}`} value={valor} style={{ width: `${Math.max(2, String(valor).length) * 17 + 2}px` }} onFocus={(e) => e.currentTarget.select()} onInput={(e) => { const n = parseInt(e.currentTarget.value, 10); if (Number.isFinite(n)) pon(n) }} onBlur={(e) => { e.currentTarget.value = valor }} /> min</label>
-      <button type="button" class="redondo borde" aria-label={`Añadir ${paso} minutos de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.ceil(valor / paso) * paso : valor + paso)}><Icono n="mas" w={2.5} /></button>
+      <button type="button" class="redondo borde" aria-label={`Quitar ${paso} ${unidad === 'min' ? 'minutos' : unidad} de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.floor(valor / paso) * paso : valor - paso)}><Icono n="menos" w={2.5} /></button>
+      <label class="cifra"><input inputMode="numeric" aria-label={`${unidad === 'min' ? 'Minutos' : 'Días'} de ${etiqueta.toLowerCase()}`} value={valor} style={{ width: `${Math.max(2, String(valor).length) * 17 + 2}px` }} onFocus={(e) => e.currentTarget.select()} onInput={(e) => { const n = parseInt(e.currentTarget.value, 10); if (Number.isFinite(n)) pon(n) }} onBlur={(e) => { e.currentTarget.value = valor }} /> {unidad}</label>
+      <button type="button" class="redondo borde" aria-label={`Añadir ${paso} ${unidad === 'min' ? 'minutos' : unidad} de ${etiqueta.toLowerCase()}`} onClick={() => pon(valor % paso ? Math.ceil(valor / paso) * paso : valor + paso)}><Icono n="mas" w={2.5} /></button>
     </div>)
 }
 export const Fichas = ({ opciones, valor, alCambiar, varias, etiqueta, clase = '' }) => (
