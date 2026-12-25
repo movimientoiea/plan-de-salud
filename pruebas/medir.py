@@ -91,7 +91,7 @@ async def main():
                 await pg.goto(U+'#/hoy/cierre'); await pg.wait_for_timeout(200); await pg.locator('.hoja[open]').get_by_role('button',name='4').first.click(); await mide(pg,d+' hoja cierre',w,res); vistas+=1; await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
                 HB=pg.locator('.hoja[open]'); await pg.goto(U+'#/comida'); await pg.wait_for_timeout(200)
                 async def plato(): await pg.locator('.a-elegir .filas button').first.click(); await pg.wait_for_timeout(300); await HB.get_by_role('button',name='por otro alimento').first.click()
-                for abre,toca,n in ((lambda: pg.get_by_role('button',name='Tengo antojo').click(),'Dulce','antojo'),(lambda: pg.get_by_role('button',name='Me he salido').click(),'Turrón','extra'),(lambda: pg.get_by_role('button',name='Lista de la compra').click(),'Una vez más la opción 1 de Comida','compra'),(plato,None,'cambio')):
+                for abre,toca,n in ((lambda: pg.get_by_role('button',name='Tengo antojo').click(),'Dulce','antojo'),(lambda: pg.get_by_role('button',name='Me he salido').click(),'Turrón','extra'),(plato,None,'cambio')):
                     await abre(); await pg.wait_for_timeout(120)
                     if toca: await HB.get_by_role('button',name=toca,exact=True).click()
                     await mide(pg,f'{d} hoja {n}',w,res); vistas+=1; await pg.keyboard.press('Escape'); await pg.wait_for_timeout(120)

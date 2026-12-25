@@ -3,7 +3,7 @@ import { Boton, Campo, Fichas } from '../piezas/basicas.jsx'
 import { Reloj24 } from '../piezas/marca.jsx'
 import { dias, guardarDia, guardarPerfil, perfil } from '../lib/datos.js'
 import { hoy } from '../lib/fechas.js'
-import { TURNOS, horasDe, pasosDe, puestos, sigueElDia, siestaDe, turnoDe } from '../lib/turno.js'
+import { TURNOS, horasDe, pasosDe, puestos, sigueElDia, turnoDe } from '../lib/turno.js'
 import { cuentas } from './comida.jsx'
 
 // Un toque al empezar el día. Ya elegido, se queda en una línea con «Cambiar»; tocar otra vez el mismo lo quita
@@ -20,11 +20,6 @@ export function DiaDeTurno({ a }) {
   return <Reloj24 de={h.de} a={h.a} toca={toca} dice={`Reloj de 24 horas: sala de ${h.de} a ${h.a}${toca ? `. Ahora toca ${toca.corto}, a las ${toca.h}` : ''}`} />
 }
 export const FilasDeTurno = ({ a }) => <ul class="filas de-turno-l">{pasos(a).l.map((x) => <li key={x.k}><div><span><b>{x.t}</b><small>{x.d}</small></span><b class="dato">{x.h}</b></div></li>)}</ul>
-// El día en que sales de una noche, hasta que pasa la hora de la siesta
-export function SiestaDeHoy({ sueno }) {
-  const s = siestaDe(hoy(), sueno), d = new Date()
-  return s && d.getHours() * 60 + d.getMinutes() < s.fin ? <ul class="filas de-turno-l"><li><div><span><b>Hoy sales de noche: siesta</b><small>{s.d}</small></span><b class="dato">{s.h}</b></div></li></ul> : null
-}
 // En Yo: las horas de cada tipo de día
 export function AjustesTurnos({ alAcabar }) {
   const p = perfil.value?.turnos ?? {}, [t, setT] = useState('noche'), h = horasDe(t), av = perfil.value?.avisos, pon = (c) => guardarPerfil({ turnos: { ...p, si: true, [t]: { ...p[t], ...c } } })

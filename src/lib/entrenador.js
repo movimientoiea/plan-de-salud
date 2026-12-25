@@ -2,7 +2,7 @@
 // Aprieta en el gimnasio, nunca con la comida, y con lo que cuidas no pide más
 import { entrena, marcas, mismo } from './calculo.js'
 import { dias, hechos, perfil, semanas } from './datos.js'
-import { excesoDe, suenoDe, tocado } from './dia.js'
+import { excesoDe, suenoTotal, tocado } from './dia.js'
 import { di, dias as entre, enLetra, hoy, lista, lunes, mayus, minus, num, suma } from './fechas.js'
 import { fiestaDe } from './fiestas.js'
 import { ocupa } from './frente.js'
@@ -12,7 +12,7 @@ import { turnoDe } from './turno.js'
 
 // Cómo llegas hoy. «flojo»: menos series y sin subir. «fresco»: se puede ir a por marca. Sin los tres toques no se supone nada bueno
 export function comoLlega(f = hoy()) {
-  const s = suenoDe(f), d = dias.value[f], en = d?.energia ?? null, es = d?.estres ?? null, noche = turnoDe(suma(f, -1)) === 'noche'
+  const s = suenoTotal(f), d = dias.value[f], en = d?.energia ?? null, es = d?.estres ?? null, noche = turnoDe(suma(f, -1)) === 'noche'
   const horas = s == null ? null : `${num(s, 1)} ${s === 1 ? 'hora' : 'horas'}`
   if (s != null && s < 6) return { como: 'flojo', por: 'sueno', dice: `Has dormido ${horas}` }
   if (noche) return { como: 'flojo', por: 'noche', dice: 'Sales de noche' }

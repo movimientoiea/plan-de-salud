@@ -4,6 +4,7 @@ import { Chispa, Peso } from '../piezas/marca.jsx'
 import { Cuerpo, Fotos } from './cuerpo.jsx'
 import { DeComida, Semana } from './semana.jsx'
 import { Carta, LaBarra, TuContraTi } from './avance.jsx'
+import { Aprendido, Banco } from './ritmo.jsx'
 import { TIPOS, diasEntrenados, entrena, kcalDe, logros, marcas, minutos, musculos, racha, semanas } from '../lib/calculo.js'
 import { aMedias, hechos, medidas, perfil } from '../lib/datos.js'
 import { di, enLetra, hace, hoy, lunes, mayus, num, suma } from '../lib/fechas.js'
@@ -46,6 +47,7 @@ function Mes({ mes, l }) {
 
 // ---------- Progreso ----------
 export function Progreso({ parte, mas }) {
+  if (parte === 'sueno' || parte === 'aprendido') return <main class="pantalla">{parte === 'sueno' ? <Banco /> : <Aprendido />}</main>
   if (['barra', 'carta', 'antes'].includes(parte)) return <main class="pantalla">{parte === 'barra' ? <LaBarra /> : parte === 'carta' ? <Carta l={mas} key={mas} /> : <TuContraTi />}</main>
   return (
     <main class="pantalla">

@@ -1,7 +1,7 @@
 // «Tú, contra ti»: tus últimos 14 días frente a los de hace un mes o a los primeros. También sale lo que no mejora. Ni peso ni medidas
 import { diasEntrenados, ejercicios, entrena, mismo } from './calculo.js'
 import { dias, hechos } from './datos.js'
-import { pasosDeHoy, suenoDe } from './dia.js'
+import { pasosDeHoy, suenoTotal } from './dia.js'
 import { dias as entre, enLetra, hoy, lista, mayus, minus, num, suma } from './fechas.js'
 import { comido } from './semana.js'
 import { vueltas } from './entrenador.js'
@@ -23,7 +23,7 @@ export function contra(que = 'mes', dia = hoy()) {
   const plan = (l) => { const c = l.map(comido).filter(Boolean); return c.length >= 4 ? c.filter((x) => x.plan).length : null }; pon('plan', 'Días dentro del plan', 'De los últimos 14', plan(A), plan(B), String)
   const va = vueltas(A[0], fin(A)), vb = vueltas(B[0], fin(B)), parte = (v) => v.filter((x) => x.bien).length
   if (va.length && vb.length) { const x = parte(va) / va.length, y = parte(vb) / vb.length; filas.push({ k: 'vueltas', t: 'Vueltas tras un mal día', d: 'Al día siguiente', ahora: `${parte(va)} de ${va.length}`, antes: `${parte(vb)} de ${vb.length}`, va: Math.sign(x - y) }) }
-  pon('sueno', 'Sueño', 'Media de 14 días', de(A, suenoDe), de(B, suenoDe), (n) => { const m = Math.round(n * 60 / 5) * 5; return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}` }, .15)
+  pon('sueno', 'Sueño', 'Media de 14 días', de(A, suenoTotal), de(B, suenoTotal), (n) => { const m = Math.round(n * 60 / 5) * 5; return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}` }, .15)
   const gana = filas.filter((x) => x.va > 0).length, peor = filas.find((x) => x.va < 0), n = filas.length, E = { sueno: 'El sueño', pasos: 'Andar', plan: 'La comida', entreno: 'Ir a entrenar', vueltas: 'Volver al día siguiente' }
   const dice = !n ? null : `${gana === n ? n === 1 ? 'Ganas.' : 'Ganas en todo.' : gana ? `Ganas en ${enLetra(gana, true)} de ${enLetra(n, true)}.` : 'Estás donde estabas, y sostenerlo también cuesta.'}${peor ? ` ${E[peor.k] ?? mayus(minus(peor.t))}, lo siguiente.` : ''}`
   return { filas, dice, desde: b, hasta: fin(B) }

@@ -17,6 +17,7 @@ import { repasarAvisos } from './lib/avisos.js'
 import { Suplementos } from './pantallas/suplementos.jsx'
 import { Frente } from './pantallas/frente.jsx'
 import { Salud } from './pantallas/salud.jsx'
+import { Compra, Mesa, Prevision, Respira } from './pantallas/ritmo.jsx'
 import { asentar } from './lib/salud.js'
 import { repasarCopias } from './lib/copia.js'
 
@@ -34,9 +35,9 @@ function App() {
     if (!primeraBajada.value && sinc.value !== 'sinred' && sinc.value !== 'error') return <main class="pantalla"><Espera><b>Trayendo tus datos…</b></Espera></main>
     return <><Bienvenida /><Toast /></>
   }
-  const dentro = a === 'entreno'
+  const dentro = a === 'entreno' || a === 'respira'
   return (<>
-    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : <Comida />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : <Hoy abre={a === 'hoy' ? b : null} />}
+    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : <Hoy abre={a === 'hoy' ? b : null} />}
     {!dentro && <nav class="menu" aria-label="Secciones">{MENU.map(([h, i, t]) => { const si = r.startsWith(h); return <a key={h} href={'#' + h} class={si ? 'si' : ''} aria-current={si ? 'page' : undefined}><Icono n={i} /><span>{t}</span></a> })}</nav>}
     <Toast dentro={dentro} />
   </>)

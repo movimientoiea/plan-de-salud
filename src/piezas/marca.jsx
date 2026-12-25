@@ -29,7 +29,7 @@ export function Esfera({ puntos, hechos = [], toca = -1, n, de, dice, reposo, ta
   return (
     <div class={`esfera ${quieta ? 'reposo' : ''}`} role="img" aria-label={dice} style={{ '--talla': `${talla}px` }}>
       <div class="metal"><svg viewBox="0 0 350 350" aria-hidden="true"><Rayas n={m} /><Aguja a={quieta ? 180 : toca * 360 / m} punta={.665} cuerda={R + 4} gris={quieta} cae />
-        {puntos.map((t, i) => { const [x, y] = pol(R * .8, i * 360 / m, R), si = i === toca && !quieta, h = hechos.includes(i); return <g key={i}><circle cx={f1(x)} cy={f1(y)} r={f1(rr * (si ? 1.08 : 1))} class={si ? 'f-rojo s-filo' : h ? 'f-tinta' : quieta && !i ? 'punto-quieto' : 'f-nada'} stroke-width={si ? 3 : quieta && !i && !h ? 2 : 0} /><text x={f1(x)} y={f1(y + fs * .36)} text-anchor="middle" font-size={fs} class={si ? 'f-blanco' : h ? 'f-fondo' : 'f-tinta'}>{t}</text></g> })}</svg></div>
+        {puntos.map((t, i) => { const [x, y] = pol(R * .8, i * 360 / m, R), si = i === toca && !quieta, h = hechos.includes(i), bajo = !quieta && i === (toca + m / 2) % m; return <g key={i}><circle cx={f1(x)} cy={f1(y)} r={f1(rr * (si ? 1.08 : 1))} class={si ? 'f-rojo s-filo' : h ? 'f-tinta' : bajo ? 'f-fondo' : quieta && !i ? 'punto-quieto' : 'f-nada'} stroke-width={si ? 3 : quieta && !i && !h ? 2 : 0} /><text x={f1(x)} y={f1(y + fs * .36)} text-anchor="middle" font-size={fs} class={si ? 'f-blanco' : h ? 'f-fondo' : 'f-tinta'}>{t}</text></g> })}</svg></div>
       <div class="centro" aria-hidden="true"><b style={{ fontSize: `${letra}px` }}>{n}</b><span>{de}</span></div>
     </div>)
 }
@@ -73,6 +73,15 @@ export function EsferaHoras({ tramos, toca, dice }) {
 // Un entreno, un disco: más grande, más esfuerzo
 export const Peso = ({ n = 1, t, rojo, sin }) => { const s = Math.round(t ?? 26 + n * 2.4); return <svg class={`peso ${rojo ? 'rojo' : ''}`} width={s} height={s} viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" /><path d="M50 0v14" stroke-width="7" />{!sin && <text x="50" y="66" text-anchor="middle" font-size={n < 10 ? 48 : 44}>{n}</text>}</svg> }
 // Lo hecho lleva su marca; lo que falta, el círculo vacío
+// Barras con su cifra encima: horas dormidas, antojos por hora. «raya» es la línea de lo que se busca y «rayada», una barra distinta de las demás, también sin color
+export function Horas({ l, max, raya, dice }) {
+  const W = 342, H = 170, s = W / l.length, b = Math.min(34, s - 10), y = (n) => 28 + (H - 28) * (1 - Math.min(max, n) / max)
+  return (<svg class="horas-g" viewBox={`0 0 ${W} ${H + 32}`} role="img" aria-label={dice}>
+    <defs><pattern id="rayas" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" class="f-papel" /><path d="M0 0V7" class="s-tinta" stroke-width="6" /></pattern></defs>
+    {raya && <path d={`M0 ${f1(y(raya))}H${W}`} class="s-gris" stroke-width="2" stroke-dasharray="3 6" />}
+    {l.map((x, i) => { const cx = s * i + s / 2; return <g key={i}>{x.v != null && <><rect x={f1(cx - b / 2)} y={f1(Math.min(H - 3, y(x.v)))} width={f1(b)} height={f1(Math.max(3, H - y(x.v)))} class={x.fuerte ? 'f-rojo' : x.rayada ? 'rayada' : 'f-tinta'} fill={x.rayada ? 'url(#rayas)' : undefined} /><text x={f1(cx)} y={f1(Math.min(H - 3, y(x.v)) - 8)} text-anchor="middle" class="f-tinta n">{f1(x.v).toString().replace('.', ',')}</text></>}<text x={f1(cx)} y={H + 24} text-anchor="middle" class={x.fuerte ? 'f-tinta n' : 'f-gris'}>{x.t}</text></g> })}
+    <path d={`M0 ${H}H${W}`} class="s-tinta" stroke-width="2" /></svg>)
+}
 export const Marca = ({ si = true }) => <i class={`marca-ok ${si ? 'si' : ''}`} aria-hidden="true">{si && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>}</i>
 // El margen de una estimación: de cuánto a cuánto puede ir y, si hay plan, la línea roja que lo marca
 export function Margen({ min, max, v, plan }) {

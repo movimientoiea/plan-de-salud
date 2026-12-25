@@ -93,7 +93,7 @@ export function Semana({ desde }) {
     {sem && <h2 class="titular">{titular({ ...s, fiestas: [] }, esta)}</h2>}
     <Esfera puntos={dd.map((d) => d.letra)} hechos={hh} reposo n={s.entrenos.n} de={`de ${meta}`} talla={330} dice={`Días entrenados: ${s.entrenos.n} de ${meta}${hh.length ? `. ${mayus(lista(hh.map((i) => di(dd[i].fecha, 'dia'))))}` : ''}`} />
     {s.hay ? <Informe l={l} s={s} esta={esta} key={l}>{numeros}</Informe> : <p>{esta ? 'Aquí se junta todo lo que apuntas: entreno, comida, antojos, cuerpo y descanso.' : 'Esa semana no apuntaste nada.'}</p>}
-    <ul class="filas">{sem && hayCarta(l) && <Fila icono="carta" href={`#/progreso/carta/${l}`} t="Carta de tu entrenador" d="Tu semana, en un minuto" />}<Fila icono="barra" href="#/progreso/barra" t="Tu barra" d="Los kilos de lo que vas haciendo" /><Fila icono="progreso" href="#/progreso/antes" t="Tú, contra ti" d="Tus últimos 14 días, frente a los de hace un mes" /></ul>
+    <ul class="filas">{sem && hayCarta(l) && <Fila icono="carta" href={`#/progreso/carta/${l}`} t="Carta de tu entrenador" d="Tu semana, en un minuto" />}<Fila icono="barra" href="#/progreso/barra" t="Tu barra" d="Los kilos de lo que vas haciendo" /><Fila icono="progreso" href="#/progreso/antes" t="Tú, contra ti" d="Tus últimos 14 días, frente a los de hace un mes" /><Fila icono="luna" href="#/progreso/sueno" t="Banco de sueño" d="Lo que llevas dormido esta semana" /><Fila icono="pulso" href="#/progreso/aprendido" t="Lo que he aprendido de ti" d="Coincidencias en tus días" /></ul>
     {s.hay && <Boton tipo="borde" icono="bajar" onClick={() => guardarImagen(l, s).catch((e) => { console.error('imagen', e.message); avisar('No he podido hacer la imagen') })}>Guardar como imagen</Boton>}
   </>)
 }

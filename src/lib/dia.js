@@ -3,7 +3,7 @@ import { cuentas } from '../pantallas/comida.jsx'
 import { nutre } from './alimentos.js'
 import { entrena, minutos } from './calculo.js'
 import { dias, guardarDia, hechos, medidas, perfil } from './datos.js'
-import { hoy, suma } from './fechas.js'
+import { hoy, lunes, suma } from './fechas.js'
 import { fiestaDe } from './fiestas.js'
 import { ocupa } from './frente.js'
 import { decidir } from './motor.js'
@@ -19,6 +19,15 @@ export function molesta(f = hoy()) { const x = Object.values(dias.value).filter(
 // Con el estrés se cierran: es la marca de que están dados. Lo que se dijo por la mañana no se vuelve a preguntar por la noche
 export const tocado = (f = hoy()) => dias.value[f]?.estres != null
 export const suenoDe = (f = hoy()) => deSalud(f).sueno ?? (dias.value[f]?.sueno != null ? Number(dias.value[f].sueno) : null)
+// Lo dormido en el día: la noche y, si la hubo, la siesta de quien sale de la sala
+export const siestaHecha = (f = hoy()) => (ajuste(f).siesta?.min ?? 0) / 60
+export const suenoTotal = (f = hoy()) => { const s = suenoDe(f), x = siestaHecha(f); return s == null ? null : s + x }
+// El banco de sueño de la semana: solo con los días apuntados, a 7 horas cada uno
+export const SUENO = 7
+export function banco(dia = hoy()) {
+  const l = 'LMXJVSD'.split('').map((t, i) => { const f = suma(lunes(dia), i); return { f, t, v: f > dia ? null : suenoTotal(f), noche: turnoDe(suma(f, -1)) === 'noche' } }), si = l.filter((x) => x.v != null), van = si.reduce((s, x) => s + x.v, 0), meta = si.length * SUENO
+  return { l, n: si.length, van, meta, falta: Math.max(0, meta - van) }
+}
 export const pasosDeHoy = (f = hoy()) => deSalud(f).pasos ?? dias.value[f]?.pasos ?? null
 
 // ---------- La comida ----------
@@ -43,7 +52,7 @@ export function hoyMismo(f = hoy(), d = new Date()) {
   const ent = hechos.value.filter((e) => e.fecha === f), t = ahoraMismo(f, d.getHours() * 60 + d.getMinutes()), a = ajuste(f), fi = fiestaDe(f), c = cuentas(f), turno = t?.t ?? turnoDe(f), h = d.getHours() + d.getMinutes() / 60
   const trabaja = turno === 'noche' ? h >= 20 || t?.f !== f : turno === 'dia' && h >= 8 && h < 20
   return {
-    hora: h, exceso: excesoDe(f), plan: Math.round(c.meta.kcal), kg: perfil.value?.peso_kg ?? medidas.value.find((m) => m.kg)?.kg ?? null, pasos: pasosDeHoy(f), sueno: suenoDe(f),
+    hora: h, exceso: excesoDe(f), plan: Math.round(c.meta.kcal), kg: perfil.value?.peso_kg ?? medidas.value.find((m) => m.kg)?.kg ?? null, pasos: pasosDeHoy(f), sueno: suenoTotal(f),
     entreno: ent.some(entrena), paseo: ent.filter((e) => !entrena(e)).reduce((s, e) => s + minutos(e), 0), turno, trabaja, noche: turno === 'noche' || turnoDe(suma(f, -1)) === 'noche',
     ligera: ligeraDe(f), salida: a.salida ? Math.max(0, a.salida.kcal + (a.salida.ya ?? 0)) : 0, molesta: molesta(f), no: !!a.no, calla: !!fi || ocupa(f),
   }

@@ -200,3 +200,7 @@ section>h2+.tabla h2{font-size:18px;padding:12px 0 6px}
 .entrenador{display:grid;gap:12px;justify-items:start}.entrenador small{font-size:16px;color:var(--gris)}.entrenador .boton{justify-self:stretch}
 .visor{position:relative;aspect-ratio:3/4;border-radius:20px;overflow:hidden;background:#14191b}.visor video,.visor img,.visor .sin-foto,.visor svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}.visor.espejo video,.visor.espejo .fantasma{transform:scaleX(-1)}.visor .fantasma{opacity:.3}
 .visor .silueta{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:9 7;stroke-linejoin:round}.visor .guia{stroke:#fff;stroke-width:1.5;stroke-dasharray:2 7;opacity:.7}.visor .atras{position:absolute;inset:0;display:grid;place-items:center;font-size:140px;color:#fff;text-shadow:0 2px 18px #000}
+/* Tercera tanda: respirar con la plomada y las barras por hora */
+.horas-g{display:block;width:100%;height:auto;overflow:visible}.horas-g text{font-size:17px}.horas-g .n{font-weight:700;stroke:var(--fondo);stroke-width:6px;paint-order:stroke}.horas-g .f-papel{fill:var(--papel)}
+.respira{min-height:100dvh;align-content:start}.respira .fichas{justify-content:center}.respira .dice{text-align:center;min-height:2.2em}.cuerda{height:340px;overflow:hidden;border-top:4px solid var(--tinta);display:grid;justify-items:center}.cuerda span{display:block;height:330px}.cuerda.va span{animation:respira 11s ease-in-out infinite}
+@keyframes respira{0%{transform:none}27%{transform:translateY(-150px)}41%{transform:translateY(-195px)}100%{transform:none}}

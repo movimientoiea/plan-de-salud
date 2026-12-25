@@ -24,7 +24,9 @@ import { FrenteDeHoy, Ganas, LineaDeFrente, Recaida } from './frente.jsx'
 import { ahoraMismo, cierraMañana, turnoDe } from '../lib/turno.js'
 import { DiscoDia, MeVoyASalir, PaseoEnMarcha, SiguientePaso, TresToques, conMolestias, faltanToques, nombreSalida, tituloDeDia, useDia } from './dia.jsx'
 import { Entrenador, FilaDeBarra, FilaDeCarta, subeDeNivel } from './avance.jsx'
-import { DiaDeTurno, FilasDeTurno, MarcaTurno, SiestaDeHoy, conReloj } from './turno.jsx'
+import { DiaDeTurno, FilasDeTurno, MarcaTurno, conReloj } from './turno.jsx'
+import { SalesDeNoche, filaDePrevision, invitaARespirar } from './ritmo.jsx'
+import { aplicaTurno } from '../lib/mesa.js'
 
 export async function conFoto(archivo) {
   try {
@@ -44,6 +46,7 @@ export function Hoy({ abre }) {
   const pasada = suma(lunes(dia), -7), verla = sem.findIndex((d) => d.hoy) < 3 && localStorage.getItem('plan-semana-vista') !== pasada && !semanas.value[pasada]?.informe && ((s) => s.entrenos.n + s.comida.apuntados + s.cerrados > 0)(semanaDe(pasada))
   // La noche que toca el repaso, va en lugar del cierre
   const repasa = !!repaso()?.toca && !cerrado(dia)
+  useEffect(() => { aplicaTurno() }, [dia])
   // Lo que abre un aviso al tocarlo
   useEffect(() => { if (abre === 'antojo' && dieta.value) setHoja('antojo'); if (abre === 'ganas' && elFrente()) setHoja('ganas'); if (abre === 'cierre') { if (repasa) ir('/yo/frente/repaso', true); else setCierra(dia) } if (abre === 'cierre-ayer') setCierra(ayer); if (abre === 'medirse') setPesa(true); if (abre === 'paso') setPaso(true) }, [abre])
   const deja = (f) => () => { f(); if (abre) ir('/hoy', true) }
@@ -69,7 +72,7 @@ export function Hoy({ abre }) {
   const dias7 = sem.map((d, i) => d.n ? i : -1).filter((i) => i >= 0), NOM = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
   // Siempre en este orden, y solo el primero desplegado
   const deFiestas = avisosDeFiestas({ alAjustar: () => setFiestas(true), alPesarse: () => setPesa(true) }), avisos = [
-    dieta.value && antojo, conMolestias(), x && !ocupa() && nivel && { k: 'nivel', t: `Nivel ${nivel}`, d: 'Un disco nuevo', v: <section class="medio"><h2>Has subido al nivel {nivel}</h2><p>Tu disco lleva una marca más.</p><Boton tipo="tinta" icono="barra" onClick={() => ir('/progreso/barra')}>Verlo</Boton></section> }, ...deFiestas.filter((x) => x.k !== 'fiestas'),
+    dieta.value && antojo, invitaARespirar(), conMolestias(), x && !ocupa() && nivel && { k: 'nivel', t: `Nivel ${nivel}`, d: 'Un disco nuevo', v: <section class="medio"><h2>Has subido al nivel {nivel}</h2><p>Tu disco lleva una marca más.</p><Boton tipo="tinta" icono="barra" onClick={() => ir('/progreso/barra')}>Verlo</Boton></section> }, ...deFiestas.filter((x) => x.k !== 'fiestas'),
     cerrar && rojo !== 'noche' && { k: 'cerrar', t: repasa ? `Tu repaso ${repaso().nombre}` : 'Cierra el día', d: repasa ? 'Un minuto' : queCierra(dia), v: cerrar },
     ...platosAMedias(dia), ...deAnoche(), copiaParada(),
     ia.value && !ia.value.clave && { k: 'clave', t: 'Falta la clave de la IA', d: 'Mientras tanto, guardo tus fotos', v: <Aviso tono="ojo" icono="candado">Falta la clave de la IA. Mientras tanto, guardo tus fotos y las leo en cuanto esté puesta.</Aviso> },
@@ -97,11 +100,12 @@ export function Hoy({ abre }) {
       {!enSala && x && <Entrenador />}
       <SuplementosDeAhora />
       {enSala && !fi && <FilasDeTurno a={tn} />}
-      {!enSala && <SiestaDeHoy sueno={deSalud(dia).sueno ?? dias.value[dia]?.sueno} />}
+      {!enSala && <SalesDeNoche />}
       <Avisos l={avisos} />
       <ul class="filas">
         {dieta.value && comidas.length > 0 && <Fila href="#/comida" t={sig ? `Te quedan ${num(falta.kcal)} kcal` : fi ? 'Tu plan de hoy, hecho' : 'Comidas de hoy, hechas'} d={sig ? `${mayus(lista(pend.map((c) => c.nombre.toLowerCase())))}, con ${num(falta.p)} g de proteína` : 'Mira cómo ha quedado'} />}
         {nombreSalida() && <Fila hacer={() => setSale(true)} t={`Hoy sales: ${minus(nombreSalida())}`} d="Toca para cambiarlo o quitarlo" />}
+        {dieta.value && filaDePrevision()}
         <FilaDeCarta />
         {x && !ocupa() && <FilaDeBarra />}
         {x && <Fila href="#/progreso/semana" t={`${n} de ${meta} entrenos esta semana`} d={frase} />}

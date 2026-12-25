@@ -55,7 +55,7 @@ export function DiscoDia({ x, alVer, tipo }) {
     <div class="tercios">
       <a href="#/comida"><small>Comida</small><b>{de ? `+${num(exceso)}` : 'A plomo'}</b><small>{de ? semana != null ? `${d.salida > d.exceso ? 'previsto, ' : ''}un ${pct(exceso / (d.plan * 7) * 100)} % de la semana` : 'kcal de más' : 'según plan'}</small></a>
       <a href="#/yo/salud"><small>Pasos</small><b>{d.pasos == null ? '–' : num(d.pasos)}</b><small>{d.pasos == null ? 'sin apuntar' : d.paseo ? 'paseo incluido' : d.pasos >= REGLAS.suelo ? 'bien' : d.hora < REGLAS.avisa ? 'es pronto' : 'se puede más'}</small></a>
-      <a href="#/progreso/semana"><small>Sueño</small><b>{d.sueno == null ? '–' : `${num(d.sueno, 1)} h`}</b><small>{d.sueno == null ? 'sin apuntar' : d.sueno >= 7 ? 'bien' : d.sueno >= 6 ? 'justo' : 'poco'}</small></a>
+      <a href="#/progreso/sueno"><small>Sueño</small><b>{d.sueno == null ? '–' : `${num(d.sueno, 1)} h`}</b><small>{d.sueno == null ? 'sin apuntar' : d.sueno >= 7 ? 'bien' : d.sueno >= 6 ? 'justo' : 'poco'}</small></a>
     </div>
     {pasos.length > 0 && !(ajuste().paseo && !ajuste().paseo.hecho && pasos.every((p) => p.que === 'andar')) && <Boton tipo={tipo} onClick={alVer}>Ver qué puedo hacer</Boton>}
     {!pasos.length && de && d.hora >= REGLAS.cierre && <p>Lo que sobra es poco en una semana. Mañana, tu plan normal.</p>}
