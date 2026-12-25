@@ -102,3 +102,5 @@ export function logros(todos, medidas, objetivo) {
     L('A la báscula', 'Tu primera medida', medidas.length, 1),
   ]
 }
+// Los discos de un lado, de mayor a menor
+export function discos(kg) { const l = []; let q = kg / 2; for (const t of [25, 20, 15, 10, 5, 2.5]) while (q >= t) { l.push(t); q -= t } return l }

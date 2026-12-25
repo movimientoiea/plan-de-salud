@@ -12,6 +12,7 @@ import { conArticulo } from './comida.jsx'
 import { laRegla, propone, plazo } from '../lib/regla.js'
 import { deSalud } from '../lib/salud.js'
 import { ocupa } from '../lib/frente.js'
+import { hayCarta } from '../lib/entrenador.js'
 import { Regla, veredicto } from './regla.jsx'
 import { bajarArchivo } from './copia.jsx'
 
@@ -92,6 +93,7 @@ export function Semana({ desde }) {
     {sem && <h2 class="titular">{titular({ ...s, fiestas: [] }, esta)}</h2>}
     <Esfera puntos={dd.map((d) => d.letra)} hechos={hh} reposo n={s.entrenos.n} de={`de ${meta}`} talla={330} dice={`Días entrenados: ${s.entrenos.n} de ${meta}${hh.length ? `. ${mayus(lista(hh.map((i) => di(dd[i].fecha, 'dia'))))}` : ''}`} />
     {s.hay ? <Informe l={l} s={s} esta={esta} key={l}>{numeros}</Informe> : <p>{esta ? 'Aquí se junta todo lo que apuntas: entreno, comida, antojos, cuerpo y descanso.' : 'Esa semana no apuntaste nada.'}</p>}
+    <ul class="filas">{sem && hayCarta(l) && <Fila icono="carta" href={`#/progreso/carta/${l}`} t="Carta de tu entrenador" d="Tu semana, en un minuto" />}<Fila icono="barra" href="#/progreso/barra" t="Tu barra" d="Los kilos de lo que vas haciendo" /><Fila icono="progreso" href="#/progreso/antes" t="Tú, contra ti" d="Tus últimos 14 días, frente a los de hace un mes" /></ul>
     {s.hay && <Boton tipo="borde" icono="bajar" onClick={() => guardarImagen(l, s).catch((e) => { console.error('imagen', e.message); avisar('No he podido hacer la imagen') })}>Guardar como imagen</Boton>}
   </>)
 }

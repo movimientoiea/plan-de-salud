@@ -48,7 +48,8 @@ export function propuesta(hechos, x, { cuidado = '', id, dia = hoy() } = {}) {
   if (/asistid|goma|banda/.test(mismo(x.nombre)) || !['fuerza', 'mixto'].includes(u.e.tipo) || !e) return igual('Igual que la última vez')
   if (e >= 9) return igual(e === 9 ? 'Repite: te guardaste una' : 'Repite: fue al límite')
   if (altas(x.reps) > altas(u.x.reps)) return igual('Igual: hoy son más repeticiones')
-  if ((x.series || 0) > (u.x.series || 0)) return igual('Igual: hoy son más series')
+  // Si aquel día se quitó una serie por ir justo, cuenta la que ponía la tabla
+  if ((x.series || 0) > (u.x.de_tabla || u.x.series || 0)) return igual('Igual: hoy son más series')
   return { antes, kg: Math.min(500, antes + escalon(antes)), por: e === 8 ? 'Sube: te guardaste dos' : e === 7 ? 'Sube: te guardaste tres' : 'Sube: ibas con margen' }
 }
 

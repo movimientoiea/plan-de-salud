@@ -4,6 +4,7 @@ import { Chispa, Cifra, Espera } from '../piezas/marca.jsx'
 import { avisar, guardar, guardarMedida, guardarRetrato, medidas, perfil, retratoDe, retratos } from '../lib/datos.js'
 import { di, dias, enLetra, hace, hoy, iso, leerNum, mayus, num } from '../lib/fechas.js'
 import { encoger, fechaDe } from '../lib/foto.js'
+import { CamaraGuiada } from './avance.jsx'
 import { Dia, HojaDia, alDia } from '../piezas/dia.jsx'
 
 // ---------- Qué se mide ----------
@@ -112,18 +113,35 @@ function Img({ id, mini, alt, clase }) {
 }
 const junto = (f) => { const c = (k) => medidas.value.filter((m) => m[k] != null).map((m) => [Math.abs(dias(m.fecha, f)), m[k]]).sort((a, b) => a[0] - b[0])[0], kg = c('kg'), ci = c('cintura'); return [kg?.[0] <= 6 && `${num(kg[1], 1)} kg`, ci?.[0] <= 6 && `cintura ${num(ci[1], 1)}`].filter(Boolean).join(', ') }
 export function Fotos() {
+  const [guia, setGuia] = useState(false)
   const r = retratos.value, [sube, setSube] = useState(null), [ve, setVe] = useState(null), dd = [...new Set(r.map((x) => x.fecha))]
   const quita = async (x) => { setVe(null); await guardar('retratos', { id: x.id, borrado: true }); avisar('Foto quitada', 'Deshacer', () => guardar('retratos', { id: x.id, borrado: false })) }
   return (<>
     <Cabecera titulo={dd.length > 1 ? `${mayus(enLetra(dd.length, true))} semanas en fotos` : 'Tus fotos'} />
     {!r.length && <p>Elige de una vez todas las que ya tienes: las ordeno por la fecha en que las hiciste. Después, 3 cada semana: frente, perfil y espalda.</p>}
     {dd.length > 1 && <Comparar r={r} />}
+    {navigator.mediaDevices?.getUserMedia && <Boton tipo="tinta" icono="camara" onClick={() => setGuia(true)}>Hacerlas con la silueta</Boton>}
     <BotonFoto varias tipo={r.length ? 'borde' : 'lleno'} icono="fototeca" alElegir={setSube}>Añadir fotos</BotonFoto>
     <p class="nota"><Icono n="candado" t={16} /> Solo las ves tú: están en tu espacio privado y no pasan por la IA.</p>
     {dd.map((f) => <section key={f} class="semana-fotos"><h3>{mayus(di(f, 'corta'))} <small>{junto(f)}</small></h3><div class="tres-fotos">{POSES.map(([p, t]) => { const x = r.filter((y) => y.fecha === f && y.pose === p); return x.length ? x.map((y) => <button type="button" key={y.id} onClick={() => setVe(y)}><Img id={y.id} mini alt={`${t}, ${di(f, 'corta')}`} /></button>) : <span key={p} class="sin-foto">{t}</span> })}</div></section>)}
+    <Hoja titulo="La misma foto" abierta={guia} alCerrar={() => setGuia(false)}>{guia && <ConSilueta r={r} alAcabar={() => setGuia(false)} />}</Hoja>
     <Hoja titulo={sube ? 'Revisa y guarda' : ''} abierta={!!sube} alCerrar={() => setSube(null)}>{sube && <Importar archivos={sube} alAcabar={() => setSube(null)} />}</Hoja>
     <Hoja titulo={ve ? `${mayus(ve.pose)}, ${di(ve.fecha, 'corta')}` : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <><Img id={ve.id} alt={`${ve.pose}, ${di(ve.fecha, 'corta')}`} clase="entera" /><p class="nota">{junto(ve.fecha)}</p><Dia f={ve.fecha} d="El día de la foto" alCambiar={async (f) => { const antes = ve.fecha; await guardar('retratos', { id: ve.id, fecha: f }); setVe({ ...ve, fecha: f }); avisar(`Pasada ${alDia(f)}`, 'Deshacer', () => { guardar('retratos', { id: ve.id, fecha: antes }); setVe(null) }) }} /><Boton tipo="texto" icono="papelera" onClick={() => quita(ve)}>Quitar esta foto</Boton></>}</Hoja>
   </>)
+}
+// Frente, perfil y espalda, con la silueta y tu última foto debajo. De aquí va a tu espacio privado, como las demás
+function ConSilueta({ r, alAcabar }) {
+  const [k, setK] = useState(0), [foto, setFoto] = useState(null), [mal, setMal] = useState(false), [van, setVan] = useState(false), [pose, nombre] = POSES[k], ultima = r.find((x) => x.pose === pose)
+  useEffect(() => () => foto && URL.revokeObjectURL(foto.url), [foto])
+  const sigue = () => { setFoto(null); if (k < 2) setK(k + 1); else alAcabar() }
+  const guarda = async () => { setVan(true); try { const { foto: mini } = await encoger(foto.b, 420, 0.72), g = await encoger(foto.b, 1600, 0.82); await guardarRetrato({ fecha: hoy(), pose, foto: g.foto, mini, ancho: g.ancho, alto: g.alto }); avisar(`${nombre}, guardada`); sigue() } catch { avisar('No se ha podido guardar. Prueba otra vez.') } setVan(false) }
+  if (mal) return <><p>La cámara no se ha abierto. Puede que falte darle permiso: en el iPhone, Ajustes › Privacidad y seguridad › Cámara.</p><p>Mientras, hazlas con la cámara de siempre y añádelas desde aquí.</p><Boton onClick={alAcabar}>Entendido</Boton></>
+  return (<>
+    <p><b>{nombre}, {k + 1} de 3.</b> Apoya el móvil a la altura de la cintura y ponte dentro de la silueta. Misma distancia y misma luz que la última vez.</p>
+    {foto ? <><div class="visor"><img src={foto.url} alt={`Tu foto de ${nombre.toLowerCase()}`} /></div><Boton disabled={van} onClick={guarda}>{van ? 'Guardando…' : 'Guardar'}</Boton><Boton tipo="borde" disabled={van} onClick={() => setFoto(null)}>Repetir</Boton></>
+      : <CamaraGuiada key={pose} pose={pose} debajo={ultima && <Img id={ultima.id} alt="" clase="fantasma" />} alHacer={(b) => setFoto({ b, url: URL.createObjectURL(b) })} alFallar={() => setMal(true)} />}
+    {!foto && <Boton tipo="texto" onClick={sigue}>Saltar esta</Boton>}
+    <p class="nota"><Icono n="candado" t={16} /> Se queda en tu espacio privado: la IA no la ve.</p></>)
 }
 function Comparar({ r }) {
   const [pose, setPose] = useState(() => POSES.map((p) => p[0]).find((p) => new Set(r.filter((x) => x.pose === p).map((x) => x.fecha)).size > 1) ?? 'frente'), [x, setX] = useState(50), [par, setPar] = useState([null, null]), caja = useRef(), tira = useRef(false)

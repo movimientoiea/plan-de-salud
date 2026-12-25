@@ -5,6 +5,7 @@ import { EsferaDia, Margen } from '../piezas/marca.jsx'
 import { avisar, dias, guardarDia, guardarPaseo } from '../lib/datos.js'
 import { enLetra, hoy, lista, mayus, minus, num } from '../lib/fechas.js'
 import { ajuste, hoyMismo, ligeraDe, molesta, ponAjuste, ponLigera, notaParaElAviso, suenoDe, tocado } from '../lib/dia.js'
+import { laBarra } from '../lib/barra.js'
 import { REGLAS, decidir, gastaAndar, topeDeAndar } from '../lib/motor.js'
 import { limpio } from './comida.jsx'
 import { deSalud } from '../lib/salud.js'
@@ -50,7 +51,7 @@ export function DiscoDia({ x, alVer, tipo }) {
   const { d, pasos, exceso, semana } = x, dice = pasos.length ? `Te ${pasos.length === 1 ? 'queda una cosa' : `quedan ${enLetra(pasos.length, true)} cosas`} en tu mano: ${lista(pasos.map((p) => minus(nombre(p))))}` : 'Vas a plomo: no te queda nada por hacer'
   const de = exceso >= REGLAS.desde
   return (<>
-    <EsferaDia n={pasos.length} ang={x.ang} dice={dice} />
+    <EsferaDia n={pasos.length} ang={x.ang} dice={dice} nivel={laBarra().nivel} />
     <div class="tercios">
       <a href="#/comida"><small>Comida</small><b>{de ? `+${num(exceso)}` : 'A plomo'}</b><small>{de ? semana != null ? `${d.salida > d.exceso ? 'previsto, ' : ''}un ${pct(exceso / (d.plan * 7) * 100)} % de la semana` : 'kcal de más' : 'según plan'}</small></a>
       <a href="#/yo/salud"><small>Pasos</small><b>{d.pasos == null ? '–' : num(d.pasos)}</b><small>{d.pasos == null ? 'sin apuntar' : d.paseo ? 'paseo incluido' : d.pasos >= REGLAS.suelo ? 'bien' : d.hora < REGLAS.avisa ? 'es pronto' : 'se puede más'}</small></a>

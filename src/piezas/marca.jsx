@@ -1,5 +1,6 @@
 import { useRef } from 'preact/hooks'
-import { ESFUERZO } from '../lib/calculo.js'
+import { ESFUERZO, discos } from '../lib/calculo.js'
+import { num } from '../lib/fechas.js'
 
 // Las piezas de la marca Aplomo: el disco de acero, la plomada que señala y lo que se dibuja con ellas.
 // Las medidas salen del lienzo, donde la esfera mide 350: aquí se dibujan igual y crecen o encogen enteras.
@@ -33,11 +34,19 @@ export function Esfera({ puntos, hechos = [], toca = -1, n, de, dice, reposo, ta
     </div>)
 }
 // El disco del día: la plomada cuelga. Si queda algo en tu mano se ladea y se pone roja; si no, cuelga recta y en grafito, aunque te hayas pasado
-export const EsferaDia = ({ n, ang = 0, dice, talla = 350 }) => (
-  <div class={`esfera del-dia ${n ? '' : 'reposo'}`} role="img" aria-label={dice} style={{ '--talla': `${talla}px` }}>
-    <div class="metal"><svg viewBox="0 0 350 350" aria-hidden="true"><Rayas n={12} /><path d="M175 348V315" class="s-tinta" stroke-width="6" /><Aguja a={180 - (n ? ang : 0)} punta={.76} cuerda={179} gris={!n} cae /></svg></div>
-    <div class="centro" aria-hidden="true"><b style={{ fontSize: '72px' }}>{n}</b><span>por hacer</span></div>
+// Cada nivel de la barra le pone un aro más al disco, hasta seis
+export const EsferaDia = ({ n, ang = 0, dice, talla = 350, de = 'por hacer', nivel = 1, reposo = !n }) => (
+  <div class={`esfera del-dia ${reposo ? 'reposo' : ''}`} role="img" aria-label={dice} style={{ '--talla': `${talla}px` }}>
+    <div class="metal"><svg viewBox="0 0 350 350" aria-hidden="true"><Rayas n={12} />{Array.from({ length: Math.min(6, nivel - 1) }, (_, i) => <circle key={i} cx="175" cy="175" r={146 - i * 8} fill="none" class="s-gris" stroke-width="2" />)}<path d="M175 348V315" class="s-tinta" stroke-width="6" /><Aguja a={180 - (reposo ? 0 : ang)} punta={.76} cuerda={179} gris={reposo} cae /></svg></div>
+    <div class="centro" aria-hidden="true"><b style={{ fontSize: '72px' }}>{n}</b><span>{de}</span></div>
   </div>)
+// La barra con lo que llevas cargado: los discos de un lado, de mayor a menor
+const ALTO = { 25: 150, 20: 140, 15: 122, 10: 104, 5: 82, 2.5: 64 }
+export function Barra({ kg }) {
+  let x = 44
+  return <svg class="la-barra" viewBox="0 0 350 172" role="img" aria-label={`La barra, con ${num(kg)} kilos cargados`}><rect class="f-tinta" y="82" width="350" height="8" rx="4" /><rect class="f-tinta" x="28" y="76" width="9" height="20" rx="3" />
+    {discos(kg).map((t, i) => { const w = t >= 10 ? 34 : t >= 5 ? 26 : 30, h = ALTO[t], a = x; x += w + 5; return <g key={i}><rect class="f-tinta" x={a} y={86 - h / 2} width={w} height={h} rx="6" /><text class="f-fondo" x={a + w / 2} y="92" text-anchor="middle" font-size="16">{num(t, 1)}</text></g> })}</svg>
+}
 // La esfera del esfuerzo: se toca, se arrastra o se mueve con las flechas
 export function EsferaEsfuerzo({ valor, alCambiar }) {
   const ref = useRef(), tira = useRef(false), S = 350, R = 175, paso = 290 / 9, A = (i) => -145 + (i - 1) * paso
