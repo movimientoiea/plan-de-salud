@@ -46,10 +46,13 @@ export function semana(hechos, dia = hoy()) {
 }
 export const diasEntrenados = (hechos, desde, hasta) => new Set(hechos.filter((e) => entrena(e) && e.fecha >= desde && e.fecha <= hasta).map((e) => e.fecha)).size
 // Semanas seguidas llegando a tus días. La semana en curso suma si ya has llegado, y no rompe la racha si aún no.
+// El objetivo puede ser un número o una función con el de cada semana
+const deSemana = (o) => typeof o === 'function' ? o : () => o
 export function racha(hechos, objetivo, dia = hoy()) {
+  const meta = deSemana(objetivo)
   let l = lunes(dia), n = 0
-  if (diasEntrenados(hechos, l, suma(l, 6)) >= objetivo) n++
-  for (l = suma(l, -7); diasEntrenados(hechos, l, suma(l, 6)) >= objetivo; l = suma(l, -7)) n++
+  if (diasEntrenados(hechos, l, suma(l, 6)) >= meta(l)) n++
+  for (l = suma(l, -7); diasEntrenados(hechos, l, suma(l, 6)) >= meta(l); l = suma(l, -7)) n++
   return n
 }
 export function semanas(hechos, cuantas, dia = hoy()) {
@@ -90,9 +93,9 @@ export function ultimoPeso(hechos, nombre, antesDe) {
 
 // ---------- Logros ----------
 export function logros(todos, medidas, objetivo) {
-  const hechos = todos.filter(entrena), n = hechos.length, mk = marcas(hechos), sup = mk.reduce((s, m) => s + m.superadas, 0)
+  const hechos = todos.filter(entrena), n = hechos.length, mk = marcas(hechos), sup = mk.reduce((s, m) => s + m.superadas, 0), meta = deSemana(objetivo)
   let mejor = 0, seg = 0
-  if (n) { const ini = lunes(hechos.reduce((a, e) => e.fecha < a ? e.fecha : a, hechos[0].fecha)); for (let l = ini; l <= hoy(); l = suma(l, 7)) { if (diasEntrenados(hechos, l, suma(l, 6)) >= objetivo) mejor = Math.max(mejor, ++seg); else if (suma(l, 6) < hoy()) seg = 0 } }
+  if (n) { const ini = lunes(hechos.reduce((a, e) => e.fecha < a ? e.fecha : a, hechos[0].fecha)); for (let l = ini; l <= hoy(); l = suma(l, 7)) { if (diasEntrenados(hechos, l, suma(l, 6)) >= meta(l)) mejor = Math.max(mejor, ++seg); else if (suma(l, 6) < hoy()) seg = 0 } }
   const L = (t, d, v, meta) => ({ t, d, v: Math.min(v, meta), meta, hecho: v >= meta })
   return [
     L('Primer disco', 'Tu primer entreno', n, 1), L('Barra de 10', '10 entrenos', n, 10), L('Barra de 25', '25 entrenos', n, 25),

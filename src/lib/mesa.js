@@ -4,14 +4,15 @@ import { busca } from './alimentos.js'
 import { mismo } from './calculo.js'
 import { dias, guardarDia, guardarPerfil, perfil, primeraBajada } from './datos.js'
 import { hoy, suma } from './fechas.js'
+import { comidasDe } from './fiestas.js'
+import { ponTurno, salidaDe, turnoFijo } from './plan.js'
 import { cuentas, limpio } from '../pantallas/comida.jsx'
-import { horasDe, min, puestos, turnoDe, valeHora } from './turno.js'
+import { horasDe, min, valeHora } from './turno.js'
 
 const guardada = (f) => perfil.value?.turnos?.mesa?.[f] ?? null
 // La opción que tocaba esa comida, si ese día se decidió en la mesa
 // «m» es el menú de ese día: si luego se come con otro, lo decidido ya no vale
 export const opDeMesa = (f, i, m = 0) => { const g = guardada(f), n = parseInt(g?.o?.[i], 36); return g && (g.m ?? 0) === m && Number.isInteger(n) ? n : null }
-export const turnoDeMesa = (f) => (puestos() && guardada(f)?.t) || null
 
 export const PASILLOS = ['Fruta y verdura', 'Carnicería', 'Pescadería', 'Frío', 'Despensa']
 export function pasillo(n) {
@@ -31,13 +32,13 @@ const enSala = (c, t) => { if (t !== 'dia' && t !== 'noche') return false; const
 export function laMesa(dia = hoy()) {
   const veces = {}
   return Array.from({ length: 7 }, (_, i) => suma(dia, i)).map((f) => {
-    const { comidas, menu, d } = cuentas(f), im = Math.max(0, d?.menus?.indexOf(menu) ?? 0), t = turnoDe(f) ?? turnoDeMesa(f)
+    const { comidas, menu, d } = cuentas(f), im = Math.max(0, d?.menus?.indexOf(menu) ?? 0), t = turnoFijo(f), sale = salidaDe(f), fuera = sale === 'comida' || sale === 'cena' ? comidasDe(sale, comidas.map((c) => c.nombre)) : []
     const l = comidas.map((c, i) => {
       const clave = `${menu?.nombre}|${c.nombre}`, v = veces[clave] ??= {}, fija = c.hecha || c.r.op != null ? c.op : opDeMesa(f, i, im)
       const nota = (o, k) => (v[k] ?? 0) * 2 + (v.ultima === k ? 1 : 0) + (enSala(c, t) && !viaja(o) ? 3 : 0) + (t === 'oficina' && /comida|almuerzo/i.test(c.nombre) && !rapida(o) ? 1 : 0)
       const op = Math.max(0, Math.min(c.opciones.length - 1, fija ?? c.opciones.map((o, k) => [nota(o, k), k]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]?.[1] ?? 0))
       v[op] = (v[op] ?? 0) + 1; v.ultima = op
-      return { ...c, op, o: c.opciones[op] ?? { alimentos: [] }, al: c.r.alimentos && op === c.op ? c.r.alimentos : c.opciones[op]?.alimentos ?? [], sala: enSala(c, t) }
+      return { ...c, op, o: c.opciones[op] ?? { alimentos: [] }, al: c.r.alimentos && op === c.op ? c.r.alimentos : c.opciones[op]?.alimentos ?? [], sala: enSala(c, t), fuera: fuera.includes(c.nombre) }
     })
     return { f, t, l, m: im, puesta: guardada(f)?.o?.length === l.length }
   })
@@ -47,19 +48,20 @@ export const meVale = () => guarda(laMesa())
 export const quitaMesa = () => { const { mesa: _, ...t } = perfil.value?.turnos ?? {}; return guardarPerfil({ turnos: t }) }
 export function cambiaMesa(f, i, op) { return guarda(laMesa().map((d) => d.f === f ? { ...d, l: d.l.map((c, j) => j === i ? { ...c, op } : c) } : d)) }
 // Con otro turno, ese día se vuelve a repartir; los demás se quedan
-export async function turnoMesa(f, t) {
+export async function cambiaTurno(f, t) { await ponTurno(f, t); if (guardada(f)) return turnoMesa(f, t) }
+async function turnoMesa(f, t) {
   const m = laMesa(), v = perfil.value?.turnos
   await guardarPerfil({ turnos: { ...v, mesa: { ...Object.fromEntries(m.filter((d) => d.f !== f && d.puesta).map((d) => [d.f, v.mesa[d.f]])), [f]: { ...(t ? { t } : {}), o: '' } } } })
   return meVale()
 }
 
 // El turno previsto se pone solo al llegar el día. Si ya se tocó algo, también quitarlo, no se cambia
-export function aplicaTurno(f = hoy()) { const t = turnoDeMesa(f); if (t && primeraBajada.value && dias.value[f]?.turno == null) return guardarDia(f, { turno: t }) }
+export function aplicaTurno(f = hoy()) { const t = turnoFijo(f); if (t && primeraBajada.value && dias.value[f]?.turno == null) return guardarDia(f, { turno: t }) }
 
 // La compra: lo que falta por comer en esos siete días, sumado y por pasillos
 export function laCompra(m = laMesa()) {
   const tot = {}
-  for (const d of m) for (const c of d.l) if (!c.hecha && !c.fiesta) for (const x of c.al) { const n = limpio(x.n); if (!x.gr || /^(agua|sal\b|especias|hielo)/i.test(n)) continue; const k = mismo(n); (tot[k] ??= { k, n, gr: 0, p: pasillo(n) }).gr += x.gr }
+  for (const d of m) for (const c of d.l) if (!c.hecha && !c.fiesta && !c.fuera) for (const x of c.al) { const n = limpio(x.n); if (!x.gr || /^(agua|sal\b|especias|hielo)/i.test(n)) continue; const k = mismo(n); (tot[k] ??= { k, n, gr: 0, p: pasillo(n) }).gr += x.gr }
   return Object.values(tot).sort((a, b) => a.p - b.p || a.n.localeCompare(b.n, 'es'))
 }
 export const lleva = (x) => /^huevos?$/.test(x.k) ? `${Math.ceil(x.gr / 60)} ${Math.ceil(x.gr / 60) === 1 ? 'unidad' : 'unidades'}` : x.gr >= 1000 ? `${(Math.round(x.gr / 100) / 10).toLocaleString('es-ES')} kg` : `${Math.round(x.gr)} g`

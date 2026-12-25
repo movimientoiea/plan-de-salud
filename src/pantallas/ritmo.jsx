@@ -7,8 +7,9 @@ import { avisar, dias, dieta, hechos, perfil } from '../lib/datos.js'
 import { ajuste, banco, ponAjuste, siestaHecha, suenoDe } from '../lib/dia.js'
 import { di, enLetra, hoy, lista, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
 import { ocupa } from '../lib/frente.js'
-import { PASILLOS, cambiaMesa, cogido, laCompra, laMesa, lleva, meVale, ponCogido, quitaMesa, turnoMesa } from '../lib/mesa.js'
+import { PASILLOS, cambiaMesa, cambiaTurno, cogido, laCompra, laMesa, lleva, meVale, ponCogido, quitaMesa } from '../lib/mesa.js'
 import { ANTOJOS, DIAS, aprendido, olvida, olvidado, prevision } from '../lib/prevision.js'
+import { diaDePlan, maloDe, metaDe, tocaHoy } from '../lib/plan.js'
 import { diasEntrenados } from '../lib/calculo.js'
 import { fiestaDe } from '../lib/fiestas.js'
 import { TURNOS, puestos, siestaDe, sigueElDia, turnoDe } from '../lib/turno.js'
@@ -43,8 +44,8 @@ export function SalesDeNoche() {
   const f = hoy(), s = siestaDe(f, suenoDe(f)), d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = ajuste(f).siesta ?? {}, noche = turnoDe(suma(f, -1)) === 'noche' && sigueElDia() && turnoDe(f) !== 'dia'
   if (!noche || !s) return null
   if (m >= s.fin) return a.min == null && m < 1320 ? <section class="medio"><h2>¿Cuánto ha sido la siesta?</h2><p>Se suma a lo que dormiste en la sala.</p><Fichas etiqueta="Cuánto ha sido la siesta" opciones={SIESTAS} valor={null} alCambiar={async (n) => { await ponAjuste({ siesta: { ...a, min: n } }); avisar('Apuntado', 'Deshacer', () => ponAjuste({ siesta: a })) }} /></section> : null
-  const meta = perfil.value?.dias_semana ?? 3, van = diasEntrenados(hechos.value, lunes(f), f), hoyYa = hechos.value.some((e) => e.fecha === f && e.tipo !== 'andar'), fin = alFinal(s.fin)
-  const calla = ocupa(f) || !!fiestaDe(f), l = [m < 720 && ['cafe', 'Al salir, café y ducha', 'Sin acostarte, para no cambiar el ritmo', null], ['ultimo', turnoDe(f) === 'oficina' ? 'Oficina, y la comida a tu hora' : 'La comida, a tu hora', 'El último café, antes de las 16:00', null], ['siesta', 'Hoy sales de noche: siesta', s.d, s.h], !calla && van < meta && !hoyYa && ['entreno', 'Entreno, si te toca', 'Una serie menos y sin subir kilos', '18:00'], ['cama', 'A la cama, a tu hora', 'Ni antes ni después', null]].filter(Boolean)
+  const meta = metaDe(lunes(f)), van = diasEntrenados(hechos.value, lunes(f), f), hoyYa = hechos.value.some((e) => e.fecha === f && e.tipo !== 'andar'), fin = alFinal(s.fin)
+  const calla = ocupa(f) || !!fiestaDe(f) || maloDe(f) || (diaDePlan(f) && !tocaHoy(f)), l = [m < 720 && ['cafe', 'Al salir, café y ducha', 'Sin acostarte, para no cambiar el ritmo', null], ['ultimo', turnoDe(f) === 'oficina' ? 'Oficina, y la comida a tu hora' : 'La comida, a tu hora', 'El último café, antes de las 16:00', null], ['siesta', 'Hoy sales de noche: siesta', s.d, s.h], !calla && van < meta && !hoyYa && ['entreno', 'Entreno, si te toca', 'Una serie menos y sin subir kilos', '18:00'], ['cama', 'A la cama, a tu hora', 'Ni antes ni después', null]].filter(Boolean)
   return (<section class="sales"><h2>Tu día, saliendo de noche</h2><ul class="filas de-turno-l">{l.map(([k, t, d, h]) => <li key={k}><div><span><b>{t}</b><small>{d}</small></span>{h && <b class="dato">{h}</b>}</div></li>)}</ul>
     {aqui.value && !(s.fin % 15) ? (a.fin === fin ? <p class="gris">Te aviso a las {fin}. Pon también la alarma del móvil: un aviso puede no sonar. <button type="button" class="enlace" onClick={() => ponAjuste({ siesta: { ...a, fin: null } })}>Quitar el aviso</button></p> : <Boton tipo="borde" icono="campana" onClick={async () => { await ponAjuste({ siesta: { ...a, fin } }); avisar(`Te aviso a las ${fin}`) }}>Avísame a las {fin}</Boton>) : <p class="gris">Pon la alarma del móvil a las {fin}.</p>}</section>)
 }
@@ -102,13 +103,13 @@ export function Mesa() {
   if (!dieta.value?.menus?.length) return <main class="pantalla"><Cabecera titulo="Tu semana en la mesa" atras="/comida" /><p>Primero, añade tu dieta.</p></main>
   return (<main class="pantalla"><Cabecera titulo="Tu semana en la mesa" atras="/comida" />
     <p>{puesta ? 'Decidida. Cada día te saldrá lo que hay aquí, y puedes cambiarlo cuando quieras.' : n ? `Decidida hasta el ${di(m.findLast((d) => d.puesta).f, 'dia')}. Lo que falta te lo propongo yo.` : 'Te propongo esto con las opciones de tu dieta, repitiendo lo menos posible. Toca un día para cambiarlo.'}</p>
-    <ul class="filas">{m.map((d) => <Fila key={d.f} hacer={() => setVe(d.f)} t={`${DIAS7(d.f)}${d.t ? `, ${nomTurno(d.t)}` : ''}`} d={d.l.map((c) => c.fiesta ? 'Fiesta' : plato(c)).join('. ')} />)}</ul>
+    <ul class="filas">{m.map((d) => <Fila key={d.f} hacer={() => setVe(d.f)} t={`${DIAS7(d.f)}${d.t ? `, ${nomTurno(d.t)}` : ''}`} d={d.l.map((c) => c.fiesta ? 'Fiesta' : c.fuera ? `${c.nombre}, fuera` : plato(c)).join('. ')} />)}</ul>
     {!puesta && <Boton onClick={async () => { await meVale(); avisar('Tu semana, decidida') }}>Me vale</Boton>}
     <Boton tipo={puesta ? 'lleno' : 'borde'} icono="carro" onClick={() => ir('/comida/compra')}>Ver la compra</Boton>
     {n > 0 && <Boton tipo="texto" onClick={() => quitaMesa()}>Empezar de cero</Boton>}
     <Hoja titulo={dia ? DIAS7(dia.f) : ''} abierta={!!dia} alCerrar={() => setVe(null)}>{dia && <>
-      {puestos() && <><h3>Cómo es ese día</h3><Fichas etiqueta="Cómo es ese día" opciones={TURNOS} valor={dia.t} alCambiar={(t) => { if (!turnoDe(dia.f)) turnoMesa(dia.f, t === dia.t ? null : t); else avisar('Ese día ya tiene su turno: cámbialo en Hoy') }} /></>}
-      {dia.l.map((c, i) => <section key={c.nombre}><h3>{c.nombre}{c.sala ? ', en táper' : ''}</h3>{c.fiesta ? <p>Fiesta: lo que haya.</p> : c.hecha ? <p>Hecha.</p> : <ul class="filas">{c.opciones.map((o, k) => <Fila key={k} antes={<Marca si={k === c.op} />} signo={null} t={plato({ al: o.alimentos })} d={o.alimentos.slice(2, 5).map((x) => limpio(x.n).toLowerCase()).join(', ') || undefined} etiqueta={`${plato({ al: o.alimentos })}${k === c.op ? ', elegida' : ''}`} hacer={() => cambiaMesa(dia.f, i, k)} />)}</ul>}</section>)}
+      {puestos() && <><h3>Cómo es ese día</h3><Fichas etiqueta="Cómo es ese día" opciones={TURNOS} valor={dia.t} alCambiar={(t) => { if (!turnoDe(dia.f)) cambiaTurno(dia.f, t === dia.t ? null : t); else avisar('Ese día ya tiene su turno: cámbialo en Hoy') }} /></>}
+      {dia.l.map((c, i) => <section key={c.nombre}><h3>{c.nombre}{c.sala ? ', en táper' : ''}</h3>{c.fiesta ? <p>Fiesta: lo que haya.</p> : c.hecha ? <p>Hecha.</p> : c.fuera ? <p>La haces fuera: no entra en la compra.</p> : <ul class="filas">{c.opciones.map((o, k) => <Fila key={k} antes={<Marca si={k === c.op} />} signo={null} t={plato({ al: o.alimentos })} d={o.alimentos.slice(2, 5).map((x) => limpio(x.n).toLowerCase()).join(', ') || undefined} etiqueta={`${plato({ al: o.alimentos })}${k === c.op ? ', elegida' : ''}`} hacer={() => cambiaMesa(dia.f, i, k)} />)}</ul>}</section>)}
       <Boton onClick={() => setVe(null)}>Listo</Boton></>}</Hoja></main>)
 }
 export function Compra() {

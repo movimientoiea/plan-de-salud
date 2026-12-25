@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, Cabecera, Campo, Fichas, Fila, Icono, Paginas } from '../piezas/basicas.jsx'
 import { Esfera, EsferaHoras, Espera, Marca, Margen, TresPlomadas } from '../piezas/marca.jsx'
 import { marcas, semana as deBarra } from '../lib/calculo.js'
-import { avisar, dias, guardar, guardarDia, hechos, ia, pedirSemana, pensando, perfil, semanas } from '../lib/datos.js'
+import { avisar, dias, guardar, guardarDia, hechos, ia, pedirSemana, pensando, semanas } from '../lib/datos.js'
 import { di, dias as entre, enLetra, hoy, lista, lunes, mayus, num, suma } from '../lib/fechas.js'
 import { DE_LA_MANANA, cerrado, comido, primerLunes, resumenDe, semanaDe } from '../lib/semana.js'
 import { gastoReal, semaforo } from '../lib/gasto.js'
@@ -12,6 +12,7 @@ import { conArticulo } from './comida.jsx'
 import { laRegla, propone, plazo } from '../lib/regla.js'
 import { deSalud } from '../lib/salud.js'
 import { ocupa } from '../lib/frente.js'
+import { metaDe } from '../lib/plan.js'
 import { hayCarta } from '../lib/entrenador.js'
 import { Regla, veredicto } from './regla.jsx'
 import { bajarArchivo } from './copia.jsx'
@@ -52,7 +53,7 @@ function Paso({ t, u, v, base, max, pon }) {
 const signo = (n, u) => n === 0 ? 'Igual' : `${n > 0 ? '+' : '−'}${num(Math.abs(n), 1)} ${u}`
 function titular(s, esta) {
   if (s.fiestas.length && s.kg?.dif != null && Math.abs(s.kg.dif) <= 0.5) return 'Te mantienes, que era la meta'
-  const e = s.entrenos.n, meta = perfil.value?.dias_semana ?? 3
+  const e = s.entrenos.n, meta = metaDe(s.l)
   if (e) return e >= meta ? 'Semana hecha' : `${e === 1 ? 'Uno' : mayus(enLetra(e))} de ${enLetra(meta)} entrenos`
   if (s.comida.enteros) return s.comida.enteros === 1 ? 'Un día con todo el plan' : `${mayus(enLetra(s.comida.enteros))} días con todo el plan`
   return esta ? 'Tu semana' : s.hay ? 'Semana sin entrenos' : 'Sin nada apuntado'
@@ -60,13 +61,13 @@ function titular(s, esta) {
 const fechas = (l, fin, forma = 'suelta') => l.slice(0, 7) === fin.slice(0, 7) ? `${+l.slice(8)} a ${di(fin, forma)}` : `${di(l, forma)} a ${di(fin, forma)}`
 // Lo que se guarda como imagen: los entrenos, la mejor marca, la comida y lo que cambia. Ni peso ni medidas
 async function guardarImagen(l, s) {
-  const i = semanas.value[l]?.informe_estado === 'lista' ? semanas.value[l].informe : null, meta = perfil.value?.dias_semana ?? 3, dd = deBarra(hechos.value, l), m = marcas(hechos.value).filter((x) => x.superadas && x.fecha >= l && x.fecha <= s.fin)[0], antes = m?.puntos.filter((x) => x.fecha < m.fecha).reduce((a, x) => Math.max(a, x.kg), 0)
+  const i = semanas.value[l]?.informe_estado === 'lista' ? semanas.value[l].informe : null, meta = metaDe(l), dd = deBarra(hechos.value, l), m = marcas(hechos.value).filter((x) => x.superadas && x.fecha >= l && x.fecha <= s.fin)[0], antes = m?.puntos.filter((x) => x.fecha < m.fecha).reduce((a, x) => Math.max(a, x.kg), 0)
   const filas = [m && [m.nombre, `${num(m.mejor - antes, 1)} más que tu mejor marca`, `${num(m.mejor, 1)} kg`], s.entrenos.n > 0 && ['Entreno', s.entrenos.n === 1 ? 'un día' : `${enLetra(s.entrenos.n)} días`, `${num(s.entrenos.min)} min`], s.comida.apuntados > 0 && ['Comida', 'días dentro de tu plan', `${s.comida.enteros} de ${s.comida.apuntados}`], i?.cambio && ['Lo que cambia', i.cambio.que, '']].filter(Boolean)
   const b = await imagenDeSemana({ titulo: titular(s, l === lunes(hoy())), fechas: fechas(l, s.fin, 'corta'), letras: dd.map((d) => d.letra), hechos: dd.map((d, k) => d.n ? k : -1).filter((k) => k >= 0), n: String(s.entrenos.n), de: `de ${meta}`, filas, noche: matchMedia('(prefers-color-scheme:dark)').matches }), nombre = `Aplomo, semana del ${di(l, 'suelta')}.png`, f = new File([b], nombre, { type: 'image/png' })
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }) } catch (e) { if (e.name !== 'AbortError') bajarArchivo(b, nombre) } } else { bajarArchivo(b, nombre); avisar('Imagen guardada') }
 }
 export function Semana({ desde }) {
-  const este = lunes(hoy()), [l, setL] = useState(/^\d{4}-\d\d-\d\d$/.test(desde ?? '') && desde <= hoy() ? lunes(desde) : este), s = semanaDe(l), a = semanaDe(suma(l, -7)), esta = l === este, meta = perfil.value?.dias_semana ?? 3, c = s.comida, h = s.hab, sem = !esta || new Date().getDay() === 0 ? semaforo(s) : null
+  const este = lunes(hoy()), [l, setL] = useState(/^\d{4}-\d\d-\d\d$/.test(desde ?? '') && desde <= hoy() ? lunes(desde) : este), s = semanaDe(l), a = semanaDe(suma(l, -7)), esta = l === este, meta = metaDe(l), c = s.comida, h = s.hab, sem = !esta || new Date().getDay() === 0 ? semaforo(s) : null
   const antes = (hay, t) => hay ? `antes, ${t}` : '', dd = deBarra(hechos.value, l), hh = dd.map((d, i) => d.n ? i : -1).filter((i) => i >= 0)
   const filas = [
     s.entrenos.n > 0 && ['Entreno', s.entrenos.n === 1 ? 'Un día' : `${mayus(enLetra(s.entrenos.n))} días`, `${num(s.entrenos.min)} min`, antes(a.entrenos.n, num(a.entrenos.min))],

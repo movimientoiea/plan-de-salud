@@ -1,5 +1,6 @@
 // El entrenador: una frase al día según cómo llegas, y los domingos una carta. Reglas fijas y datos tuyos, sin IA.
 // Aprieta en el gimnasio, nunca con la comida, y con lo que cuidas no pide más
+import { diaDePlan, maloDe, metaDe, toca } from './plan.js'
 import { entrena, marcas, mismo } from './calculo.js'
 import { dias, hechos, perfil, semanas } from './datos.js'
 import { excesoDe, suenoTotal, tocado } from './dia.js'
@@ -33,13 +34,16 @@ const NORMAL = [['Los días normales son los que hacen el trabajo.', 'Llegas, ha
 const FUERTE = [['Has dormido y tienes energía. Hoy se aprieta.', 'Si la primera serie sale limpia, no hay excusa para las demás.'], ['Días como hoy no sobran. Úsalo.', 'La última serie de cada ejercicio, con intención.'], ['Hoy estás para más, y lo sabes.', 'Descansa lo justo entre series y no regales ninguna.']]
 const HECHO = [['Hecho. Lo difícil era ir, y has ido.', 'Ahora, tu comida y a dormir a tu hora.'], ['Otro más en la barra.', 'Lo que queda de día es para recuperar.'], ['Has cumplido contigo.', 'Mañana ya se verá. Hoy, a descansar.']]
 const LIBRE = [['Semana hecha. Descansar también cuenta.', 'Lo que hagas hoy, de regalo.'], ['Ya has hecho lo de esta semana.', 'Hoy, comer a tus horas y dormir.']]
+const DESCANSO = [['Hoy no toca entrenar. También se avanza parando.', 'Come a tus horas y acuéstate a la tuya.'], ['El músculo se hace en días como hoy.', 'Tu plan de comida, y a dormir.'], ['Hoy, descanso puesto a propósito.', 'Lo siguiente ya tiene su día.']]
 export function frase(f = hoy()) {
   if (fiestaDe(f) || ocupa(f)) return null
   const h = hechos.value.filter(entrena); if (!h.length) return null
-  const c = comoLlega(f), i = Math.abs(entre('2026-01-05', f)), de = (l) => l[i % l.length], l = lunes(f), van = new Set(h.filter((e) => e.fecha >= l && e.fecha <= f).map((e) => e.fecha)).size, faltan = (perfil.value?.dias_semana ?? 3) - van, cuida = mismo(perfil.value?.cuidado)
+  const c = comoLlega(f), i = Math.abs(entre('2026-01-05', f)), de = (l) => l[i % l.length], l = lunes(f), van = new Set(h.filter((e) => e.fecha >= l && e.fecha <= f).map((e) => e.fecha)).size, faltan = metaDe(l) - van, dp = diaDePlan(f), cuida = mismo(perfil.value?.cuidado)
   const pon = (tono, [t, d]) => ({ tono, dice: [tono, !['hecho', 'de descanso'].includes(tono) && c.dice && minus(c.dice)].filter(Boolean).join(', '), t, d })
   if (h.some((e) => e.fecha === f)) return pon('hecho', de(HECHO))
+  if (maloDe(f)) return null
   if (faltan <= 0) return pon('de descanso', de(LIBRE))
+  if (dp && !toca(dp)) return pon('de descanso', de(DESCANSO))
   if (c.como === 'flojo' || c.por === 'estres') { const [t, d] = de(SUAVE); return pon('suave', [`${ABRE[c.por]} ${t}`, d]) }
   if (c.como !== 'fresco') return pon('normal', de(NORMAL))
   const ult = h[0], m = aPorMarca((ult?.bloques ?? []).flatMap((b) => b.ejercicios ?? []).map((x) => ({ ...x, kg: null })))
@@ -56,7 +60,7 @@ export function vueltas(desde, hasta) {
 }
 export const hayCarta = (l) => { const s = semanaDe(l); return s.entrenos.n + s.paseos.n + s.comida.apuntados + s.cerrados > 0 }
 export function carta(l) {
-  const s = semanaDe(l), fin = s.fin < hoy() ? s.fin : hoy(), meta = perfil.value?.dias_semana ?? 3, v = vueltas(l, fin), buena = v.find((x) => x.bien), dia = (f) => di(f, 'dia').split(' ')[0], n = s.entrenos.n
+  const s = semanaDe(l), fin = s.fin < hoy() ? s.fin : hoy(), meta = metaDe(l), v = vueltas(l, fin), buena = v.find((x) => x.bien), dia = (f) => di(f, 'dia').split(' ')[0], n = s.entrenos.n
   const m = marcas(hechos.value).find((x) => x.superadas && x.fecha >= l && x.fecha <= s.fin)
   const t = n >= meta && !v.length ? 'Semana redonda. Y no ha sido suerte.' : n >= meta ? 'Has cumplido con tu semana, con días buenos y días de los otros.' : buena ? 'Esta semana no ha sido redonda, y eso es lo bueno: has vuelto.' : n || s.comida.apuntados > 2 ? 'Semana a medias. Lo que has hecho, hecho está.' : 'Semana corta. Aquí se empieza cada lunes.'
   const p = []

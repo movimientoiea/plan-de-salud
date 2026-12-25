@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { minutosPrevistos } from '../lib/plan.js'
 import { Aviso, Boton, BotonFoto, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, ir, useReloj, volver } from '../piezas/basicas.jsx'
 import { EsferaEsfuerzo, Espera, Marca, Margen, Peso } from '../piezas/marca.jsx'
 import { Choques, Elige, Pizarra, cambiaEn, elQueToca, hecho } from '../piezas/pizarra.jsx'
@@ -107,7 +108,7 @@ function Sesion({ e }) {
 
 // ---------- Al terminar ----------
 function tiempos(e, p) {
-  const m = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)), cal = p.calentamiento_min ?? 10, tab = Math.max(5, (p.sesion_min ?? 60) - cal)
+  const m = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)), cal = p.calentamiento_min ?? 10, tab = Math.max(5, (minutosPrevistos(e.fecha) ?? p.sesion_min ?? 60) - cal)
   if (e.fase === 'hecho') return { cal: e.calentamiento_min ?? 0, tab: e.tabla_min ?? 0 }
   if (e.fase === 'tabla') { const t = m(e.tabla_desde, Date.now()), c = m(e.empezado, e.tabla_desde); return t > 180 ? { cal: Math.min(c, 60), tab, largo: true } : { cal: Math.min(c, 60), tab: Math.max(1, t) } }
   return { cal, tab }

@@ -3,11 +3,12 @@ import { useEffect, useState } from 'preact/hooks'
 import { Boton, Fichas, Fila, Hoja, Icono } from '../piezas/basicas.jsx'
 import { EsferaDia, Margen } from '../piezas/marca.jsx'
 import { avisar, dias, guardarDia, guardarPaseo } from '../lib/datos.js'
-import { enLetra, hoy, lista, mayus, minus, num } from '../lib/fechas.js'
-import { ajuste, hoyMismo, ligeraDe, molesta, ponAjuste, ponLigera, notaParaElAviso, suenoDe, tocado } from '../lib/dia.js'
+import { enLetra, hoy, lista, lunes, mayus, minus, num } from '../lib/fechas.js'
+import { ajuste, hoyMismo, ligeraDe, molestia, ponAjuste, ponLigera, notaParaElAviso, suenoDe, tocado } from '../lib/dia.js'
 import { laBarra } from '../lib/barra.js'
 import { REGLAS, decidir, gastaAndar, topeDeAndar } from '../lib/motor.js'
 import { limpio } from './comida.jsx'
+import { ponSalida, planDe, salidaDe } from '../lib/plan.js'
 import { deSalud } from '../lib/salud.js'
 import { cerrado } from '../lib/semana.js'
 
@@ -89,7 +90,12 @@ export function PaseoEnMarcha() {
   const vuelve = async () => { await guardarPaseo({ fecha: hoy(), minutos: p.min, esfuerzo: 4 }); await ponAjuste({ paseo: { ...p, hecho: true } }); avisar(`${p.min} minutos, apuntados`) }
   return <section class="medio"><h2>{p.cuando === 'dos' ? `${p.min} minutos, en dos ratos` : `Andar ${p.min} minutos`}</h2><p>En llano y a buen paso. Hasta que vuelvas no se apunta nada.</p><Boton tipo="tinta" icono="andar" onClick={vuelve}>Ya he vuelto</Boton><Boton tipo="texto" onClick={() => ponAjuste({ paseo: null, no: true })}>Al final no he salido</Boton></section>
 }
-export const conMolestias = () => molesta() ? { k: 'molestias', t: '¿Sigues con molestias al andar?', d: 'Mientras, no te propongo salir', v: <section class="medio"><h2>¿Sigues con molestias al andar?</h2><p>Mientras, no te propongo salir. Si duran o van a más, que lo vea un médico.</p><Boton tipo="borde" onClick={() => { ponAjuste({ molesta: false }); avisar('Me alegro') }}>Ya estoy bien</Boton></section> } : null
+// Lo que dolía al entrenar se pregunta desde el día siguiente
+export const conMolestias = () => {
+  const m = molestia(), duele = m?.que === 'duele'; if (!m || (duele && m.f === hoy())) return null
+  const t = duele ? '¿Cómo va lo que te dolía?' : '¿Sigues con molestias al andar?'
+  return { k: 'molestias', t, d: 'Mientras, no te propongo salir', v: <section class="medio"><h2>{t}</h2><p>Mientras, no te propongo salir. Si {duele ? 'dura o va' : 'duran o van'} a más, que lo vea un médico.</p><Boton tipo="borde" onClick={() => { ponAjuste({ molesta: false }); avisar('Me alegro') }}>Ya estoy bien</Boton></section> }
+}
 
 // ---------- Me voy a salir ----------
 // De cuánto a cuánto suele pasarse una salida, en kcal sobre tu plan. Son estimaciones redondas: por eso se enseña el margen
@@ -97,7 +103,7 @@ const PLANES = [['cena', 'Cena fuera', /cena/i], ['copas', 'Copas', null], ['com
 const MAS = { cena: [[250, 500], [500, 900], [900, 1400]], copas: [[150, 300], [300, 600], [600, 1000]], comida: [[300, 600], [600, 1000], [1000, 1500]], dulce: [[100, 200], [200, 400], [400, 600]] }
 export const nombreSalida = () => { const s = ajuste().salida; return s ? PLANES.find(([k]) => k === s.que)?.[1] : null }
 function Salida({ alAcabar }) {
-  const s = ajuste().salida, [v, set] = useState({ que: s?.que ?? 'cena', cuanto: s?.cuanto ?? 1, ligera: true, andar: true }), d = hoyMismo()
+  const s = ajuste().salida, [v, set] = useState({ que: s?.que ?? (salidaDe(hoy()) || 'cena'), cuanto: s?.cuanto ?? 1, ligera: true, andar: true }), d = hoyMismo()
   const [min, max] = MAS[v.que][v.cuanto], medio = (min + max) / 2, fuera = PLANES.find(([k]) => k === v.que)
   // La comida que haces fuera no se toca: se busca en las otras de hoy
   const cual = d.calla ? null : ligeraDe(hoy(), true, fuera[2]), l = cual
@@ -106,7 +112,7 @@ function Salida({ alAcabar }) {
   // «ya»: lo que se llevaba de más al apuntarla, con la opción ligera ya descontada
   const guarda = async () => {
     if (l && v.ligera) await ponLigera(l)
-    await ponAjuste({ salida: { que: v.que, cuanto: v.cuanto, kcal: medio, ya: ya - (l && v.ligera ? l.kcal : 0) }, ...(puede && v.andar ? { paseo: { min: t.min, cuando: 'ahora' } } : {}) }); alAcabar(); avisar('Apuntado. Allí, una foto y a disfrutar')
+    await ponAjuste({ salida: { que: v.que, cuanto: v.cuanto, kcal: medio, ya: ya - (l && v.ligera ? l.kcal : 0) }, ...(puede && v.andar ? { paseo: { min: t.min, cuando: 'ahora' } } : {}) }); if (planDe(lunes(hoy()))) await ponSalida(hoy(), v.que === 'dulce' ? '' : v.que); alAcabar(); avisar('Apuntado. Allí, una foto y a disfrutar')
   }
   return (<>
     <Fichas etiqueta="Qué plan tienes" opciones={PLANES.map(([k, n]) => [k, n])} valor={v.que} alCambiar={(que) => set({ ...v, que })} />
@@ -118,7 +124,7 @@ function Salida({ alAcabar }) {
     </ul>
     <div class="junto poco">{sem != null && <p><b>{Math.round(sem * 10) ? `Quedaría un ${pct(sem)} % por encima en tu semana.` : 'Así, tu semana sigue a plomo.'}</b></p>}<p class="gris">Allí, sin cuentas: una foto y a disfrutar. Mañana, tu plan normal: no se recorta nada para compensar.</p></div>
     <Boton onClick={guarda}>Me apunto el plan</Boton>
-    {s && <Boton tipo="texto medio-c" onClick={async () => { await ponAjuste({ salida: null }); alAcabar(); avisar('Quitado') }}>Al final no salgo</Boton>}
+    {(s || salidaDe(hoy())) && <Boton tipo="texto medio-c" onClick={async () => { await ponAjuste({ salida: null }); if (salidaDe(hoy())) await ponSalida(hoy(), ''); alAcabar(); avisar('Quitado') }}>Al final no salgo</Boton>}
   </>)
 }
 export const MeVoyASalir = ({ abierta, alCerrar }) => <Hoja titulo="Me voy a salir" abierta={abierta} alCerrar={alCerrar}>{abierta && <Salida alAcabar={alCerrar} />}</Hoja>

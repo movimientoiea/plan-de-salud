@@ -3,7 +3,7 @@ import { Aviso, Avisos, Boton, BotonFoto, Cabecera, Campo, Fichas, Fila, Hoja, I
 import { Esfera } from '../piezas/marca.jsx'
 import { DE_TABLA, TIPOS, entrena, kcalDe, minutos, musculos, ritmoDe, semana } from '../lib/calculo.js'
 import { esIphone, instalada } from '../lib/avisos.js'
-import { aMedias, avisar, dias, dieta, guardar, hechos, ia, medidas, nuevoEntreno, perfil, retratos, semanas, sinc, cola } from '../lib/datos.js'
+import { aMedias, avisar, dias, dieta, guardar, hechos, ia, medidas, nuevoEntreno, primeraBajada, retratos, semanas, sinc, cola } from '../lib/datos.js'
 import { cuando, di, enLetra, hace, hoy, lista, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
 import { cerrado, semanaDe } from '../lib/semana.js'
 import { diaDe, prepararFoto } from '../lib/foto.js'
@@ -26,6 +26,8 @@ import { DiscoDia, MeVoyASalir, PaseoEnMarcha, SiguientePaso, TresToques, conMol
 import { Entrenador, FilaDeBarra, FilaDeCarta, subeDeNivel } from './avance.jsx'
 import { DiaDeTurno, FilasDeTurno, MarcaTurno, conReloj } from './turno.jsx'
 import { SalesDeNoche, filaDePrevision, invitaARespirar } from './ritmo.jsx'
+import { diaDePlan, maloDe, metaDe, nombreDeSalida, salidaDe, tocaHoy, turnoFijo } from '../lib/plan.js'
+import { PlanDeHoy, Tira, invitaASemana } from './plan.jsx'
 import { aplicaTurno } from '../lib/mesa.js'
 
 export async function conFoto(archivo) {
@@ -39,30 +41,30 @@ export function Hoy({ abre }) {
   const tn = ahoraMismo(), enSala = conReloj(tn)
   const [escribe, setEscribe] = useState(false), [pesa, setPesa] = useState(false), [otro, setOtro] = useState(false), [hoja, setHoja] = useState(null), [cierra, setCierra] = useState(null), [fiestas, setFiestas] = useState(false), [fume, setFume] = useState(null), [anda, setAnda] = useState(false), [paso, setPaso] = useState(false), [sale, setSale] = useState(false), [, otraVez] = useState(0)
   const [sinIcono, setSinIcono] = useState(() => esIphone && !instalada() && !localStorage.getItem('plan-sin-icono'))
-  const todo = hechos.value, h = todo.filter(entrena), p = perfil.value || {}, dia = hoy(), sem = semana(h), n = sem.filter((d) => d.n).length, meta = p.dias_semana || 3
+  const todo = hechos.value, h = todo.filter(entrena), dia = hoy(), sem = semana(h), n = sem.filter((d) => d.n).length, meta = metaDe(lunes(dia)), plan = h.length > 0 ? diaDePlan(dia) : null, toca = tocaHoy(dia), malo = maloDe(dia)
   const medio = aMedias.value[0], deHoy = h.find((e) => e.fecha === dia), ultimos = todo.filter((e, i) => !i || (e.fecha === dia && todo[0].fecha === dia)), peso = medidas.value.find((m) => m.kg && m.origen !== 'salud') ?? medidas.value.find((m) => m.kg)
   const faltan = meta - n, hora = new Date().getHours(), ayer = suma(dia, -1), cenando = ['cena', 'dos'].includes(fiestaDe(dia)?.que), deNoche = hora >= 20 && !cerrado(dia) && !cenando && !cierraMañana(turnoDe(dia)), deAyer = hora < (cierraMañana(turnoDe(ayer)) ? 18 : 14) && !cerrado(ayer) && !!dias.value[ayer]
   // La semana que acaba de terminar, hasta el miércoles y mientras no la hayas abierto
   const pasada = suma(lunes(dia), -7), verla = sem.findIndex((d) => d.hoy) < 3 && localStorage.getItem('plan-semana-vista') !== pasada && !semanas.value[pasada]?.informe && ((s) => s.entrenos.n + s.comida.apuntados + s.cerrados > 0)(semanaDe(pasada))
   // La noche que toca el repaso, va en lugar del cierre
   const repasa = !!repaso()?.toca && !cerrado(dia)
-  useEffect(() => { aplicaTurno() }, [dia])
+  useEffect(() => { aplicaTurno() }, [dia, turnoFijo(dia), primeraBajada.value])
   // Lo que abre un aviso al tocarlo
   useEffect(() => { if (abre === 'antojo' && dieta.value) setHoja('antojo'); if (abre === 'ganas' && elFrente()) setHoja('ganas'); if (abre === 'cierre') { if (repasa) ir('/yo/frente/repaso', true); else setCierra(dia) } if (abre === 'cierre-ayer') setCierra(ayer); if (abre === 'medirse') setPesa(true); if (abre === 'paso') setPaso(true) }, [abre])
   const deja = (f) => () => { f(); if (abre) ir('/hoy', true) }
-  const fi = fiestaDe(dia), cambio = loQueCambia(), quedaHoy = medio?.fecha === dia || (!deHoy && !medio && faltan > 0), nombre = (e) => minus(e.titulo || TIPOS[e.tipo])
+  const fi = fiestaDe(dia), cambio = loQueCambia(), quedaHoy = medio?.fecha === dia || (plan ? toca && !medio : !deHoy && !medio && faltan > 0), nombre = (e) => minus(e.titulo || TIPOS[e.tipo])
   // Con tu dieta y algún entreno, el disco es el del día. En la sala manda el reloj del turno y en una fiesta, la fiesta
   const x = useDia(!!dieta.value && h.length > 0 && !fi && !enSala)
-  const titulo = x && medio?.fecha !== dia ? tituloDeDia(x) : tn && !fi && (enSala || h.length) ? { noche: 'Noche de sala', dia: 'Día de sala', oficina: 'Día de oficina', libre: 'Día libre' }[tn.t] : fi ? fi.nombre : !h.length ? 'Empieza por una foto' : medio?.fecha === dia ? `Hoy, ${medio.titulo ? minus(medio.titulo) : 'entreno'}` : deHoy ? 'Hoy, hecho' : faltan <= 0 ? 'Semana hecha' : 'Hoy, entreno'
+  const titulo = malo && plan && !fi ? 'Hoy, a descansar' : x && medio?.fecha !== dia ? toca && !x.pasos.length ? 'Hoy entrenas' : tituloDeDia(x) : tn && !fi && (enSala || h.length) ? { noche: 'Noche de sala', dia: 'Día de sala', oficina: 'Día de oficina', libre: 'Día libre' }[tn.t] : fi ? fi.nombre : !h.length ? 'Empieza por una foto' : medio?.fecha === dia ? `Hoy, ${medio.titulo ? minus(medio.titulo) : 'entreno'}` : deHoy ? 'Hoy, hecho' : faltan <= 0 ? 'Semana hecha' : plan ? toca ? 'Hoy entrenas' : plan.e === 'no' ? 'Hoy no entrenas' : 'Hoy descansas' : 'Hoy, entreno'
   const frase = !h.length ? 'Haz una foto a la tabla de tu gimnasio. Yo la leo, y al acabar tú solo me dices el esfuerzo y los minutos.' : faltan <= 0 ? deHoy ? 'Semana hecha. Ahora, a descansar.' : 'Lo que hagas ahora, de regalo.' : deHoy ? `Te ${faltan === 1 ? 'queda otro' : `quedan otros ${enLetra(faltan)}`} esta semana.` : faltan === 1 ? 'Con otro más, semana hecha.' : n ? `Con otros ${enLetra(faltan)}, semana hecha.` : `Esta semana tocan ${enLetra(faltan)}.`
   const olvidado = h.length >= 4 ? musculos(h).filter((m) => m.dias >= 10 && m.dias < 60 && !['cardio', 'lumbar', 'gemelo'].includes(m.grupo)).sort((a, b) => b.dias - a.dias)[0] : null
   // Un solo botón rojo: el entreno a medias, elegir los caprichos, cerrar el día por la noche o la foto de la tabla. En una fiesta con los caprichos ya elegidos no queda nada pendiente
-  const rojo = medio ? 'medio' : fi && !fi.listo ? 'fiesta' : deNoche ? 'noche' : fi ? null : x?.pasos.length ? 'paso' : 'foto', antojo = useAntojo(), debe = peso && diasDesde(peso.fecha) >= 7
+  const rojo = medio ? 'medio' : fi && !fi.listo ? 'fiesta' : deNoche ? 'noche' : fi ? null : x?.pasos.length ? 'paso' : malo ? null : 'foto', antojo = useAntojo(), debe = peso && diasDesde(peso.fecha) >= 7
   const acciones = medio
     ? <section class="medio"><h2>{medio.fecha === dia ? 'Tienes un entreno a medias' : `Se quedó sin cerrar el entreno ${cuando(medio.fecha).replace(/^el /, 'del ').replace(/^ayer/, 'de ayer')}`}</h2>
       <p>{medio.titulo || (medio.tiene_foto ? 'La foto de tu tabla' : 'Sin tabla')}</p>
       <Boton icono="barra" onClick={() => ir(`/entreno/${medio.id}`)}>Seguir</Boton></section>
-    : deHoy && !otro ? null : <BotonFoto camara tipo={rojo === 'foto' ? x ? 'tinta' : 'lleno' : 'borde'} alElegir={conFoto}>Foto de la tabla</BotonFoto>
+    : deHoy && !otro ? null : <BotonFoto camara tipo={rojo === 'foto' ? x && !plan ? 'tinta' : 'lleno' : 'borde'} alElegir={conFoto}>Foto de la tabla</BotonFoto>
   const otras = medio ? null : deHoy && !otro ? <Boton tipo="borde" icono="mas" onClick={() => setOtro(true)}>Apuntar otro entreno hoy</Boton>
     : <div class="dos"><BotonFoto tipo="borde" icono="fototeca" alElegir={conFoto}>Fototeca</BotonFoto><Boton tipo="borde" icono="lapiz" onClick={() => setEscribe(true)}>Escribirla</Boton></div>
   const paseo = <Boton tipo="borde" icono="andar" onClick={() => setAnda(true)}>Salir a andar</Boton>
@@ -72,7 +74,7 @@ export function Hoy({ abre }) {
   const dias7 = sem.map((d, i) => d.n ? i : -1).filter((i) => i >= 0), NOM = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
   // Siempre en este orden, y solo el primero desplegado
   const deFiestas = avisosDeFiestas({ alAjustar: () => setFiestas(true), alPesarse: () => setPesa(true) }), avisos = [
-    dieta.value && antojo, invitaARespirar(), conMolestias(), x && !ocupa() && nivel && { k: 'nivel', t: `Nivel ${nivel}`, d: 'Un disco nuevo', v: <section class="medio"><h2>Has subido al nivel {nivel}</h2><p>Tu disco lleva una marca más.</p><Boton tipo="tinta" icono="barra" onClick={() => ir('/progreso/barra')}>Verlo</Boton></section> }, ...deFiestas.filter((x) => x.k !== 'fiestas'),
+    dieta.value && antojo, invitaARespirar(), conMolestias(), x && !ocupa() && nivel && { k: 'nivel', t: `Nivel ${nivel}`, d: 'Un disco nuevo', v: <section class="medio"><h2>Has subido al nivel {nivel}</h2><p>Tu disco lleva una marca más.</p><Boton tipo="tinta" icono="barra" onClick={() => ir('/progreso/barra')}>Verlo</Boton></section> }, h.length > 0 && !medio && invitaASemana(() => otraVez((n) => n + 1)), ...deFiestas.filter((x) => x.k !== 'fiestas'),
     cerrar && rojo !== 'noche' && { k: 'cerrar', t: repasa ? `Tu repaso ${repaso().nombre}` : 'Cierra el día', d: repasa ? 'Un minuto' : queCierra(dia), v: cerrar },
     ...platosAMedias(dia), ...deAnoche(), copiaParada(),
     ia.value && !ia.value.clave && { k: 'clave', t: 'Falta la clave de la IA', d: 'Mientras tanto, guardo tus fotos', v: <Aviso tono="ojo" icono="candado">Falta la clave de la IA. Mientras tanto, guardo tus fotos y las leo en cuanto esté puesta.</Aviso> },
@@ -84,6 +86,7 @@ export function Hoy({ abre }) {
       <Cabecera titulo={titulo} dato={di(dia, 'dia')} />
       <Nube />
       <MarcaTurno f={tn?.f ?? dia} />
+      {plan && <Tira />}
       {!enSala && !fi && h.length > 0 && faltanToques() && <TresToques alDejar={() => otraVez((n) => n + 1)} />}
       {fi ? <DiaDeFiesta fi={fi} key={dia} alAjustar={() => setFiestas(true)} /> : enSala ? <DiaDeTurno a={tn} /> : x ? <DiscoDia x={x} tipo={rojo === 'paso' ? 'lleno' : 'tinta'} alVer={() => setPaso(true)} /> : <Esfera puntos={sem.map((d) => d.letra)} hechos={dias7} toca={quedaHoy ? sem.findIndex((d) => d.hoy) : -1} n={faltan > 0 && !deHoy ? faltan : n} de={faltan > 0 && !deHoy ? 'por hacer' : `de ${meta}`} talla={350}
         dice={`Tu semana: ${dias7.length ? `has entrenado ${lista(dias7.map((i) => `el ${NOM[i]}`))}` : 'aún no has entrenado'}. ${n} de ${meta}`} />}
@@ -91,9 +94,9 @@ export function Hoy({ abre }) {
         {!fi && !x && <p>{frase}</p>}
         <PaseoEnMarcha />
         {rojo === 'noche' && cerrar}
-        {acciones}
+        {plan ? <PlanDeHoy medio={!!medio} foto={acciones} otras={otras} /> : acciones}
         {dieta.value && comidas.length > 0 && <div class="dos"><a class="boton borde" href="#/comida">{sig ? `${sig.nombre} ${sig.hora ?? ''}`.trim() : 'Tu comida'}</a><Boton tipo="borde" onClick={() => setHoja('antojo')}>Tengo antojo</Boton></div>}
-        {otras}
+        {!plan && otras}
         {x || fi ? <div class="dos">{paseo}<Boton tipo="borde" onClick={() => setSale(true)}>Me voy a salir</Boton></div> : paseo}
       </div>
       {fase() === 'mes' && <FrenteDeHoy alTenerGanas={() => setHoja('ganas')} alFumar={setFume} sueno={deSalud(dia).sueno ?? dias.value[dia]?.sueno} comida={sig && !fi ? conArticulo(sig.nombre) : null} entreno={quedaHoy} />}
@@ -105,10 +108,11 @@ export function Hoy({ abre }) {
       <ul class="filas">
         {dieta.value && comidas.length > 0 && <Fila href="#/comida" t={sig ? `Te quedan ${num(falta.kcal)} kcal` : fi ? 'Tu plan de hoy, hecho' : 'Comidas de hoy, hechas'} d={sig ? `${mayus(lista(pend.map((c) => c.nombre.toLowerCase())))}, con ${num(falta.p)} g de proteína` : 'Mira cómo ha quedado'} />}
         {nombreSalida() && <Fila hacer={() => setSale(true)} t={`Hoy sales: ${minus(nombreSalida())}`} d="Toca para cambiarlo o quitarlo" />}
+        {!nombreSalida() && salidaDe(dia) && !fi && <Fila hacer={() => setSale(true)} t={`Hoy tienes ${minus(nombreDeSalida(salidaDe(dia)))}`} d="Toca y preparamos el resto del día" />}
         {dieta.value && filaDePrevision()}
         <FilaDeCarta />
         {x && !ocupa() && <FilaDeBarra />}
-        {x && <Fila href="#/progreso/semana" t={`${n} de ${meta} entrenos esta semana`} d={frase} />}
+        {x && <Fila href={plan ? '#/hoy/semana' : '#/progreso/semana'} t={`${n} de ${meta} entrenos esta semana`} d={frase} />}
         <LineaDeFrente />
         {deAyer && <Fila hacer={() => setCierra(ayer)} t="Ayer se quedó sin cerrar" d={queCierra(ayer)} />}
         {verla && <Fila href={`#/progreso/semana/${pasada}`} hacer={() => localStorage.setItem('plan-semana-vista', pasada)} t="Tu semana pasada" d="Qué ha ido bien y qué cambiar" />}

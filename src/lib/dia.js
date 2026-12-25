@@ -7,13 +7,16 @@ import { hoy, lunes, suma } from './fechas.js'
 import { fiestaDe } from './fiestas.js'
 import { ocupa } from './frente.js'
 import { decidir } from './motor.js'
+import { maloDe, tocaHoy } from './plan.js'
 import { deSalud } from './salud.js'
 import { ahoraMismo, turnoDe } from './turno.js'
 
 export const ajuste = (f = hoy()) => dias.value[f]?.ajuste ?? {}
 export const ponAjuste = (c, f = hoy()) => guardarDia(f, { ajuste: { ...ajuste(f), ...c } })
 // Las molestias siguen hasta que digas que ya estás bien: al día siguiente no se da por hecho
-export function molesta(f = hoy()) { const x = Object.values(dias.value).filter((d) => d.fecha <= f && d.ajuste?.molesta != null).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]; return !!x?.ajuste.molesta }
+// «duele» es lo que se dice al no entrenar; lo demás, al andar
+export function molestia(f = hoy()) { const x = Object.values(dias.value).filter((d) => d.fecha <= f && d.ajuste?.molesta != null).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]; return x?.ajuste.molesta ? { f: x.fecha, que: x.ajuste.molesta } : null }
+export const molesta = (f = hoy()) => !!molestia(f)
 
 // ---------- Tres toques ----------
 // Con el estrés se cierran: es la marca de que están dados. Lo que se dijo por la mañana no se vuelve a preguntar por la noche
@@ -54,7 +57,7 @@ export function hoyMismo(f = hoy(), d = new Date()) {
   return {
     hora: h, exceso: excesoDe(f), plan: Math.round(c.meta.kcal), kg: perfil.value?.peso_kg ?? medidas.value.find((m) => m.kg)?.kg ?? null, pasos: pasosDeHoy(f), sueno: suenoTotal(f),
     entreno: ent.some(entrena), paseo: ent.filter((e) => !entrena(e)).reduce((s, e) => s + minutos(e), 0), turno, trabaja, noche: turno === 'noche' || turnoDe(suma(f, -1)) === 'noche',
-    ligera: ligeraDe(f), salida: a.salida ? Math.max(0, a.salida.kcal + (a.salida.ya ?? 0)) : 0, molesta: molesta(f), no: !!a.no, calla: !!fi || ocupa(f),
+    ligera: ligeraDe(f), salida: a.salida ? Math.max(0, a.salida.kcal + (a.salida.ya ?? 0)) : 0, molesta: molesta(f), no: !!a.no, calla: !!fi || ocupa(f) || maloDe(f), toca: tocaHoy(f),
   }
 }
 export const tuDia = (f = hoy()) => decidir(hoyMismo(f))

@@ -68,7 +68,7 @@ async def main():
         # 5. Los avisos pedidos solo para hoy. Con la hora de verdad
         ya=dt.datetime.now(); h=(ya-dt.timedelta(minutes=2)).strftime('%H:%M'); lejos='00:01' if ya.hour>2 else '23:50'; H0=F(ya.date())
         def pon(aj,antojo=True):
-            pide('/_poner',{'limpia':['dias','avisos_hechos','avisos'],'perfil':{'turnos':None,'fiestas':None,'frente':None,'regla':None,'avisos':{'si':True,'antojo':{'si':antojo,'h':h if antojo=='ya' else lejos},'paso':{'si':True,'h':h}}}}); pide('/_sembrar',{'dias':[{**dia(),'fecha':H0,'ajuste':aj}]}); ronda(); return sorted(x['que'] for x in pide('/_ver')['T']['avisos_hechos'])
+            pide('/_poner',{'limpia':['dias','avisos_hechos','avisos'],'perfil':{'turnos':None,'fiestas':None,'frente':None,'regla':None,'avisos':{'si':True,'antojo':{'si':antojo,'h':h if antojo=='ya' else lejos},'semana':{'si':False},'paso':{'si':True,'h':h}}}}); pide('/_sembrar',{'dias':[{**dia(),'fecha':H0,'ajuste':aj}]}); ronda(); return sorted(x['que'] for x in pide('/_ver')['T']['avisos_hechos'])
         if ya.hour or ya.minute>4:
             ve('sin pedir nada, solo el paso',pon({})==['paso']); ve('el de la siesta sale a su hora',pon({'siesta':{'fin':h}})==['paso','siesta']); ve('y el del antojo, aunque el de siempre esté apagado',pon({'antojo':h},False)==['antojo','paso']); ve('va en lugar del de siempre',pon({'antojo':lejos},'ya')==['paso']); q=pon({'siesta':{'fin':h},'antojo':h}); ve('como mucho dos con recomendación',q==['antojo','siesta'],q)
         ve('sin errores',not err,err); print(f'OK {ok} · MAL {mal}'); await b.close()

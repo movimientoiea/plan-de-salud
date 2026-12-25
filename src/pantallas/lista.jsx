@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { metaDe } from '../lib/plan.js'
 import { Boton, Cabecera, Fila, Hoja, Icono, ir } from '../piezas/basicas.jsx'
 import { Chispa, Peso } from '../piezas/marca.jsx'
 import { Cuerpo, Fotos } from './cuerpo.jsx'
@@ -6,7 +7,7 @@ import { DeComida, Semana } from './semana.jsx'
 import { Carta, LaBarra, TuContraTi } from './avance.jsx'
 import { Aprendido, Banco } from './ritmo.jsx'
 import { TIPOS, diasEntrenados, entrena, kcalDe, logros, marcas, minutos, musculos, racha, semanas } from '../lib/calculo.js'
-import { aMedias, hechos, medidas, perfil } from '../lib/datos.js'
+import { aMedias, hechos, medidas } from '../lib/datos.js'
 import { di, enLetra, hace, hoy, lunes, mayus, num, suma } from '../lib/fechas.js'
 
 const cuantos = (n) => `${n} ${n === 1 ? 'entreno' : 'entrenos'}`, paseos = (n) => `${n} ${n === 1 ? 'paseo' : 'paseos'}`,
@@ -56,8 +57,8 @@ export function Progreso({ parte, mas }) {
     </main>)
 }
 function DeEntreno() {
-  const h = hechos.value.filter(entrena), dia = hoy(), meta = perfil.value?.dias_semana || 3, r = racha(h, meta), diez = semanas(h, 10), n10 = diez.reduce((s, x) => s + x.entrenos.length, 0)
-  const lg = logros(h, medidas.value, meta), prox = lg.find((x) => !x.hecho)
+  const h = hechos.value.filter(entrena), dia = hoy(), meta = metaDe(lunes(dia)), r = racha(h, metaDe), diez = semanas(h, 10), n10 = diez.reduce((s, x) => s + x.entrenos.length, 0)
+  const lg = logros(h, medidas.value, metaDe), prox = lg.find((x) => !x.hecho)
   return (<>
     <div class="junto poco"><Cabecera titulo={!h.length ? 'Tu progreso' : r > 1 ? `${mayus(enLetra(r, true))} semanas completas` : r === 1 ? 'Una semana completa' : `Llevas ${diasEntrenados(h, lunes(dia), dia)} de ${meta} esta semana`} />
       <p>{!h.length ? 'Con tu primer entreno empiezo a contar tus semanas, tus músculos y tus marcas.' : `${cuantos(n10)} en diez semanas. Tu objetivo ${meta === 1 ? 'es un día' : `son ${enLetra(meta)} días`}.`}</p></div>

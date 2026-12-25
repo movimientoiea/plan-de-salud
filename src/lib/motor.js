@@ -26,14 +26,14 @@ export function topeDeAndar(d) {
   return { min, nota }
 }
 // d: hora (con decimales), exceso, plan (kcal del día), kg, pasos, sueno, entreno, paseo (minutos ya andados), turno, trabaja, noche (sale o entra de noche),
-// ligera ({ comida, kcal }: lo que baja otra opción de su misma dieta), salida (kcal previstas), molesta, no (hoy no), calla (fiesta o un frente abierto)
+// ligera ({ comida, kcal }: lo que baja otra opción de su misma dieta), salida (kcal previstas), molesta, no (hoy no), calla (fiesta, un frente abierto o malo), toca (hoy hay entreno puesto y sin hacer: por ir corto de pasos no se pide andar)
 export function decidir(d) {
   const R = REGLAS, pasos = [], notas = [], kcal = (m) => a10(gastaAndar(d.kg, m)), prevista = Math.max(0, d.salida ?? 0)
   const bruto = Math.max(d.exceso ?? 0, prevista), resta = Math.min(bruto, kcal(Math.min(R.tope, d.paseo ?? 0))), E = bruto - resta
   let cambio = 0, min = 0
   if (!d.no && !d.calla) {
     if (E >= R.desde && d.ligera && d.hora < R.cena) { cambio = Math.min(E, d.ligera.kcal); pasos.push({ que: 'ligera', comida: d.ligera.comida, kcal: -cambio }) }
-    const resto = E - cambio, porKcal = resto >= R.desde && d.kg ? resto / gastaAndar(d.kg, 1) : 0, porPasos = !d.entreno && d.pasos != null && d.pasos < R.suelo ? (R.suelo - d.pasos) / R.porMinuto : 0, quiere = Math.max(porKcal, porPasos)
+    const resto = E - cambio, porKcal = resto >= R.desde && d.kg ? resto / gastaAndar(d.kg, 1) : 0, porPasos = !d.entreno && !d.toca && d.pasos != null && d.pasos < R.suelo ? (R.suelo - d.pasos) / R.porMinuto : 0, quiere = Math.max(porKcal, porPasos)
     if (quiere > 0 && d.hora >= (prevista ? 10 : R.avisa) && d.hora < R.cierre) {
       const t = topeDeAndar(d); if (t.nota) notas.push(t.nota)
       if (t.min) { min = Math.min(t.min, Math.max(R.minimo, a5(quiere))); pasos.push({ que: 'andar', min, pasos: min * R.porMinuto, kcal: -kcal(min) }) }
