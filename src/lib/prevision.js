@@ -1,5 +1,5 @@
 // La previsión del antojo y «lo que he aprendido de ti»: cuentas sobre lo que has apuntado. Sin IA, y siempre como coincidencia, no como causa
-import { entrena } from './calculo.js'
+import { entrena, pasea } from './calculo.js'
 import { dias, hechos } from './datos.js'
 import { suenoDe, tocado } from './dia.js'
 import { hoy, suma } from './fechas.js'
@@ -11,7 +11,7 @@ import { turnoDe } from './turno.js'
 export const DIAS = 28, ANTOJOS = 8, PROBABLE = .3
 const PICA = 6.5, hora = (a) => +a.h.slice(0, 2)
 const antojosDe = (f) => (dias.value[f]?.antojos ?? []).filter((a) => /^\d\d:\d\d$/.test(a.h ?? ''))
-const ent = (f, si) => hechos.value.some((e) => e.fecha === f && entrena(e) === si)
+const ent = (f, si) => hechos.value.some((e) => e.fecha === f && (si ? entrena(e) : pasea(e)))
 // Los días con algo apuntado de los tres últimos meses. Los de fiesta no cuentan
 const validos = (dia) => Array.from({ length: 90 }, (_, i) => suma(dia, -i - 1)).filter((f) => dias.value[f] && !fiestaDe(f) && (antojosDe(f).length || tocado(f) || cerrado(f) || comido(f)))
 const RASGOS = {

@@ -1,7 +1,7 @@
 // «Carga la barra»: cada cosa hecha suma kilos. Sale siempre de lo apuntado, sin guardar nada aparte, y los kilos no se restan nunca.
 // Suma lo que se hace y se apunta, no comer menos ni pesar menos: un exceso apuntado vale lo mismo que un día de plan
 import { computed } from '@preact/signals'
-import { entrena } from './calculo.js'
+import { entrena, pasea } from './calculo.js'
 import { dias, hechos } from './datos.js'
 import { molesta, pasosDeHoy, tocado } from './dia.js'
 import { hoy, lunes, suma } from './fechas.js'
@@ -14,14 +14,14 @@ export const POR_NIVEL = 300, COMODINES = 2, PREMIO = { semana: 20, reto: 30 }
 const COSAS = [
   ['toques', 'Tres toques', 'Al levantarte', 5, tocado],
   ['comida', 'Comida apuntada', 'Dentro o fuera del plan, vale igual', 10, (f) => !!comido(f)],
-  ['entreno', 'Entreno', 'Tu tabla del día', 20, (f, ent) => ent.some(entrena)],
+  ['entreno', 'Entreno', 'Tu tabla o tu deporte del día', 20, (f, ent) => ent.some(entrena)],
   ['pasos', '7.000 pasos', 'Con 10.000, otros 5', 5, (f) => (pasosDeHoy(f) ?? 0) >= 7000],
   ['mas', '10.000 pasos', 'El extra', 5, (f) => (pasosDeHoy(f) ?? 0) >= 10000],
   ['cierre', 'Cierre del día', 'Un momento, por la noche', 5, cerrado],
 ]
 // Un reto por semana, desde el segundo nivel. Los de andar no salen si ha habido molestias
 const RETOS = [
-  { t: 'Tres paseos antes del lunes', meta: 3, andar: true, van: (d) => d.ent.filter((e) => !entrena(e)).length },
+  { t: 'Tres paseos antes del lunes', meta: 3, andar: true, van: (d) => d.ent.filter(pasea).length },
   { t: 'Cinco mañanas con tus tres toques', meta: 5, van: (d) => +d.hay.toques },
   { t: 'Tres días de 7.000 pasos', meta: 3, andar: true, van: (d) => +d.hay.pasos },
   { t: 'Cierra el día cuatro noches', meta: 4, van: (d) => +d.hay.cierre },

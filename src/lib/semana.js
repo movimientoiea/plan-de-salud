@@ -2,7 +2,7 @@
 import { deSalud } from './salud.js'
 import { TURNOS, sigueElDia, turnoDe } from './turno.js'
 import { cuentas, limpio } from '../pantallas/comida.jsx'
-import { diasEntrenados, entrena, kcalDe, minutos } from './calculo.js'
+import { diasEntrenados, entrena, kcalDe, minutos, pasea } from './calculo.js'
 import { nutre } from './alimentos.js'
 import { dias, hechos, medidas, perfil, platos } from './datos.js'
 import { dias as entre, hoy, lunes, suma } from './fechas.js'
@@ -35,7 +35,7 @@ function cambioPeso(l, fin) {
   return x.length > 1 && y.length > 1 ? { v: r1(media(x)), dif: r1(media(x) - media(y)), desde: suma(l, -7), media: true } : cambio('kg', l, fin)
 }
 export function semanaDe(l) {
-  const ds = [0, 1, 2, 3, 4, 5, 6].map((i) => suma(l, i)), fin = ds[6], todo = hechos.value.filter((e) => e.fecha >= l && e.fecha <= fin), ent = todo.filter(entrena), and = todo.filter((e) => !entrena(e)), co = ds.map(comido).filter(Boolean), sabidos = co.filter((d) => d.entero && !d.libre)
+  const ds = [0, 1, 2, 3, 4, 5, 6].map((i) => suma(l, i)), fin = ds[6], todo = hechos.value.filter((e) => e.fecha >= l && e.fecha <= fin), ent = todo.filter(entrena), and = todo.filter(pasea), co = ds.map(comido).filter(Boolean), sabidos = co.filter((d) => d.entero && !d.libre)
   const an = ds.flatMap((f) => dias.value[f]?.antojos ?? []), cer = an.filter((x) => x.fin), hab = Object.fromEntries(HABITOS.map((k) => [k, r1(media(ds.map((f) => dias.value[f]?.[k])))]))
   return {
     l, fin, dias: ds, entrenos: { n: diasEntrenados(ent, l, fin), min: ent.reduce((s, e) => s + minutos(e), 0), kcal: ent.reduce((s, e) => s + kcalDe(e), 0), esfuerzo: r1(media(ent.map((e) => e.esfuerzo))), l: todo },

@@ -1,12 +1,12 @@
 // Lo de hoy, junto: comida, pasos, sueño, entreno y turno. De aquí cuelgan «Tu día», «El siguiente paso» y «Me voy a salir»
 import { cuentas } from '../pantallas/comida.jsx'
 import { nutre } from './alimentos.js'
-import { entrena, minutos } from './calculo.js'
+import { minutos, pasea } from './calculo.js'
 import { dias, guardarDia, hechos, medidas, perfil } from './datos.js'
 import { hoy, lunes, suma } from './fechas.js'
 import { fiestaDe } from './fiestas.js'
 import { ocupa } from './frente.js'
-import { decidir } from './motor.js'
+import { decidir, fundido } from './motor.js'
 import { maloDe, tocaHoy } from './plan.js'
 import { deSalud } from './salud.js'
 import { ahoraMismo, turnoDe } from './turno.js'
@@ -56,7 +56,7 @@ export function hoyMismo(f = hoy(), d = new Date()) {
   const trabaja = turno === 'noche' ? h >= 20 || t?.f !== f : turno === 'dia' && h >= 8 && h < 20
   return {
     hora: h, exceso: excesoDe(f), plan: Math.round(c.meta.kcal), kg: perfil.value?.peso_kg ?? medidas.value.find((m) => m.kg)?.kg ?? null, pasos: pasosDeHoy(f), sueno: suenoTotal(f),
-    entreno: ent.some(entrena), paseo: ent.filter((e) => !entrena(e)).reduce((s, e) => s + minutos(e), 0), turno, trabaja, noche: turno === 'noche' || turnoDe(suma(f, -1)) === 'noche',
+    entreno: ent.some((e) => !pasea(e)), fundido: ent.some(fundido), paseo: ent.filter(pasea).reduce((s, e) => s + minutos(e), 0), turno, trabaja, noche: turno === 'noche' || turnoDe(suma(f, -1)) === 'noche',
     ligera: ligeraDe(f), salida: a.salida ? Math.max(0, a.salida.kcal + (a.salida.ya ?? 0)) : 0, molesta: molesta(f), no: !!a.no, calla: !!fi || ocupa(f) || maloDe(f), toca: tocaHoy(f),
   }
 }

@@ -1,7 +1,7 @@
 import { render } from 'preact'
 import { useEffect } from 'preact/hooks'
 import { effect, signal, untracked } from '@preact/signals'
-import { Icono, ir, ruta } from './piezas/basicas.jsx'
+import { Icono, ir, propone, ruta, sePropone } from './piezas/basicas.jsx'
 import { Espera } from './piezas/marca.jsx'
 import { bajadas, arrancar, deEnlace, listo, perfil, primeraBajada, quien, recuperando, sinc, toast } from './lib/datos.js'
 import { TuSemana } from './pantallas/plan.jsx'
@@ -14,6 +14,7 @@ import { Comida, Dieta, Dietas } from './pantallas/comida.jsx'
 import { Plato } from './pantallas/plato.jsx'
 import { Preguntar } from './pantallas/quecomo.jsx'
 import { Camara } from './pantallas/camara.jsx'
+import { HojaMejora, Propuestas } from './pantallas/mejoras.jsx'
 import { Copia } from './pantallas/copia.jsx'
 import { repasarAvisos } from './lib/avisos.js'
 import { Suplementos } from './pantallas/suplementos.jsx'
@@ -33,6 +34,8 @@ const MENU = [['/hoy', 'hoy', 'Hoy'], ['/entrenos', 'barra', 'Entrenos'], ['/com
 function App() {
   const r = ruta.value, [, a, b, c] = r.split('/')
   useEffect(() => { document.querySelector('main h1')?.setAttribute('tabindex', '-1') }, [r])
+  const puede = listo.value && !recuperando.value && !!quien.value && a !== 'alta' && a !== 'respira' && !!perfil.value?.peso_kg
+  useEffect(() => { sePropone.value = puede; propone.value = null }, [puede, r])
   if (!listo.value) return null
   if (recuperando.value) return <><Clave /><Toast /></>
   if (a === 'alta' && b) return <Puerta codigo={b} key="alta" />
@@ -43,8 +46,9 @@ function App() {
   }
   const dentro = a === 'entreno' || a === 'respira'
   return (<>
-    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida abre={b === 'abre' ? decodeURIComponent(c ?? '') : null} key={b} />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : a === 'hoy' && b === 'cuadrante' ? <Cuadrante /> : <Hoy abre={a === 'hoy' && b !== 'dia' ? b : null} todo={b === 'dia'} />}
+    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida abre={b === 'abre' ? decodeURIComponent(c ?? '') : null} key={b} />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'propuestas' ? <Propuestas id={c} key={r} /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : a === 'hoy' && b === 'cuadrante' ? <Cuadrante /> : <Hoy abre={a === 'hoy' && b !== 'dia' ? b : null} todo={b === 'dia'} />}
     {!dentro && <nav class="menu" aria-label="Secciones">{MENU.map(([h, i, t]) => { const si = r.startsWith(h); return <a key={h} href={'#' + h} class={si ? 'si' : ''} aria-current={si ? 'page' : undefined}><Icono n={i} /><span>{t}</span></a> })}</nav>}
+    <HojaMejora />
     <Toast dentro={dentro} />
   </>)
 }

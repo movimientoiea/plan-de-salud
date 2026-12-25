@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { Aviso, Boton, BotonFoto, Cabecera, Campo, Fichas, Hoja, Icono, ir } from '../piezas/basicas.jsx'
+import { Aviso, Boton, BotonFoto, Cabecera, Campo, Fichas, Hoja, Icono, Proponer, ir } from '../piezas/basicas.jsx'
 import { Chispa, Cifra, Espera } from '../piezas/marca.jsx'
 import { avisar, guardar, guardarMedida, guardarRetrato, medidas, perfil, retratoDe, retratos } from '../lib/datos.js'
 import { di, dias, enLetra, hace, hoy, iso, leerNum, mayus, num } from '../lib/fechas.js'
@@ -69,6 +69,7 @@ export function Cuerpo() {
       <ul class="filas">{l.map((x) => { const d = dif(x.s); return <li key={x.k}><button type="button" class="con-linea" onClick={() => setVe(x.k)}><span><b>{x.t}</b><small>{x.s.length > 1 ? `De ${num(x.s[0].v, 1)} a ${num(x.s.at(-1).v, 1)}` : mayus(hace(dias(x.s[0].fecha, hoy())))}</small></span><Chispa v={x.s.slice(-20).map((y) => y.v)} /><span class="dato">{num(x.s.at(-1).v, 1)} {x.u}{d !== null && <small>{d === 0 ? 'Igual' : `${d > 0 ? '+' : '−'}${num(Math.abs(d), 1)}`}</small>}</span></button></li> })}</ul></section> })}
     {!p.altura_cm && m.some((x) => x.cuello && x.cintura) && <Aviso icono="bascula" accion="Poner mi altura" hacer={() => ir('/yo')}>Con tu altura te calculo la grasa con la cinta, que es más de fiar que la de la báscula.</Aviso>}
     <Boton tipo="borde" onClick={() => setAbre('completa')}>Hacer la revisión completa</Boton>
+    {kg.length > 0 && <Proponer texto />}
     <Hoja titulo={abre === 'corta' ? 'Peso y cintura' : 'Tus medidas de hoy'} abierta={!!abre} alCerrar={() => setAbre(null)}>{abre && <Medirse corta={abre === 'corta'} completa={abre === 'completa'} alAcabar={() => setAbre(null)} />}</Hoja>
     <Hoja titulo={ve ? filas.find((x) => x.k === ve)?.t ?? '' : ''} abierta={!!ve} alCerrar={() => setVe(null)}>{ve && <Detalle k={ve} />}</Hoja>
   </>)

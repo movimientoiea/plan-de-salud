@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Avisos, Boton, BotonFoto, Cabecera, Campo, Fichas, Fila, Hoja, Icono, ir, useReloj } from '../piezas/basicas.jsx'
 import { Esfera } from '../piezas/marca.jsx'
 import { DE_TABLA, TIPOS, entrena, kcalDe, minutos, musculos, ritmoDe, semana } from '../lib/calculo.js'
+import { RITMOS as NIVELES, nivelDe } from '../lib/deportes.js'
 import { esIphone, instalada } from '../lib/avisos.js'
 import { aMedias, avisar, dias, dieta, guardar, hechos, ia, medidas, nuevoEntreno, primeraBajada, retratos, semanas, sinc, cola } from '../lib/datos.js'
 import { cuando, di, enLetra, hace, hoy, lista, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
@@ -11,6 +12,8 @@ import { Dia, deDia } from '../piezas/dia.jsx'
 import { Medirse } from './cuerpo.jsx'
 import { HojasDeComida, conArticulo, cuentas, useAntojo } from './comida.jsx'
 import { HojaPaseo } from './paseo.jsx'
+import { propuestaHecha } from './mejoras.jsx'
+import { HojaDeporte } from './deporte.jsx'
 import { platosAMedias } from './plato.jsx'
 import { Cierre, loQueCambia } from './semana.jsx'
 import { diceBalance, enFiestas, fiestaDe, tocaPesarse } from '../lib/fiestas.js'
@@ -43,7 +46,7 @@ export async function conFoto(archivo) {
 export function Hoy({ abre, todo: entero }) {
   useReloj(30000)
   const tn = ahoraMismo(), enSala = conReloj(tn), [cambiaHoy, setCambia] = useState(false), [elegido, setElegido] = useState(null), [apunta, setApunta] = useState(false)
-  const [escribe, setEscribe] = useState(false), [pesa, setPesa] = useState(false), [otro, setOtro] = useState(false), [hoja, setHoja] = useState(null), [cierra, setCierra] = useState(null), [fiestas, setFiestas] = useState(false), [fume, setFume] = useState(null), [anda, setAnda] = useState(false), [paso, setPaso] = useState(false), [sale, setSale] = useState(false), [, otraVez] = useState(0)
+  const [escribe, setEscribe] = useState(false), [pesa, setPesa] = useState(false), [otro, setOtro] = useState(false), [hoja, setHoja] = useState(null), [cierra, setCierra] = useState(null), [fiestas, setFiestas] = useState(false), [fume, setFume] = useState(null), [anda, setAnda] = useState(false), [juega, setJuega] = useState(false), [paso, setPaso] = useState(false), [sale, setSale] = useState(false), [, otraVez] = useState(0)
   const [sinIcono, setSinIcono] = useState(() => esIphone && !instalada() && !localStorage.getItem('plan-sin-icono'))
   const todo = hechos.value, h = todo.filter(entrena), dia = hoy(), sem = semana(h), n = sem.filter((d) => d.n).length, meta = metaDe(lunes(dia)), plan = h.length > 0 ? diaDePlan(dia) : null, toca = tocaHoy(dia), malo = maloDe(dia)
   const medio = aMedias.value[0], deHoy = h.find((e) => e.fecha === dia), ultimos = todo.filter((e, i) => !i || (e.fecha === dia && todo[0].fecha === dia)), peso = medidas.value.find((m) => m.kg && m.origen !== 'salud') ?? medidas.value.find((m) => m.kg)
@@ -85,7 +88,7 @@ export function Hoy({ abre, todo: entero }) {
   const dias7 = sem.map((d, i) => d.n ? i : -1).filter((i) => i >= 0), NOM = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
   // Siempre en este orden, y solo el primero desplegado
   const deFiestas = avisosDeFiestas({ alAjustar: () => setFiestas(true), alPesarse: () => setPesa(true) }), avisos = [
-    dieta.value && antojo, invitaARespirar(), conMolestias(), x && !ocupa() && nivel && { k: 'nivel', t: `Nivel ${nivel}`, d: 'Un disco nuevo', v: <section class="medio"><h2>Has subido al nivel {nivel}</h2><p>Tu disco lleva una marca más.</p><Boton tipo="tinta" icono="barra" onClick={() => ir('/progreso/barra')}>Verlo</Boton></section> }, h.length > 0 && !medio && invitaASemana(() => otraVez((n) => n + 1)), ...deFiestas.filter((x) => x.k !== 'fiestas'),
+    propuestaHecha(), dieta.value && antojo, invitaARespirar(), conMolestias(), x && !ocupa() && nivel && { k: 'nivel', t: `Nivel ${nivel}`, d: 'Un disco nuevo', v: <section class="medio"><h2>Has subido al nivel {nivel}</h2><p>Tu disco lleva una marca más.</p><Boton tipo="tinta" icono="barra" onClick={() => ir('/progreso/barra')}>Verlo</Boton></section> }, h.length > 0 && !medio && invitaASemana(() => otraVez((n) => n + 1)), ...deFiestas.filter((x) => x.k !== 'fiestas'),
     cerrar && rojo !== 'noche' && { k: 'cerrar', t: repasa ? `Tu repaso ${repaso().nombre}` : 'Cierra el día', d: repasa ? 'Un minuto' : queCierra(dia), v: cerrar },
     ...platosAMedias(dia), ...deAnoche(), copiaParada(),
     ia.value && !ia.value.clave && { k: 'clave', t: 'Falta la clave de la IA', d: 'Mientras tanto, guardo tus fotos', v: <Aviso tono="ojo" icono="candado">Falta la clave de la IA. Mientras tanto, guardo tus fotos y las leo en cuanto esté puesta.</Aviso> },
@@ -102,6 +105,7 @@ export function Hoy({ abre, todo: entero }) {
       {x && <SiguientePaso x={x} abierta={paso} alCerrar={deja(() => setPaso(false))} />}
       <MeVoyASalir abierta={sale} alCerrar={() => setSale(false)} />
       <HojaPaseo abierta={anda} alCerrar={() => setAnda(false)} />
+      <HojaDeporte abierta={juega} alCerrar={() => setJuega(false)} alAndar={() => { setJuega(false); setAnda(true) }} />
       <Hoja titulo="Modo Navidad" abierta={fiestas} alCerrar={() => setFiestas(false)}>{fiestas && <AjustesFiestas alAcabar={() => setFiestas(false)} />}</Hoja>
       <Hoja titulo="Peso y cintura" abierta={pesa} alCerrar={deja(() => setPesa(false))}><Medirse corta alAcabar={deja(() => setPesa(false))} /></Hoja>
   </>
@@ -129,7 +133,7 @@ export function Hoy({ abre, todo: entero }) {
         {salidasDe(dia).length > 0 && <Fila hacer={() => setSale(true)} t={nombreSalida() ? `Hoy sales: ${minus(nombreSalida())}` : `Hoy tienes ${minus(nombreDeSalidas(salidasDe(dia)))}`} d={nombreSalida() ? 'Toca para cambiarlo o quitarlo' : 'Toca y preparamos el resto del día'} />}
         <Fila href="#/hoy/dia" t="Todo lo de hoy" d="Cómo vas, tu entrenador y lo apuntado" />
       </ul>
-      <Apuntar abierta={apunta} alCerrar={() => setApunta(false)} conFoto={conFoto} hacer={{ antojo: dieta.value && (() => setHoja('antojo')), plato: dieta.value && (() => ir('/comida')), escribe: () => setEscribe(true), anda: () => setAnda(true), sale: x && (() => setSale(true)), pesa: () => setPesa(true) }} />
+      <Apuntar abierta={apunta} alCerrar={() => setApunta(false)} conFoto={conFoto} hacer={{ antojo: dieta.value && (() => setHoja('antojo')), plato: dieta.value && (() => ir('/comida')), escribe: () => setEscribe(true), juega: () => setJuega(true), anda: () => setAnda(true), sale: x && (() => setSale(true)), pesa: () => setPesa(true) }} />
       {hojas}
     </main>)
   }
@@ -152,6 +156,7 @@ export function Hoy({ abre, todo: entero }) {
         {!plan && otras}
         {!plan && h.length > 0 && !medio && <Boton tipo="texto medio-c" onClick={() => setCambia(true)}>Ha cambiado algo hoy</Boton>}
         {x || fi ? <div class="dos">{paseo}<Boton tipo="borde" onClick={() => setSale(true)}>Me voy a salir</Boton></div> : paseo}
+        <Boton tipo="borde" onClick={() => setJuega(true)}>He hecho deporte</Boton>
       </div>
       {fase() === 'mes' && <FrenteDeHoy alTenerGanas={() => setHoja('ganas')} alFumar={setFume} sueno={deSalud(dia).sueno ?? dias.value[dia]?.sueno} comida={sig && !fi ? conArticulo(sig.nombre) : null} entreno={quedaHoy} />}
       {!enSala && x && <Entrenador />}
@@ -171,7 +176,7 @@ export function Hoy({ abre, todo: entero }) {
         {deAyer && <Fila hacer={() => setCierra(ayer)} t="Ayer se quedó sin cerrar" d={queCierra(ayer)} />}
         {verla && <Fila href={`#/progreso/semana/${pasada}`} hacer={() => localStorage.setItem('plan-semana-vista', pasada)} t="Tu semana pasada" d="Qué ha ido bien y qué cambiar" />}
         {cambio && <Fila href={`#/progreso/semana/${cambio.l}`} t={cambio.que} d="Lo que cambias esta semana" />}
-        {ultimos.map((e) => <Fila key={e.id} href={`#/entreno/${e.id}`} t={`${mayus(cuando(e.fecha))}, ${nombre(e)}`} d={`${minutos(e)} minutos, ${entrena(e) ? `esfuerzo ${e.esfuerzo}` : minus(ritmoDe(e).t)}`} b={`${num(kcalDe(e))} kcal`} />)}
+        {ultimos.map((e) => <Fila key={e.id} href={`#/entreno/${e.id}`} t={`${mayus(cuando(e.fecha))}, ${nombre(e)}`} d={`${minutos(e)} minutos, ${e.tipo === 'deporte' ? minus(NIVELES[nivelDe(e.esfuerzo)].t) : entrena(e) ? `esfuerzo ${e.esfuerzo}` : minus(ritmoDe(e).t)}`} b={`${num(kcalDe(e))} kcal`} />)}
         {olvidado && <Fila href="#/progreso/entreno" t={mayus(olvidado.grupo)} d="El músculo que más tiempo lleva parado" b={`${olvidado.dias} días`} />}
         <LineaDeFiestas alAjustar={() => setFiestas(true)} />
         <Fila hacer={() => setPesa(true)} t="Peso y cintura" d={!peso ? 'Con tu peso calculo tus calorías' : debe ? `Toca medirse: la última vez, ${hace(diasDesde(peso.fecha))}` : tocaPesarse() && hora >= 15 ? 'Mañana toca pesarse, en ayunas' : (enFiestas() && diceBalance()) || (peso.fecha === suma(dia, -6) ? 'Toca mañana' : `Toca el ${di(suma(peso.fecha, 7), 'dia').split(' ')[0]}${peso.fecha === dia ? ' que viene' : ''}`)} />

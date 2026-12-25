@@ -9,6 +9,7 @@ export const volver = (r = '/hoy') => { if (history.length > 1) history.back(); 
 
 // ---------- Iconos ----------
 const I = {
+  idea: 'M4 5h16v11.500H11L6.500 20.500V16.500H4zM12 8v5.500M9.250 10.750h5.500',
   hoy: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M12 3v5',
   barra: 'M3 12h18M7 7v10M17 7v10', plato: 'M4 11h16a8 8 0 0 1-16 0zM9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4', progreso: 'M4 19l5-6 4 3 7-9M20 7v5M20 7h-5', yo: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4.500 20.500c1-4.500 4-6 7.500-6s6.500 1.500 7.500 6',
   camara: 'M3 8h4l2-3h6l2 3h4v11H3zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0',
@@ -32,10 +33,22 @@ export function BotonFoto({ children, tipo = 'lleno', icono = 'camara', camara, 
       <input type="file" accept="image/*" capture={camara ? 'environment' : undefined} multiple={varias} onChange={(e) => { const f = [...(e.currentTarget.files || [])]; e.currentTarget.value = ''; if (f.length) alElegir(varias ? f : f[0]) }} />
     </label>)
 }
+// Proponer una mejora, desde cualquier pantalla. La hoja la pinta main.jsx; antes de entrar no hay
+export const propone = signal(null), sePropone = signal(false)
+const SITIO = { hoy: 'Hoy', entreno: 'Entreno', comida: 'Comida', cuerpo: 'Progreso', plan: 'Tu semana', suplementos: 'Suplementos', yo: 'Yo', otra: 'Toda la app' }
+export const SECCIONES = Object.entries(SITIO)
+// De la ruta solo sale la sección y el nombre de la pantalla: nunca el título ni la dirección entera, que pueden llevar algo tuyo
+export function dondeEstoy(r = ruta.value) {
+  const [, a = 'hoy', b = ''] = r.split('/'), s = a === 'hoy' ? ['semana', 'cuadrante'].includes(b) ? 'plan' : 'hoy' : a === 'entrenos' || a === 'entreno' ? 'entreno' : a === 'comida' ? b === 'suplementos' ? b : a : a === 'progreso' ? 'cuerpo' : a === 'yo' ? 'yo' : 'otra'
+  const pantalla = (/^[a-z]{1,20}$/.test(b) && !['abre', 'frente'].includes(b) ? `${a}/${b}` : a)
+  return { seccion: s, pantalla: /^[a-z]{1,20}(\/[a-z]{1,20})?$/.test(pantalla) ? pantalla : 'otra' }
+}
+export const Proponer = ({ texto }) => { if (!sePropone.value) return null; const abre = () => { propone.value = dondeEstoy() }
+  return texto ? <button type="button" class="enlace propon-pie" onClick={abre}><Icono n="idea" t={22} /> Proponer una mejora</button> : <button type="button" class="redondo propon" aria-label={`Proponer una mejora en ${SITIO[dondeEstoy().seccion]}`} onClick={abre}><Icono n="idea" t={26} /></button> }
 export const Cabecera = ({ titulo, atras, dato, children }) => (
   <header class={`cabecera ${atras ? 'con-atras' : ''}`}>
     {atras && <button type="button" class="redondo" aria-label="Volver" onClick={() => typeof atras === 'function' ? atras() : volver(atras)}><Icono n="atras" /></button>}
-    <h1>{titulo}</h1>{dato && <span class="dato-cab">{dato}</span>}{children}
+    <h1>{titulo}</h1>{dato && <span class="dato-cab">{dato}</span>}{children}<Proponer />
   </header>)
 export const Aviso = ({ tono = 'info', icono, children, accion, hacer }) => (
   <div class={`aviso ${tono}`}>{icono && <Icono n={icono} />}<div><p>{children}</p>{accion && <button type="button" class="enlace" onClick={hacer}>{accion}</button>}</div></div>)

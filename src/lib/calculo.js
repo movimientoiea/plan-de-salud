@@ -1,8 +1,9 @@
+import { de, gasta, minutosOMS, nivelDe, otro } from './deportes.js'
 import { hoy, lunes, suma, dias } from './fechas.js'
 
-export const TIPOS = { fuerza: 'Fuerza', circuito: 'Circuito', mixto: 'Mixto', cardio: 'Cardio', movilidad: 'Movilidad', andar: 'Paseo' }
-// Lo que se puede elegir para una tabla. Andar va aparte: se apunta con minutos y ritmo
-export const DE_TABLA = Object.entries(TIPOS).filter(([k]) => k !== 'andar')
+export const TIPOS = { fuerza: 'Fuerza', circuito: 'Circuito', mixto: 'Mixto', cardio: 'Cardio', movilidad: 'Movilidad', andar: 'Paseo', deporte: 'Deporte' }
+// Lo que se puede elegir para una tabla. Andar y los deportes van aparte: se apuntan con minutos y ritmo
+export const DE_TABLA = Object.entries(TIPOS).filter(([k]) => k !== 'andar' && k !== 'deporte')
 // MET según el esfuerzo (4, 7 y 9). Compendio de Actividad Física para adultos, 2024: pesas 3,5 / 5 / 6; circuito 3,5 / 5 / 7,5;
 // elíptica y remo 5 / 7,3 / 9; estiramientos y pilates 2,3 / 2,8. «Mixto» es la media de pesas y circuito.
 const MET = { fuerza: [3.5, 5, 6], circuito: [3.5, 5, 7.5], mixto: [3.5, 5, 6.75], cardio: [5, 7.3, 9], movilidad: [2.3, 2.6, 2.8] }
@@ -13,21 +14,31 @@ export const RITMOS = [
   { k: 'vivo', t: 'Rápido', d: 'Andando para hacer ejercicio. Hablar ya cuesta un poco.', e: 6, met: 4.8 },
 ]
 export const ritmoDe = (e) => RITMOS.findLast((x) => (e.esfuerzo || 0) >= x.e) ?? RITMOS[0]
-// Un paseo suma minutos y calorías, pero no gasta uno de tus días de entreno: ni el objetivo, ni la racha, ni los logros
-export const entrena = (e) => e.tipo !== 'andar'
+// Un paseo suma minutos y calorías, pero no gasta uno de tus días de entreno: ni el objetivo, ni la racha, ni los logros. De un deporte se dice al apuntarlo
+export const pasea = (e) => e.tipo === 'andar'
+export const entrena = (e) => !pasea(e) && e.cuenta !== false
+export const esFuerza = (e) => ['fuerza', 'circuito', 'mixto'].includes(e.tipo)
+export const deporteDe = (e) => de(e.deporte) ?? otro(e.titulo || TIPOS.deporte)
 export function met(tipo, e) {
   if (tipo === 'andar') return ritmoDe({ esfuerzo: e }).met
   const [a, b, c] = MET[tipo] ?? MET.fuerza
   return e <= 4 ? a : e <= 7 ? a + (b - a) * (e - 4) / 3 : e < 9 ? b + (c - b) * (e - 7) / 2 : c
 }
 // Calorías de más por entrenar: se resta 1 MET, que es lo que gastarías igualmente en reposo.
-export function calorias({ tipo, esfuerzo, calentamiento_min = 0, tabla_min = 0, peso_kg }) {
+export function calorias({ tipo, esfuerzo, calentamiento_min = 0, tabla_min = 0, peso_kg, deporte, km }) {
   if (!peso_kg || !esfuerzo) return null
+  if (tipo === 'deporte') return gasta(deporteDe({ deporte }), nivelDe(esfuerzo), tabla_min, peso_kg, { km })
   const x = (2.5 * peso_kg * (calentamiento_min || 0) + (met(tipo, esfuerzo) - 1) * peso_kg * (tabla_min || 0)) / 60
   const r5 = (n) => Math.round(n / 5) * 5
   return { kcal: Math.round(x), min: r5(x * 0.8), max: r5(x * 1.2) }
 }
 export const minutos = (e) => (e.calentamiento_min || 0) + (e.tabla_min || 0)
+// Minutos para los 150 de la semana (OMS): lo fuerte, desde 6 MET, cuenta doble. Las pesas no entran: van en tus días de fuerza
+export function moverse(e) {
+  if (e.tipo === 'deporte') return minutosOMS(deporteDe(e), nivelDe(e.esfuerzo), e.tabla_min || 0, { km: e.km })
+  if (!['andar', 'cardio', 'circuito'].includes(e.tipo)) return 0
+  const m = met(e.tipo, e.esfuerzo || 1); return m >= 6 ? (e.tabla_min || 0) * 2 : m >= 3 ? e.tabla_min || 0 : 0
+}
 export const kcalDe = (e) => e.kcal_reloj ?? e.kcal ?? 0
 export const carga = (e) => minutos(e) * (e.esfuerzo || 0)
 export const banda = (n) => n >= 9 ? 'rojo' : n >= 7 ? 'azul' : n >= 5 ? 'ambar' : 'verde'

@@ -11,9 +11,12 @@ export const REGLAS = {
 const a5 = (n) => Math.ceil(n / 5) * 5, a10 = (n) => Math.round(n / 10) * 10
 export const gastaAndar = (kg, min) => kg ? (REGLAS.met - 1) * kg / 60 * (1 - REGLAS.ahorra) * min : 0
 
+// Un deporte fuerte y largo, de 6 MET o más y 40 minutos o más, ya deja las piernas y el día servidos. El MET sale de lo que se guardó
+export const fundido = (e) => e.tipo === 'deporte' && e.tabla_min >= 40 && e.kcal > 0 && e.peso_kg > 0 && 1 + e.kcal * 60 / (e.peso_kg * e.tabla_min) >= 5.95
 // Cuánto se puede proponer andar hoy, y por qué menos. Cero es que no se propone
 export function topeDeAndar(d) {
   if (d.molesta) return { min: 0, nota: 'Con molestias al andar no te propongo salir.' }
+  if (d.fundido) return { min: 0, nota: 'Hoy ya te has movido de sobra: no te propongo andar.' }
   if (d.paseo > 0) return { min: 0, nota: 'Ya has salido a andar: por hoy no te pido más.' }
   if (d.pasos >= REGLAS.meta) return { min: 0, nota: `Ya has pasado de ${REGLAS.meta / 1000}.000 pasos: no hace falta más.` }
   const l = [[REGLAS.tope, '']]
@@ -25,7 +28,7 @@ export function topeDeAndar(d) {
   const [min, nota] = l.sort((a, b) => a[0] - b[0])[0]
   return { min, nota }
 }
-// d: hora (con decimales), exceso, plan (kcal del día), kg, pasos, sueno, entreno, paseo (minutos ya andados), turno, trabaja, noche (sale o entra de noche),
+// d: hora (con decimales), exceso, plan (kcal del día), kg, pasos, sueno, entreno, fundido (un deporte fuerte y largo), paseo (minutos ya andados), turno, trabaja, noche (sale o entra de noche),
 // ligera ({ comida, kcal }: lo que baja otra opción de su misma dieta), salida (kcal previstas), molesta, no (hoy no), calla (fiesta, un frente abierto o malo), toca (hoy hay entreno puesto y sin hacer: por ir corto de pasos no se pide andar)
 export function decidir(d) {
   const R = REGLAS, pasos = [], notas = [], kcal = (m) => a10(gastaAndar(d.kg, m)), prevista = Math.max(0, d.salida ?? 0)

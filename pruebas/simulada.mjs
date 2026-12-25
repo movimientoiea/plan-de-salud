@@ -5,7 +5,7 @@ import { createHash, randomUUID, webcrypto as wc } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 
-const SERVICIO = 'servicio', T = { invitaciones: [], perfil: [], entrenos: [], medidas: [], retratos: [], dietas: [], dias: [], gasto_ia: [], semanas: [], platos: [], avisos: [], avisos_hechos: [], copias: [], salud: [], llaves: [] }, claves = { ronda: 'ronda-de-prueba' }, usuarios = [], fotos = new Map(), fechas = new Map(), modo = { clave: true, ia: 'bien', lento: 600 }, visto = [], recuerda = [], enlaces = new Set()
+const SERVICIO = 'servicio', T = { invitaciones: [], perfil: [], entrenos: [], medidas: [], retratos: [], dietas: [], dias: [], gasto_ia: [], semanas: [], platos: [], avisos: [], avisos_hechos: [], copias: [], salud: [], llaves: [], mejoras: [] }, claves = { ronda: 'ronda-de-prueba' }, usuarios = [], fotos = new Map(), fechas = new Map(), modo = { clave: true, ia: 'bien', lento: 600 }, visto = [], recuerda = [], enlaces = new Set()
 const DEL_SERVIDOR = ['lectura', 'lectura_estado', 'lectura_error', 'lectura_desde', 'analisis', 'analisis_estado', 'analisis_error', 'analisis_desde', 'informe', 'informe_estado', 'informe_error', 'informe_desde', 'fallos', 'actualizado', 'creado']
 const invita = () => T.invitaciones.push({ codigo_hash: createHash('sha256').update('codigo-de-prueba-1234567890ab').digest('hex'), email: null, caduca: '2099-01-01T00:00:00Z', usada: null }); invita()
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -46,7 +46,7 @@ const srv = http.createServer(async (q, s) => {
   if (p === '/auth/v1/admin/users') { if (yo.rol !== 'servicio') return di(403, {}); if (q.method === 'GET') return di(200, { users: usuarios.map(publico), aud: '' }); const c = j(); if (usuarios.some((x) => x.email === c.email)) return di(422, { code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' }); if (!T.invitaciones.some((x) => x.email?.toLowerCase() === c.email.toLowerCase() && !x.usada && x.caduca > new Date().toISOString())) return di(500, { code: 500, error_code: 'unexpected_failure', msg: 'Database error creating new user' }); const n = { id: randomUUID(), email: c.email, clave: c.password }; usuarios.push(n); return di(200, publico(n)) }
   if (p.startsWith('/auth/v1/admin/users/')) { const x = usuarios.find((y) => y.id === p.split('/').pop()); x.clave = j().password; return di(200, publico(x)) }
   if (p.startsWith('/rest/v1/')) {
-    if (p.startsWith('/rest/v1/rpc/')) { if (yo.rol !== 'servicio') return di(403, { message: 'permission denied' }); const c = j(); if (p.endsWith('guardar_clave_servidor')) claves[c.n] ??= c.v; return di(200, claves[c.n] ?? null) }
+    if (p.startsWith('/rest/v1/rpc/')) { if (yo.rol !== 'servicio') return di(403, { message: 'permission denied' }); const c = j(); if (p.endsWith('copia_parada')) { const x = modo.sinCopia ? usuarios[0].id : null; modo.sinCopia = false; return di(200, x) } if (p.endsWith('guardar_clave_servidor')) claves[c.n] ??= c.v; return di(200, claves[c.n] ?? null) }
     const t = p.split('/')[3]; if (!T[t]) return di(404, { message: 'no existe' }); if (yo.rol === 'nadie') return di(401, { message: 'sin permiso' })
     const mias = () => yo.rol === 'servicio' ? T[t] : T[t].filter((r) => r.user_id === yo.id)
     if (q.method === 'GET') {
@@ -57,9 +57,10 @@ const srv = http.createServer(async (q, s) => {
     }
     if (q.method === 'POST') {
       const c = j(), l = Array.isArray(c) ? c : [c], k = u.searchParams.get('on_conflict')
-      for (const f of l) { if (yo.rol === 'usuario') { const mal = Object.keys(f).filter((x) => DEL_SERVIDOR.includes(x)); if (mal.length || t === 'gasto_ia' || t === 'invitaciones' || t === 'avisos_hechos' || t === 'copias' || t === 'salud' || t === 'llaves') return di(403, { code: '42501', message: 'permission denied ' + mal }) }
+      if (t === 'mejoras' && l.some((f) => !/^[a-z]{1,20}(\/[a-z]{1,20})?$/.test(f.pantalla) || !['hoy', 'entreno', 'comida', 'cuerpo', 'plan', 'suplementos', 'yo', 'otra'].includes(f.seccion) || (f.tipo !== 'encanta' && f.texto.trim().length < 3))) return di(400, { code: '23514', message: 'check' })
+      for (const f of l) { if (yo.rol === 'usuario') { const mal = Object.keys(f).filter((x) => DEL_SERVIDOR.includes(x) || (t === 'mejoras' && !['id', 'tipo', 'texto', 'seccion', 'pantalla', 'version'].includes(x))); if (mal.length || t === 'gasto_ia' || t === 'invitaciones' || t === 'avisos_hechos' || t === 'copias' || t === 'salud' || t === 'llaves') return di(403, { code: '42501', message: 'permission denied ' + mal }) }
         if (t === 'avisos_hechos' && T[t].some((r) => r.user_id === f.user_id && r.que === f.que && r.dia === f.dia)) return di(409, { code: '23505', message: 'duplicate key' })
-        const ya = k && T[t].find((r) => r[k] === f[k]); if (ya && /ignore-duplicates/.test(q.headers.prefer || '')) continue; if (ya) Object.assign(ya, f, { actualizado: new Date().toISOString() }); else T[t].push({ user_id: yo.id, creado: new Date().toISOString(), ...(t === 'copias' ? { id: T[t].length + 1, hecha: new Date().toISOString() } : {}), ...f, actualizado: new Date().toISOString() }) }
+        const ya = k && T[t].find((r) => r[k] === f[k]); if (ya && /ignore-duplicates/.test(q.headers.prefer || '')) continue; if (ya) Object.assign(ya, f, { actualizado: new Date().toISOString() }); else T[t].push({ user_id: yo.id, creado: new Date().toISOString(), ...(t === 'copias' ? { id: T[t].length + 1, hecha: new Date().toISOString() } : {}), ...(t === 'mejoras' ? { estado: 'recibida', visto: false, respuesta: null } : {}), ...f, actualizado: new Date().toISOString() }) }
       return di(201)
     }
     if (q.method === 'DELETE') { const l = filtra(mias(), u.searchParams); T[t] = T[t].filter((r) => !l.includes(r)); return di(204) }

@@ -10,7 +10,7 @@ import { ocupa } from '../lib/frente.js'
 import { PASILLOS, cambiaMesa, cambiaTurno, cogido, laCompra, laMesa, lleva, meVale, ponCogido, quitaMesa } from '../lib/mesa.js'
 import { ANTOJOS, DIAS, aprendido, olvida, olvidado, prevision } from '../lib/prevision.js'
 import { diaDePlan, maloDe, metaDe, tocaHoy } from '../lib/plan.js'
-import { diasEntrenados } from '../lib/calculo.js'
+import { diasEntrenados, entrena } from '../lib/calculo.js'
 import { fiestaDe } from '../lib/fiestas.js'
 import { TURNOS, puestos, siestaDe, sigueElDia, turnoDe } from '../lib/turno.js'
 import { conArticulo, cuentas, limpio } from './comida.jsx'
@@ -44,7 +44,7 @@ export function SalesDeNoche() {
   const f = hoy(), s = siestaDe(f, suenoDe(f)), d = new Date(), m = d.getHours() * 60 + d.getMinutes(), a = ajuste(f).siesta ?? {}, noche = turnoDe(suma(f, -1)) === 'noche' && sigueElDia() && turnoDe(f) !== 'dia'
   if (!noche || !s) return null
   if (m >= s.fin) return a.min == null && m < 1320 ? <section class="medio"><h2>¿Cuánto ha sido la siesta?</h2><p>Se suma a lo que dormiste en la sala.</p><Fichas etiqueta="Cuánto ha sido la siesta" opciones={SIESTAS} valor={null} alCambiar={async (n) => { await ponAjuste({ siesta: { ...a, min: n } }); avisar('Apuntado', 'Deshacer', () => ponAjuste({ siesta: a })) }} /></section> : null
-  const meta = metaDe(lunes(f)), van = diasEntrenados(hechos.value, lunes(f), f), hoyYa = hechos.value.some((e) => e.fecha === f && e.tipo !== 'andar'), fin = alFinal(s.fin)
+  const meta = metaDe(lunes(f)), van = diasEntrenados(hechos.value, lunes(f), f), hoyYa = hechos.value.some((e) => e.fecha === f && entrena(e)), fin = alFinal(s.fin)
   const calla = ocupa(f) || !!fiestaDe(f) || maloDe(f) || (diaDePlan(f) && !tocaHoy(f)), l = [m < 720 && ['cafe', 'Al salir, café y ducha', 'Sin acostarte, para no cambiar el ritmo', null], ['ultimo', turnoDe(f) === 'oficina' ? 'Oficina, y la comida a tu hora' : 'La comida, a tu hora', 'El último café, antes de las 16:00', null], ['siesta', 'Hoy sales de noche: siesta', s.d, s.h], !calla && van < meta && !hoyYa && ['entreno', 'Entreno, si te toca', 'Una serie menos y sin subir kilos', '18:00'], ['cama', 'A la cama, a tu hora', 'Ni antes ni después', null]].filter(Boolean)
   return (<section class="sales"><h2>Tu día, saliendo de noche</h2><ul class="filas de-turno-l">{l.map(([k, t, d, h]) => <li key={k}><div><span><b>{t}</b><small>{d}</small></span>{h && <b class="dato">{h}</b>}</div></li>)}</ul>
     {aqui.value && !(s.fin % 15) ? (a.fin === fin ? <p class="gris">Te aviso a las {fin}. Pon también la alarma del móvil: un aviso puede no sonar. <button type="button" class="enlace" onClick={() => ponAjuste({ siesta: { ...a, fin: null } })}>Quitar el aviso</button></p> : <Boton tipo="borde" icono="campana" onClick={async () => { await ponAjuste({ siesta: { ...a, fin } }); avisar(`Te aviso a las ${fin}`) }}>Avísame a las {fin}</Boton>) : <p class="gris">Pon la alarma del móvil a las {fin}.</p>}</section>)

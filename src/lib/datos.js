@@ -13,11 +13,11 @@ export const nube = createClient(__NUBE__, __CLAVE__, {
 const TABLAS = ['entrenos', 'medidas', 'retratos', 'dietas', 'dias', 'semanas', 'platos', 'salud']
 // ---------- Base de datos del móvil ----------
 const abierta = new Promise((ok, mal) => {
-  const r = indexedDB.open('plan-de-salud', 6)
+  const r = indexedDB.open('plan-de-salud', 7)
   r.onupgradeneeded = () => {
     const d = r.result, crea = (n, o) => d.objectStoreNames.contains(n) || d.createObjectStore(n, o)
     for (const t of TABLAS) crea(t, { keyPath: 'id' })
-    crea('cola', { keyPath: 'clave' }); crea('fotos'); crea('kv')
+    crea('mejoras', { keyPath: 'id' }); crea('cola', { keyPath: 'clave' }); crea('fotos'); crea('kv')
   }
   // Si se abre una versión más nueva en otra ventana, esta suelta la base para no bloquearla
   r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result) }; r.onerror = () => mal(r.error)
@@ -44,6 +44,7 @@ export const todosDias = signal([])
 export const todasSemanas = signal([])
 export const todosPlatos = signal([])
 export const todaSalud = signal([])
+export const todasMejoras = signal([])
 export const cola = signal(new Set())
 export const sinc = signal('bien') // bien · subiendo · sinred · error
 export const ia = signal(null) // { clave, gastado, tope }
@@ -69,7 +70,7 @@ export const avisar = (texto, accion, hacer) => { const id = Date.now(); toast.v
 // ---------- Lo que escribe la app (lo demás es del servidor) ----------
 const CAMPOS = {
   perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla', 'salud', 'frente', 'suplementos'],
-  entrenos: ['id', 'fecha', 'empezado', 'tabla_desde', 'titulo', 'tipo', 'bloques', 'texto', 'calentamiento_min', 'tabla_min', 'esfuerzo', 'peso_kg', 'kcal', 'kcal_reloj', 'nota', 'fase', 'tiene_foto', 'leida', 'respuesta', 'borrado'],
+  entrenos: ['id', 'fecha', 'empezado', 'tabla_desde', 'titulo', 'tipo', 'bloques', 'texto', 'calentamiento_min', 'tabla_min', 'esfuerzo', 'peso_kg', 'kcal', 'kcal_reloj', 'nota', 'fase', 'tiene_foto', 'leida', 'respuesta', 'deporte', 'km', 'cuenta', 'borrado'],
   medidas: ['id', 'fecha', 'kg', 'grasa', 'cintura', 'pecho', 'cadera', 'cuello', 'brazo_i', 'brazo_d', 'muslo_i', 'muslo_d', 'hombros', 'antebrazo_i', 'antebrazo_d', 'gemelo_i', 'gemelo_d', 'origen', 'borrado'],
   retratos: ['id', 'fecha', 'pose', 'ancho', 'alto', 'borrado'],
   dietas: ['id', 'nombre', 'desde', 'hasta', 'activa', 'menus', 'suplementos', 'nota', 'capturas', 'leida', 'borrado'],
@@ -151,6 +152,11 @@ export function guardarPaseo({ id, fecha, minutos, esfuerzo, peso_kg }) {
   const kg = peso_kg ?? perfil.value?.peso_kg ?? null, c = { fecha, tabla_min: minutos, calentamiento_min: 0, esfuerzo, peso_kg: kg, kcal: calorias({ tipo: 'andar', esfuerzo, tabla_min: minutos, peso_kg: kg })?.kcal ?? null }
   return guardar('entrenos', id ? { id, ...c } : { id: crypto.randomUUID(), fase: 'hecho', titulo: 'Paseo', tipo: 'andar', bloques: [], leida: true, tiene_foto: false, texto: null, empezado: null, tabla_desde: null, kcal_reloj: null, nota: null, ...c })
 }
+// Un deporte, igual: ya hecho y sin IA. «cuenta» dice si gasta uno de tus días de la semana
+export function guardarDeporte({ id, fecha, deporte, titulo, minutos, esfuerzo, km = null, cuenta, nota = null, peso_kg }) {
+  const kg = peso_kg ?? perfil.value?.peso_kg ?? null, c = { fecha, deporte, titulo, tabla_min: minutos, calentamiento_min: 0, esfuerzo, km, cuenta, nota, peso_kg: kg, kcal: calorias({ tipo: 'deporte', deporte, esfuerzo, tabla_min: minutos, peso_kg: kg, km })?.kcal ?? null }
+  return guardar('entrenos', id ? { id, ...c } : { id: crypto.randomUUID(), fase: 'hecho', tipo: 'deporte', bloques: [], leida: true, tiene_foto: false, texto: null, empezado: null, tabla_desde: null, kcal_reloj: null, ...c })
+}
 export async function guardarMedida(m) {
   const fila = await guardar('medidas', m)
   const ultima = medidas.value.find((x) => x.kg)
@@ -196,6 +202,7 @@ async function hacer(clave) {
     if (fila) mirar(await nube.from(que).upsert(elegir(fila, CAMPOS[que]), { onConflict: 'id' }))
     const m = senal[que].value.find((x) => x.id === id)
     if (!fila || !m || m._rev === fila._rev) await desencolar(clave)
+  } else if (que === 'mejora' || que === 'vistamejora' || que === 'borramejora') { await subirMejora(que, id); await desencolar(clave)
   } else if (que === 'foto') { await subirFoto(id); await desencolar(clave)
   } else if (que === 'fplato') { await subirFoto(`plato/${id}`); await desencolar(clave)
   } else if (que === 'captura') { await subirFoto(`dieta/${id}`); await desencolar(clave)
@@ -228,7 +235,7 @@ async function vuelta() {
   try {
     const { data } = await nube.auth.getSession()
     if (!data.session) throw new SinRed('sesion')
-    const turno = (t) => ['perfil', 'medidas', 'dias', 'platos', 'fplato', 'plato', 'consulta', 'entrenos', 'foto', 'leer', 'dietas', 'captura', 'dieta', 'analizar', 'semanas', 'semana', 'retratos', 'retrato'].indexOf(t.clave.split(':')[0])
+    const turno = (t) => ['perfil', 'medidas', 'dias', 'platos', 'fplato', 'plato', 'consulta', 'entrenos', 'foto', 'leer', 'dietas', 'captura', 'dieta', 'analizar', 'semanas', 'semana', 'retratos', 'retrato', 'mejora', 'vistamejora', 'borramejora'].indexOf(t.clave.split(':')[0])
     const tareas = (await bd.todos('cola')).sort((a, b) => turno(a) - turno(b) || a.orden - b.orden)
     for (const t of tareas) {
       try { await hacer(t.clave) } catch (e) {
@@ -255,6 +262,7 @@ async function bajar() {
     }
   }
   if (!cola.value.has('perfil')) { const r = await nube.from('perfil').select('*').maybeSingle(); mirar(r); if (r.data && !cola.value.has('perfil')) { perfil.value = r.data; await bd.poner('kv', r.data, 'perfil') } }
+  await bajarMejoras()
   await bd.poner('kv', maximo, 'desde')
   localStorage.setItem('plan-bajado', '1'); primeraBajada.value = true; bajadas.value++
 }
@@ -352,6 +360,34 @@ export async function pedirSemana(lunes, resumen) {
   meter('semanas', f); await bd.poner('semanas', f); await encolar(`semana:${s.id}`); sincronizar()
 }
 
+// ---------- Proponer una mejora ----------
+// Solo tipo, texto, sección, pantalla y versión. No se cambia después de mandarla: el estado y la respuesta son del servidor
+export const mejoras = computed(() => todasMejoras.value.filter((x) => !cola.value.has(`borramejora:${x.id}`)).sort((a, b) => String(b.creado).localeCompare(String(a.creado))))
+const meterMejora = (x) => { todasMejoras.value = [...todasMejoras.value.filter((y) => y.id !== x.id), x] }
+export async function proponerMejora({ tipo, texto, seccion, pantalla }) {
+  const x = { id: crypto.randomUUID(), tipo, texto: texto.trim().slice(0, 1000), seccion, pantalla, version: __VERSION__, creado: new Date().toISOString(), estado: 'recibida', respuesta: null, hecha_en: null, contestado: null, visto: false }
+  meterMejora(x); await encolar(`mejora:${x.id}`, 'mejoras', x); sincronizar(); return x
+}
+export async function vistaMejora(id) { const x = todasMejoras.value.find((y) => y.id === id); if (!x?.contestado || x.visto) return; const y = { ...x, visto: true }; meterMejora(y); await encolar(`vistamejora:${id}`, 'mejoras', y); sincronizar() }
+export async function borrarMejora(id) { await encolar(`borramejora:${id}`); sincronizar() }
+const quitarMejora = async (id) => { todasMejoras.value = todasMejoras.value.filter((x) => x.id !== id); await bd.quitar('mejoras', id) }
+async function subirMejora(que, id) {
+  const x = todasMejoras.value.find((y) => y.id === id)
+  if (que === 'borramejora') { mirar(await nube.from('mejoras').delete().eq('id', id)); return quitarMejora(id) }
+  if (!x) return
+  if (que === 'vistamejora') return mirar(await nube.from('mejoras').update({ visto: true }).eq('id', id))
+  try { mirar(await nube.from('mejoras').upsert(elegir(x, ['id', 'tipo', 'texto', 'seccion', 'pantalla', 'version']), { onConflict: 'id', ignoreDuplicates: true })) } catch (e) {
+    if (e instanceof SinRed || !/demasiadas/.test(e.message)) throw e
+    await quitarMejora(id); avisar('Hoy ya has mandado muchas. Mañana más')
+  }
+}
+async function bajarMejoras() {
+  const r = await nube.from('mejoras').select('*').order('creado', { ascending: false }).limit(500); mirar(r)
+  const mias = todasMejoras.value.filter((x) => cola.value.has(`mejora:${x.id}`)), l = [...mias, ...r.data.filter((x) => !mias.some((y) => y.id === x.id)).map((x) => cola.value.has(`vistamejora:${x.id}`) ? { ...x, visto: true } : x)]
+  if (JSON.stringify(l) === JSON.stringify(todasMejoras.value)) return
+  await bd.vaciar('mejoras'); for (const x of l) await bd.poner('mejoras', x); todasMejoras.value = l
+}
+
 // ---------- Esperar a la IA ----------
 const vigilados = new Set()
 export async function vigilar(id) {
@@ -377,7 +413,7 @@ async function sinClave() {
 }
 
 // ---------- Entrar y salir ----------
-const vaciarTodo = async () => { for (const s of [...TABLAS, 'cola', 'fotos', 'kv']) await bd.vaciar(s); todos.value = []; todasMedidas.value = []; todosRetratos.value = []; todasDietas.value = []; todosDias.value = []; todasSemanas.value = []; todosPlatos.value = []; todaSalud.value = []; perfil.value = null; cola.value = new Set(); ia.value = null; localStorage.removeItem('plan-bajado'); primeraBajada.value = false }
+const vaciarTodo = async () => { for (const s of [...TABLAS, 'mejoras', 'cola', 'fotos', 'kv']) await bd.vaciar(s); todos.value = []; todasMedidas.value = []; todosRetratos.value = []; todasDietas.value = []; todosDias.value = []; todasSemanas.value = []; todosPlatos.value = []; todaSalud.value = []; todasMejoras.value = []; perfil.value = null; cola.value = new Set(); ia.value = null; localStorage.removeItem('plan-bajado'); primeraBajada.value = false }
 export async function entrar(email, clave) {
   const { data, error } = await nube.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: clave })
   if (error) throw error
@@ -412,6 +448,7 @@ export async function salir() { await nube.auth.signOut({ scope: 'local' }).catc
 export async function arrancar() {
   const [e, m, t, dt, ds, se, pl, sa, c, p, i] = await Promise.all([...TABLAS.map(bd.todos), bd.todos('cola'), bd.leer('kv', 'perfil'), bd.leer('kv', 'ia')])
   todos.value = e; todasMedidas.value = m; todosRetratos.value = t; todasDietas.value = dt; todosDias.value = ds; todasSemanas.value = se; todosPlatos.value = pl; todaSalud.value = sa; cola.value = new Set(c.map((x) => x.clave)); perfil.value = p ?? null; ia.value = i ?? null
+  todasMejoras.value = await bd.todos('mejoras')
   listo.value = true
   nube.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT' && quien.value) { localStorage.removeItem('plan-quien'); quien.value = null } })
   const repasar = () => { if (!quien.value) return; sincronizar().then(() => { for (const x of todos.value) if (pensando(x, 'lectura') || pensando(x, 'analisis')) vigilar(x.id); for (const x of todasDietas.value) if (pensando(x, 'lectura', 'dieta')) vigilarFila('dietas', 'lectura', x.id); for (const x of todasSemanas.value) if (pensando(x, 'informe', 'semana')) vigilarFila('semanas', 'informe', x.id); for (const x of todosPlatos.value) if (calculando(x)) vigilarFila('platos', 'lectura', x.id) }) }
@@ -422,5 +459,5 @@ export async function arrancar() {
 }
 export async function copiaDeDatos() {
   const limpio = (l) => l.map(({ _rev, ...x }) => x)
-  return new Blob([JSON.stringify({ hecho: new Date().toISOString(), perfil: perfil.value, entrenos: limpio(todos.value), medidas: limpio(todasMedidas.value), fotos: limpio(todosRetratos.value), dietas: limpio(todasDietas.value), dias: limpio(todosDias.value), semanas: limpio(todasSemanas.value), platos: limpio(todosPlatos.value) }, null, 2)], { type: 'application/json' })
+  return new Blob([JSON.stringify({ hecho: new Date().toISOString(), perfil: perfil.value, entrenos: limpio(todos.value), medidas: limpio(todasMedidas.value), fotos: limpio(todosRetratos.value), dietas: limpio(todasDietas.value), dias: limpio(todosDias.value), semanas: limpio(todasSemanas.value), platos: limpio(todosPlatos.value), mejoras: todasMejoras.value }, null, 2)], { type: 'application/json' })
 }

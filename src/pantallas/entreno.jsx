@@ -16,6 +16,7 @@ import { prepararFoto } from '../lib/foto.js'
 import { ComoVa } from '../piezas/refuerzo.jsx'
 import { Dia, alDia } from '../piezas/dia.jsx'
 import { FichaPaseo } from './paseo.jsx'
+import { FichaDeporte } from './deporte.jsx'
 
 export const FALLOS = {
   no_se_lee: 'No he encontrado un entreno en la foto.', sin_clave: 'Falta la clave de la IA. En cuanto esté puesta, lo leo solo.', clave_mala: 'La clave de la IA no vale: hay que poner otra.',
@@ -24,7 +25,7 @@ export const FALLOS = {
 export function Entreno({ id }) {
   const e = todos.value.find((x) => x.id === id && !x.borrado)
   if (!e) return <main class="pantalla"><Cabecera titulo={primeraBajada.value ? 'Este entreno ya no está' : 'Buscando tu entreno…'} atras="/entrenos" /></main>
-  return e.tipo === 'andar' ? <FichaPaseo e={e} /> : e.fase === 'hecho' ? <Ficha e={e} /> : <Sesion e={e} />
+  return e.tipo === 'andar' ? <FichaPaseo e={e} /> : e.tipo === 'deporte' ? <FichaDeporte e={e} /> : e.fase === 'hecho' ? <Ficha e={e} /> : <Sesion e={e} />
 }
 
 // Cambiarlo de día no vuelve a gastar IA: el análisis habla de lo que hiciste, no de cuándo

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, Interruptor, ir } from '../piezas/basicas.jsx'
 import { Disco, Palabra } from '../piezas/marca.jsx'
-import { alta, avisar, cambiaClave, cola, copiaDeDatos, correo, dieta, entrar, estadoIA, guardarPerfil, ia, medidas, perfil, pideClave, poneClave, recuperando, salir, sinc, sincronizar } from '../lib/datos.js'
+import { alta, avisar, cambiaClave, cola, copiaDeDatos, correo, dieta, entrar, estadoIA, guardarPerfil, ia, medidas, mejoras, perfil, pideClave, poneClave, recuperando, salir, sinc, sincronizar } from '../lib/datos.js'
 import { enLetra, leerNum, lista as enLista, mayus, num } from '../lib/fechas.js'
 import { PASO, aqui, olvidar, repasarAvisos } from '../lib/avisos.js'
 import { conf, enFiestas, navidad } from '../lib/fiestas.js'
@@ -71,6 +71,7 @@ export function Yo({ abre }) {
         {sinc.value === 'error' && <Aviso tono="ojo" icono="ojo" accion="Volver a intentarlo" hacer={() => sincronizar()}>Algo no se ha podido subir. Sigue guardado en este móvil.</Aviso>}</section>
       <section><h2>La app</h2><div><ul class="filas">
         {dieta.value && <Fila icono="camara" href="#/comida/camara" t="Tu cámara" d={!lista() ? medida.value.hechas ? `${medida.value.hechas} de ${META} fotos para afinarla` : 'Afínala con los platos que ya pesas' : config().sin ? 'Afinada, pero sin corregir' : cuanto() ? `Corrige ${cuanto()} de lo que ve` : 'Contigo acierta'} />}</ul>
+        <ul class="filas"><Fila icono="idea" href="#/yo/propuestas" t="Proponer una mejora" d={mejoras.value.some((x) => x.contestado && !x.visto) ? 'Tienes una respuesta nueva' : mejoras.value.length ? `${mejoras.value.length === 1 ? 'Una enviada' : `${mejoras.value.length} enviadas`}, y qué pasa con ${mejoras.value.length === 1 ? 'ella' : 'ellas'}` : 'Algo que falla, falta o te encanta'} b={mejoras.value.some((x) => x.contestado && !x.visto) ? <i class="punto-nuevo"><span class="solo-voz">Nueva</span></i> : null} /></ul>
         <div class="la-ia"><div><b>La IA</b><span>{i ? <><b>{i.gastado ? i.gastado.toFixed(2).replace('.', ',') : 0} $</b> de {num(i.tope)} este mes</> : 'Mirando cómo está…'}</span></div><span class="barrita" aria-hidden="true"><i style={{ width: `${parte}%` }} /></span>{i && !i.clave && <small>Falta poner su clave</small>}</div></div></section>
       <p class="nota">Las calorías son una estimación. Lo que dice la IA orienta, no es un consejo médico.</p>
       <Boton tipo="borde" icono="salir" onClick={() => setFuera(true)}>Cerrar sesión</Boton>

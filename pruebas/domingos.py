@@ -35,5 +35,11 @@ try:
     # La hora mala del turno previsto, aunque ese día no haya abierto la app
     tn={'si':True,'noche':{'mala':'19:00'}}; ve('el turno previsto ya vale',k(pasa({'antojo':{'si':True,'h':'12:00'},'paso':{'si':False}},tn,entrenos=viejo,semanas=[sem(L,[0]*7,_6={'t':'noche'}),lleno]))==['antojo']); ve('y lo marcado ese día manda',k(pasa({'antojo':{'si':True,'h':'12:00'},'paso':{'si':False}},tn,entrenos=viejo,dias=[dia('2027-02-14',turno='libre')],semanas=[sem(L,[0]*7,_6={'t':'noche'}),lleno]))==[])
     reloj('2027-02-11T18:05:00Z'); ve('entre semana, nada de la semana',k(pasa(entrenos=viejo,dias=[dia('2027-02-11',pasos=2500,sueno=7)]))==['paso'])
+    # Un partido duro ya gasta: no pide andar además. Y uno que no cuenta en la semana no dice que ya esté bien
+    dep=lambda f,**x: {**ent(f,'deporte'),'deporte':'padel','calentamiento_min':0,'tabla_min':60,'peso_kg':80,'kcal':600,'cuenta':True,**x}; corto=[dia('2027-02-11',pasos=2500,sueno=7)]; pasado=[dia('2027-02-11',pasos=2500,sueno=7,ajuste={'nota':{'e':500,'l':None,'plan':2200}})]
+    ve('tras un partido duro, no pide andar',k(pasa(entrenos=[*viejo,dep('2027-02-11')],dias=pasado))==[]); ve('tras uno suave, sí',k(pasa(entrenos=[*viejo,dep('2027-02-11',tabla_min=20,kcal=80,cuenta=False)],dias=pasado))==['paso'])
+    malo=[dia('2027-02-09',ajuste={'malo':True}),*corto]; ve('un rato que no cuenta no cierra el parón',k(pasa(entrenos=[*viejo,dep('2027-02-10',tabla_min=10,kcal=40,cuenta=False)],dias=malo))==[]); ve('un partido, sí',k(pasa(entrenos=[*viejo,dep('2027-02-10')],dias=malo))==['paso'])
+    # Una noche sin copia de seguridad: un aviso, y no más
+    pide(N+'/_modo',{'sinCopia':True}); r=pasa({'paso':{'si':False}}); ve('avisa de que no hubo copia',k(r)==['copia-diaria'] and r[0]['t']=='Anoche no hubo copia',r); ve('y no insiste',k(pasa({'paso':{'si':False}}))==[])
 finally: d.kill()
 print(f'OK {ok} · MAL {mal}')

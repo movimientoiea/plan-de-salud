@@ -1,4 +1,5 @@
-import { ejercicios, mismo } from './calculo.js'
+import { deporteDe, ejercicios, mismo } from './calculo.js'
+import { chocaCon } from './deportes.js'
 import { dias, hoy } from './fechas.js'
 import { carga, zonas } from './fuerza.js'
 
@@ -13,7 +14,7 @@ const ultima = (r) => r?.luego ?? r?.r
 export function comoVa(hechos, cuidado, { id, dia = hoy() } = {}) {
   const l = deAntes(hechos, id, dia)
   return zonas(cuidado).flatMap((zona) => {
-    const suyos = l.filter((e) => loHecho(e).some((x) => carga(zona, x))), e = suyos[0]; if (!e || dias(e.fecha, dia) > 14) return []
+    const suyos = l.filter((e) => e.tipo === 'deporte' ? chocaCon(deporteDe(e), zona.z) : loHecho(e).some((x) => carga(zona, x))), e = suyos[0]; if (!e || dias(e.fecha, dia) > 14) return []
     const r = e.respuesta?.[zona.z], pregunta = !r || (ultima(r) !== 'bien' && r.dia < dia), peores = suyos.slice(0, 3).filter((y) => y.respuesta?.[zona.z] && y.respuesta[zona.z].r !== 'bien').length
     return [{ zona, z: zona.z, e, pregunta, otra: !!r, hoy: pregunta ? null : ultima(r), fisio: peores === 3 }]
   })
