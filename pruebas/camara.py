@@ -24,8 +24,8 @@ async def main():
         B=lambda n,**k: pg.get_by_role('button',name=n,**k); reloj=lambda d,h,m=0: pg.clock.set_system_time(dt.datetime.combine(d,dt.time(h,m))); T=lambda: pg.locator('main').inner_text(); nube=lambda t: pide('/_ver')['T'][t]; plato=lambda k=-1: sorted([x for x in nube('platos') if not x.get('borrado')],key=lambda x:x['creado'])[k]
         async def abre(n):
             """Abre la hoja de una comida: la que toca sale con sus opciones; las demás, con su nombre"""
-            a=pg.locator('.a-elegir')
-            if await a.count() and n.lower() in (await a.locator('h2').inner_text()).lower(): await a.locator('.filas button').first.click()
+            a=pg.locator('.la-que-toca')
+            if await a.count() and n.lower() in (await a.locator('h2').inner_text()).lower(): await a.locator('.boton.texto').click()
             else: await pg.locator('main .filas button').filter(has_text=re.compile('^'+n)).first.click()
             await pg.wait_for_timeout(350)
         async def lee(n):

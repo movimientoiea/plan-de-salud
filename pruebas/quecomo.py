@@ -23,8 +23,8 @@ async def main():
         T=lambda: pg.locator('main').inner_text(); nube=lambda t: pide('/_ver')['T'][t]; plato=lambda k=-1: sorted(nube('platos'),key=lambda x:x['creado'])[k]
         async def abre(n):
             """Abre la hoja de una comida: la que toca sale con sus opciones; las demás, con su nombre"""
-            a=pg.locator('.a-elegir')
-            if await a.count() and n.lower() in (await a.locator('h2').inner_text()).lower(): await a.locator('.filas button').first.click()
+            a=pg.locator('.la-que-toca')
+            if await a.count() and n.lower() in (await a.locator('h2').inner_text()).lower(): await a.locator('.boton.texto').click()
             else: await pg.locator('main .filas button').filter(has_text=re.compile('^'+n)).first.click()
             await pg.wait_for_timeout(350)
         carta=lambda n: pg.locator('label.boton',has_text=n).locator('input'); visto=lambda: [y for y in pide('/_ver')['visto'] if y['que']=='consulta']
@@ -34,7 +34,7 @@ async def main():
         pide('/_sembrar',{'dietas':[DIETA]}); pide('/_poner',{'perfil':{'cuidado':'Alergia al marisco'}}); await pg.goto(U+'#/comida'); await pg.reload(); await pg.wait_for_timeout(1200)
         await S('q0-comida'); ve('el botón está junto a Foto', await pg.get_by_role('link',name='¿Qué como?').is_visible() and await pg.locator('main label.boton',has_text='Foto').first.is_visible())
         # 1. La carta de un bar, para la cena
-        for n in ('Comida','Snack'): await abre(n); await B('Hecha',exact=True).click(); await pg.wait_for_timeout(300)
+        for n in ('Comida','Snack'): await abre(n); await pg.locator('.hoja[open]').get_by_role('button',name='Hecha',exact=True).click(); await pg.wait_for_timeout(300)
         await pg.get_by_role('link',name='¿Qué como?').click(); await pg.wait_for_timeout(300); t=await T(); ve('sabe que toca la cena y lo que queda', '520 kcal para la cena, con' in re.sub(r'\s+',' ',t) and await B('Cena',exact=True).get_attribute('aria-pressed')=='true' and await B('Comida',exact=True).count()==0, t); await S('q1-preguntar',full_page=True)
         await carta('Foto de la carta').set_input_files(['pruebas/pizarra.jpg','pruebas/pizarra.jpg']); await pg.wait_for_selector('text=Leyendo la carta',timeout=6000); await S('q2-leyendo'); await pg.wait_for_selector('text=Bacalao a la plancha y ensalada',timeout=20000); await pg.wait_for_timeout(300); t=await T(); await S('q3-carta',full_page=True)
         ve('tres propuestas con su margen', await pg.locator('.opcion').count()==3 and 'De 290 a 490 kcal, 42 g de proteína. Pide el aceite aparte.' in t and 'Mejor otro día: las bravas con alioli y las croquetas.' in t, t); ve('dice lo que cuenta', 'Cuento 220 g de bacalao, 180 g de ensalada, 15 g de aceite de oliva.' in t.replace('\xa0',' '), t[:900])

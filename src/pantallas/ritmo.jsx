@@ -7,7 +7,7 @@ import { avisar, dias, dieta, hechos, perfil } from '../lib/datos.js'
 import { ajuste, banco, ponAjuste, siestaHecha, suenoDe } from '../lib/dia.js'
 import { di, enLetra, hoy, lista, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
 import { ocupa } from '../lib/frente.js'
-import { PASILLOS, cambiaMesa, cambiaTurno, cogido, laCompra, laMesa, lleva, meVale, ponCogido, quitaMesa } from '../lib/mesa.js'
+import { cambiaMesa, cambiaTurno, laMesa, meVale, quitaMesa } from '../lib/mesa.js'
 import { ANTOJOS, DIAS, aprendido, olvida, olvidado, prevision } from '../lib/prevision.js'
 import { diaDePlan, maloDe, metaDe, tocaHoy } from '../lib/plan.js'
 import { diasEntrenados, entrena } from '../lib/calculo.js'
@@ -111,13 +111,4 @@ export function Mesa() {
       {puestos() && <><h3>Cómo es ese día</h3><Fichas etiqueta="Cómo es ese día" opciones={TURNOS} valor={dia.t} alCambiar={(t) => { if (!turnoDe(dia.f)) cambiaTurno(dia.f, t === dia.t ? null : t); else avisar('Ese día ya tiene su turno: cámbialo en Hoy') }} /></>}
       {dia.l.map((c, i) => <section key={c.nombre}><h3>{c.nombre}{c.sala ? ', en táper' : ''}</h3>{c.fiesta ? <p>Fiesta: lo que haya.</p> : c.hecha ? <p>Hecha.</p> : c.fuera ? <p>La haces fuera: no entra en la compra.</p> : <ul class="filas">{c.opciones.map((o, k) => <Fila key={k} antes={<Marca si={k === c.op} />} signo={null} t={plato({ al: o.alimentos })} d={o.alimentos.slice(2, 5).map((x) => limpio(x.n).toLowerCase()).join(', ') || undefined} etiqueta={`${plato({ al: o.alimentos })}${k === c.op ? ', elegida' : ''}`} hacer={() => cambiaMesa(dia.f, i, k)} />)}</ul>}</section>)}
       <Boton onClick={() => setVe(null)}>Listo</Boton></>}</Hoja></main>)
-}
-export function Compra() {
-  const l = laCompra(), [ya, setYa] = useState(cogido), si = (x) => ya.includes(x.k), n = l.filter(si).length, pon = (v) => { setYa(v); ponCogido(v) }
-  const comparte = async () => { const s = PASILLOS.map((t, p) => [t, l.filter((x) => x.p === p && !si(x))]).filter((x) => x[1].length).map(([t, xs]) => `${t}\n${xs.map((x) => `- ${x.n}: ${lleva(x)}`).join('\n')}`).join('\n\n'); try { if (navigator.share) await navigator.share({ text: s }); else { await navigator.clipboard.writeText(s); avisar('Lista copiada') } } catch { /* cancelado */ } }
-  return (<main class="pantalla"><Cabecera titulo="La compra" atras="/comida/mesa" dato={l.length ? `${n} de ${l.length}` : undefined} />
-    <p>Para siete días, con las cantidades de tu dieta sumadas. Toca lo que ya tengas en casa o en el carro.</p>
-    {PASILLOS.map((t, p) => { const xs = l.filter((x) => x.p === p); return xs.length > 0 && <section key={t}><h2>{t}</h2><ul class="filas">{xs.map((x) => <Fila key={x.k} antes={<Marca si={si(x)} />} signo={null} t={x.n} b={lleva(x)} etiqueta={`${x.n}, ${lleva(x)}${si(x) ? ', cogido' : ''}`} hacer={() => pon(si(x) ? ya.filter((k) => k !== x.k) : [...ya, x.k])} />)}</ul></section> })}
-    <Boton icono="compartir" disabled={n === l.length} onClick={comparte}>Compartir lo que falta</Boton>
-    {n > 0 && <Boton tipo="texto" onClick={() => pon([])}>Desmarcar todo</Boton>}</main>)
 }

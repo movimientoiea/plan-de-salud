@@ -11,7 +11,7 @@ def ve(n,c,extra=''):
 hoy=dt.date.today(); al=lambda t: [{'gr':int(x.split('|')[0]),'n':x.split('|')[1]} for x in t.split(',')]
 DIETA=dict(id=str(uuid.uuid4()),nombre='De prueba',activa=True,leida=True,capturas=0,suplementos=[],menus=[{'nombre':'Todos los días','comidas':[{'nombre':n,'hora':h,'nota':'','opciones':[{'kcal':500,'alimentos':al('180|Boniato,210|Bacalao')},{'kcal':510,'alimentos':al('80|Arroz blanco (crudo),200|Ternera magra')}]} for n,h in [('Desayuno','09:00'),('Comida','14:30'),('Snack','18:30'),('Cena','21:30')]]}])
 # Las comidas que quedan por hacer: la que toca y las que vienen después
-QUEDAN="""()=>document.querySelectorAll('.a-elegir').length+[...document.querySelectorAll('main section')].filter(x=>x.querySelector('h2')?.textContent==='Lo que viene después').reduce((a,x)=>a+x.querySelectorAll('li').length,0)"""
+QUEDAN="""()=>document.querySelectorAll('.la-que-toca').length+[...document.querySelectorAll('main section')].filter(x=>x.querySelector('h2')?.textContent==='Lo que viene después').reduce((a,x)=>a+x.querySelectorAll('li').length,0)"""
 async def main():
     random.seed(7); pide('/_modo',{'dura':86400,'lento':900})
     async with async_playwright() as p:
@@ -20,7 +20,7 @@ async def main():
         await pg.goto(U+'#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('80'); await pg.get_by_label('Altura (cm)').fill('178'); await B('Hombre').click(); await B('Empezar').click(); await pg.wait_for_timeout(500)
         pide('/_sembrar',{'dietas':[DIETA]}); await pg.goto(U+'?a=1#/comida'); await pg.wait_for_timeout(1500)
         # Un plato a mano y 160 toques en + y −, a ritmo de dedo rápido
-        await pg.locator('.a-elegir .filas button').first.click(); await pg.wait_for_timeout(300); await pg.locator('.hoja[open]').get_by_role('button',name='Otra cosa').click(); await pg.wait_for_timeout(300); await pg.locator('.hoja[open]').get_by_role('button',name='Contarlo o escribirlo').click(); await pg.wait_for_timeout(300); await B('Prefiero ponerlo yo a mano').click(); await pg.wait_for_timeout(300); await pg.get_by_label('Búscalo y añádelo').fill('salmon'); await pg.wait_for_timeout(200); await B('Salmón').click(); await pg.wait_for_timeout(600)
+        await pg.locator('.la-que-toca .boton.texto').first.click(); await pg.wait_for_timeout(300); await pg.locator('.hoja[open]').get_by_role('button',name='Otra cosa').click(); await pg.wait_for_timeout(300); await pg.locator('.hoja[open]').get_by_role('button',name='Contarlo o escribirlo').click(); await pg.wait_for_timeout(300); await B('Prefiero ponerlo yo a mano').click(); await pg.wait_for_timeout(300); await pg.get_by_label('Búscalo y añádelo').fill('salmon'); await pg.wait_for_timeout(200); await B('Salmón').click(); await pg.wait_for_timeout(600)
         if not await B('Más salmón').count(): await pg.locator('.lineas .toca').filter(has_text=re.compile('^Salmón')).first.click(); await pg.wait_for_timeout(200)
         gr=100; fallos=0
         for i in range(160):
@@ -33,7 +33,7 @@ async def main():
         await pg.goto(U+'?a=2#/comida'); await pg.wait_for_timeout(1200); perd=0
         for i in range(40):
             n=await pg.evaluate(QUEDAN)
-            if n: await pg.evaluate("()=>document.querySelector('.a-elegir .filas button').click()"); await pg.wait_for_selector('.hoja[open] .plato-hoja'); await pg.wait_for_timeout(random.choice([0,20,60])); await pg.evaluate("()=>[...document.querySelectorAll('.hoja[open] button')].find(x=>/^\\s*Hecha\\s*$/.test(x.textContent)).click()")
+            if n: await pg.evaluate("()=>document.querySelector('.la-que-toca .boton.texto').click()"); await pg.wait_for_selector('.hoja[open] .plato-hoja'); await pg.wait_for_timeout(random.choice([0,20,60])); await pg.evaluate("()=>[...document.querySelectorAll('.hoja[open] button')].find(x=>/^\\s*Hecha\\s*$/.test(x.textContent)).click()")
             await pg.wait_for_timeout(random.choice([5,20,45])); m=await pg.evaluate(QUEDAN)
             await pg.wait_for_timeout(random.choice([30,90,160])); m2=await pg.evaluate(QUEDAN)
             if n and (m!=n-1 or m2!=n-1): perd+=1

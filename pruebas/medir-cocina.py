@@ -20,7 +20,7 @@ async def main():
                 if primero: await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('82'); await B('Empezar').click(); primero=False; await pg.wait_for_selector('.menu'); pide('/_sembrar',{'dietas':[DIETA3],'entrenos':[ent(2),ent(4)],'dias':[dict(id=str(uuid.uuid4()),fecha=F(D(-1)+dt.timedelta(days=-1)),menu='Todos los días',comidas={},extras=[],antojos=[],suplementos={})]})
                 else: await B('Entrar').click()
                 await pg.wait_for_selector('.menu'); await pg.wait_for_timeout(400)
-                await ve('/comida'); await m('comida'); await pg.locator('.a-elegir button').first.click(); await m('plato'); await H.locator('.tercios button').first.click(); await m('explica'); await ve('/comida/cocina/Comida'); await m('receta'); await B('Táper').click(); await m('taper'); await ve('/comida/cocina/Cena'); await m('receta arroz')
+                await ve('/comida'); await m('comida'); await pg.locator('.la-que-toca .boton.texto').first.click(); await m('plato'); await H.locator('.tercios button').first.click(); await m('explica'); await ve('/comida/cocina/Comida'); await m('receta'); await B('Táper').click(); await m('taper'); await ve('/comida/cocina/Cena'); await m('receta arroz')
                 await B('Empezar a cocinar').click(); await m('fuegos'); await B('Poner el reloj').click(); await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(13,9))); await pg.wait_for_timeout(500); await m('fuegos en marcha')
                 for _ in range(14):
                     if await pg.locator('h1',has_text='A la mesa').count(): break

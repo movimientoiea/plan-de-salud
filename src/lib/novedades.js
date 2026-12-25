@@ -1,5 +1,6 @@
 // Qué ha cambiado, en una frase por versión: la más nueva, arriba. `va`: [ruta, botón que se señala]
 export const NOVEDADES = [
+  { v: '2.26.0', t: 'Lo que toca comer, lo primero', d: 'Tu plato, arriba y de un toque. En la compra añades lo tuyo. Y cada ejercicio tiene su historia: con qué kilos empezaste y por dónde vas.', va: ['/comida', 'Hecha'] },
   { v: '2.25.0', t: 'Progreso te dice si vas bien', d: 'Cuerpo, fuerza, constancia y descanso: en cada uno, la respuesta y qué hacer. Pon tu objetivo y te digo cuándo llegas.', va: ['/progreso', 'Constancia'] },
   { v: '2.23.0', t: 'Si comes fuera, tu dieta se mueve', d: 'Márcalo en tu semana y cambian la compra y, si los tienes, los menús de esos días. Se deshace de un toque. Y los gramos, también en piezas y cucharadas.', va: ['/hoy/semana', 'Sábado'] },
   { v: '2.22.0', t: 'Tu cocina, con un solo reloj', d: 'En cada comida, «Cómo se prepara». En Comida, la tanda de la semana. Y toca un número para saber qué quiere decir.', va: ['/comida', 'La tanda de la semana'] },

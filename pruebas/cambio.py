@@ -25,7 +25,7 @@ async def main():
         await pg.goto(U+'?sw#/alta/codigo-de-prueba-1234567890ab'); await pg.get_by_label('Correo').fill('prueba@ejemplo.es'); await pg.locator('input[name=password]').fill('una-clave-larga-1'); await B('Crear mi acceso').click(); await pg.wait_for_selector('text=Unos datos'); await pg.get_by_label('Peso (kg)').fill('80'); await pg.get_by_label('Altura (cm)').fill('178'); await B('Hombre').click(); await B('Empezar').click(); await pg.wait_for_timeout(500)
         ayer=hoy-dt.timedelta(days=1); pide('/_sembrar',{'dietas':[DIETA],'dias':[dict(id=str(uuid.uuid4()),fecha=ayer.isoformat(),menu='Todos los días',comidas={c:{'hecha':True,'op':0} for c in ('Comida','Snack','Cena')},extras=[],antojos=[],suplementos={})],'medidas':[dict(id=str(uuid.uuid4()),fecha=(hoy-dt.timedelta(days=9)).isoformat(),kg=81,cintura=84)]})
         await pg.goto(U+'?sw=1#/comida'); await pg.wait_for_timeout(1500); await pg.evaluate("navigator.serviceWorker.ready.then(()=>1)"); await pg.reload(); await pg.wait_for_timeout(900); ve('la publicada va con su copia para abrirse sin red', await pg.evaluate('!!navigator.serviceWorker.controller'))
-        async def come(): await pg.locator('.a-elegir .filas button').first.click(); await pg.wait_for_timeout(300); await H.get_by_role('button',name='Hecha').click()
+        async def come(): await pg.locator('.a-elegir .filas button, .la-que-toca .boton.texto').first.click(); await pg.wait_for_timeout(300); await H.get_by_role('button',name='Hecha').click()
         await come(); await pg.wait_for_timeout(900)
         # 2. Se va la cobertura y sigue apuntando
         await pg.route(N+'/**',lambda r: r.abort()); await come(); await pg.wait_for_timeout(200)
@@ -37,7 +37,7 @@ async def main():
         d=await pg.evaluate(BD); print('  después:',d['version'],{k:len(v) for k,v in d.items() if isinstance(v,list)},[x['clave'].split(':')[0] for x in d['cola']])
         ve('la base del móvil pasa a la nueva', d['version']>=a['version'] and 'semanas' in d); ve('no se pierde nada', all(len(d[k])>=len(a[k]) for k in a if isinstance(a[k],list)), d); q=lambda z: {x['id']:x for x in z['dias']+z['entrenos']+z['medidas']+z['dietas']}; ve('y sigue igual', all({k:v for k,v in q(d)[i].items() if k in f}==f for i,f in q(a).items()))
         await pg.goto(U+'?sw=1#/yo'); await pg.wait_for_timeout(500); t=await pg.locator('main').inner_text(); v=json.loads(Path('package.json').read_text())['version']; ve('es la versión '+v, 'Aplomo '+v.removesuffix('.0') in t, t[-300:]); ve('sigue dentro', await pg.locator('.puerta').count()==0)
-        await pg.goto(U+'?sw=1#/comida'); await pg.wait_for_timeout(400); h1=await pg.locator('.esfera').get_attribute('aria-label'); ve('lo marcado hoy sigue contado', 'Te quedan 520' in h1, h1)
+        await pg.goto(U+'?sw=1#/comida'); await pg.wait_for_timeout(400); h1=await pg.locator('main').inner_text(); ve('lo marcado hoy sigue contado', 'Te quedan 520' in h1, h1)
         await pg.goto(U+'?sw=1#/progreso/comida'); await pg.wait_for_timeout(400); t=await pg.locator('main').inner_text(); ve('cuenta los días apuntados antes', '1 de 1 día con todo el plan' in t.replace('\n',' '), t[:160]); await S('x2-comida')
         # 4. Vuelve la cobertura
         await pg.unroute(N+'/**'); await pg.evaluate("window.dispatchEvent(new Event('online'))"); await pg.wait_for_timeout(5000); T=pide('/_ver')['T']; dh=[x for x in T['dias'] if x['fecha']==hoy.isoformat()]

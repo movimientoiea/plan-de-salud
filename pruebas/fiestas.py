@@ -25,8 +25,8 @@ async def main():
             await reloj(d,h,m); await pg.goto(U+'#/yo'); await pg.wait_for_timeout(80); await pg.goto(U+'#'+r); await pg.wait_for_timeout(320)
         async def abre(n):
             """Abre la hoja de una comida: la que toca sale con sus opciones; las demás, con su nombre"""
-            a=pg.locator('.a-elegir')
-            if await a.count() and n.lower() in (await a.locator('h2').inner_text()).lower(): await a.locator('.filas button').first.click()
+            a=pg.locator('.la-que-toca')
+            if await a.count() and n.lower() in (await a.locator('h2').inner_text()).lower(): await a.locator('.boton.texto').click()
             else: await pg.locator('main .filas button').filter(has_text=re.compile('^'+n)).first.click()
             await pg.wait_for_timeout(350)
         T=lambda: pg.locator('main').inner_text()
@@ -51,9 +51,9 @@ async def main():
         x=[y for y in nube('dias') if y['fecha']=='2026-12-24'][0]; ve('un capricho propio, guardado', x['fiesta']['caprichos']==['Turrón','Las croquetas de mi madre'], x.get('fiesta'))
         await B('Apuntar mi peso').click(); await pg.wait_for_timeout(300); await H.get_by_label(re.compile('^Peso')).fill('84,5'); await H.get_by_role('button',name='Guardar').click(); await pg.wait_for_timeout(400); ve('pesado: ya no lo pide', 'toca pesarse' not in await T())
         # 3. La pantalla de Comida
-        await ve_a(D(24),14,'/comida'); t=await T(); ve('Comida: el día de la fiesta', await pg.locator('h1').inner_text()=='Nochebuena' and await pg.locator('.quince li').count()==14 and await pg.locator('.quince .de-fiesta').count()==6, t[:300]); ve('la cena no se cuenta', 'No se cuenta nada' in t and await pg.locator('.a-elegir').count()==1 and 'Lo que viene después' in t, t); await S('n8-comida',full_page=True)
-        for n in ('Comida','Snack'): await abre(n); await B('Hecha',exact=True).click(); await pg.wait_for_timeout(300)
-        ve('comida y snack, hechos', await pg.get_by_role('heading',name='Lo que ya has comido').is_visible() and await pg.locator('.a-elegir').count()==0, await T())
+        await ve_a(D(24),14,'/comida'); t=await T(); ve('Comida: el día de la fiesta', await pg.locator('h1').inner_text()=='Nochebuena' and await pg.locator('.quince li').count()==14 and await pg.locator('.quince .de-fiesta').count()==6, t[:300]); ve('la cena no se cuenta', 'No se cuenta nada' in t and await pg.locator('.la-que-toca').count()==1 and 'Lo que viene después' in t, t); await S('n8-comida',full_page=True)
+        for n in ('Comida','Snack'): await abre(n); await pg.locator('.hoja[open]').get_by_role('button',name='Hecha',exact=True).click(); await pg.wait_for_timeout(300)
+        ve('comida y snack, hechos', await pg.get_by_role('heading',name='Lo que ya has comido').is_visible() and await pg.locator('.la-que-toca').count()==0, await T())
         await B('Me he salido').click(); await pg.wait_for_timeout(350); await H.get_by_role('button',name='Polvorón o mantecado').click(); await H.get_by_role('button',name=re.compile('^Apuntar')).click(); await pg.wait_for_timeout(350); ve('salirse no recorta nada', await H.count()==0 and await pg.get_by_text('Apuntado').first.is_visible())
         await ve_a(D(24),21); t=await T(); ve('en plena cena no pide cerrar el día', 'Cierra el día' not in t and 'Tu plan de hoy, hecho' in t, t[:700]); await S('n9-noche',full_page=True)
         # 4. Navidad (las dos comidas) y cómo fue la anterior
@@ -72,7 +72,7 @@ async def main():
         c=B(re.compile('^Calcular')); await c.click() if await c.count() else None; await pg.wait_for_selector('text=Montadito',timeout=20000); await pg.wait_for_timeout(300); a=pg.get_by_role('button',name=re.compile('^Apuntar')); await a.last.click(); await pg.wait_for_timeout(700); await S('n15b-foto',full_page=True); ve('una foto en día de fiesta no pide cuadrar', 'Hoy es fiesta: no hay nada que cuadrar' in await T(), (await T())[:700])
         # 9. Apagarlo y volver
         await ve_a(D(30),12); await pg.get_by_role('button',name=re.compile('^Modo Navidad')).click(); await pg.wait_for_timeout(350); await H.get_by_role('button',name='Apagar el Modo Navidad').click(); await pg.wait_for_timeout(300); await S('n16-apagado'); await B('Deshacer').click(); await pg.wait_for_timeout(300); ve('se apaga y se deshace', await pg.get_by_role('button',name=re.compile('^Modo Navidad')).is_visible())
-        await pg.get_by_role('button',name=re.compile('^Modo Navidad')).click(); await pg.wait_for_timeout(350); await H.get_by_role('button',name='Apagar el Modo Navidad').click(); await pg.wait_for_timeout(300); await ve_a(D(31),12,'/comida'); ve('apagado: tu plan de siempre', await pg.locator('.esfera').count()==1 and 'Nochevieja' not in await pg.locator('h1').inner_text() and await pg.locator('.quince').count()==0, await pg.locator('h1').inner_text()); await ve_a(D(31),12); ve('y no vuelve a ofrecerse', 'Poner el Modo Navidad' not in await T())
+        await pg.get_by_role('button',name=re.compile('^Modo Navidad')).click(); await pg.wait_for_timeout(350); await H.get_by_role('button',name='Apagar el Modo Navidad').click(); await pg.wait_for_timeout(300); await ve_a(D(31),12,'/comida'); ve('apagado: tu plan de siempre', await pg.locator('.la-que-toca').count()==1 and 'Nochevieja' not in await pg.locator('h1').inner_text() and await pg.locator('.quince').count()==0, await pg.locator('h1').inner_text()); await ve_a(D(31),12); ve('y no vuelve a ofrecerse', 'Poner el Modo Navidad' not in await T())
         await pg.goto(U+'#/yo'); await pg.wait_for_timeout(200); await pg.get_by_role('button',name=re.compile('Modo Navidad')).click(); await pg.wait_for_timeout(350); await H.get_by_role('button',name='Poner el Modo Navidad').click(); await pg.wait_for_timeout(300)
         # 10. Se acaba
         await ve_a(D(7,1),9); t=await T(); ve('el 07/01 se despide y pide el peso', 'Se acabó la Navidad' in t and 'Pésate en ayunas' in t, t[:500]); await S('n17-fin',full_page=True); await B('Apuntar mi peso').click(); await pg.wait_for_timeout(300); await H.get_by_label(re.compile('^Peso')).fill('84,3'); await H.get_by_role('button',name='Guardar').click(); await pg.wait_for_timeout(400); ve('y dice cómo ha ido', '0,2 kg menos que el 24 de diciembre.' in await T(), (await T())[:400]); await S('n18-fin-peso'); await B('Entendido').click(); await pg.wait_for_timeout(300); ve('y se va', 'Se acabó la Navidad' not in await T() and 'Modo Navidad' not in await T())

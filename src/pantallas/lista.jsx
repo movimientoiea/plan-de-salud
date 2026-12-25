@@ -1,12 +1,14 @@
 import { useState } from 'preact/hooks'
 import { metaDe } from '../lib/plan.js'
-import { Boton, Cabecera, Fila, Hoja, Icono, ir, Ejemplo } from '../piezas/basicas.jsx'
+import { Boton, Cabecera, Campo, Fila, Hoja, Icono, ir, Ejemplo } from '../piezas/basicas.jsx'
 import { Chispa, Peso } from '../piezas/marca.jsx'
 import { Cuerpo, Fotos } from './cuerpo.jsx'
 import { DeComida, Semana } from './semana.jsx'
 import { Carta, LaBarra, TuContraTi } from './avance.jsx'
 import { Aprendido, Banco } from './ritmo.jsx'
 import { Voy } from './voy.jsx'
+import { Hallado, aHistoria } from './historia.jsx'
+import { claveDe } from '../lib/historia.js'
 import { TIPOS, diasEntrenados, entrena, kcalDe, logros, marcas, minutos, musculos, pasea, racha, semanas } from '../lib/calculo.js'
 import { aMedias, hechos, medidas, tablas } from '../lib/datos.js'
 import { di, enLetra, hace, hoy, lista, lunes, mayus, num, suma } from '../lib/fechas.js'
@@ -20,7 +22,7 @@ const nombreMes = (m) => { const t = di(m + '-01', 'mes'); return m.slice(0, 4) 
 
 // ---------- Todos los entrenos ----------
 export function Entrenos() {
-  const [mes, setMes] = useState(hoy().slice(0, 7)), l = hechos.value, este = hoy().slice(0, 7), del = l.filter((e) => e.fecha.startsWith(mes)), n = del.filter(entrena).length, min = total(del, minutos), kcal = total(del, kcalDe)
+  const [mes, setMes] = useState(hoy().slice(0, 7)), [q, setQ] = useState(''), l = hechos.value, este = hoy().slice(0, 7), del = l.filter((e) => e.fecha.startsWith(mes)), n = del.filter(entrena).length, min = total(del, minutos), kcal = total(del, kcalDe)
   const antes = l.find((e) => e.fecha.slice(0, 7) < mes)?.fecha.slice(0, 7), luego = l.findLast((e) => e.fecha.slice(0, 7) > mes)?.fecha.slice(0, 7) ?? (mes < este ? este : null), va = (m) => { setMes(m); scrollTo(0, 0) }
   const DeMes = ({ m }) => { const x = l.filter((e) => e.fecha.startsWith(m)); return <Fila t={mayus(nombreMes(m))} d={x.length ? `${deTodo(x)}, ${num(total(x, minutos))} minutos` : 'Este mes'} b={x.length ? `${num(total(x, kcalDe))} kcal` : ''} hacer={() => va(m)} /> }
   return (
@@ -28,11 +30,13 @@ export function Entrenos() {
       <Cabecera titulo={n ? `${mayus(enLetra(n))} ${n === 1 ? 'entreno' : 'entrenos'}` : del.length ? mayus(deTodo(del)) : l.length ? 'Aún sin entrenos' : 'Tus entrenos'} dato={nombreMes(mes)} />
       {aMedias.value.map((e) => <a key={e.id} class="aviso info" href={`#/entreno/${e.id}`}><Icono n="barra" /><div><p><b>Uno a medias.</b> {e.titulo || 'Tu tabla'}: toca para seguir.</p></div></a>)}
       {!l.length ? <><p>Aquí se guarda cada entreno que hagas, con su tabla y sus calorías. Quedará así:</p><Ejemplo><Fila antes={<span class="antes"><Peso n={8} /></span>} t="Pierna" d="Lunes, 50 min" b="310 kcal" /><Fila antes={<span class="antes"><Peso n={5} /></span>} t="Espalda" d="Miércoles, 45 min" b="260 kcal" /></Ejemplo><Boton icono="camara" onClick={() => ir('/hoy')}>Hacer mi primer entreno</Boton></> : del.length > 0 && <p>{num(min)} minutos y {num(kcal)} kcal{n > 0 && del.length > n && `, con ${lista(aparte(del))}`}.</p>}
-      <ul class="filas"><Fila icono="carta" t="Mis tablas" d={tablas.value.length ? `${tablas.value.length} ${tablas.value.length === 1 ? 'guardada' : 'guardadas'}, y el reloj` : 'Guarda las que repites, y el reloj'} href="#/entrenos/tablas" /></ul>
+      {l.length > 3 && <Campo t="Buscar un ejercicio o un entreno"><input type="search" value={q} onInput={(e) => setQ(e.currentTarget.value)} autocomplete="off" enterkeyhint="search" placeholder="Press banca" /></Campo>}
+      {q.trim() ? <Hallado q={q} /> : <>
+      <ul class="filas">{l.length > 0 && <Fila icono="progreso" t="Ejercicio a ejercicio" d="Con qué kilos empezaste y por dónde vas" href="#/entrenos/ejercicios" />}<Fila icono="carta" t="Mis tablas" d={tablas.value.length ? `${tablas.value.length} ${tablas.value.length === 1 ? 'guardada' : 'guardadas'}, y el reloj` : 'Guarda las que repites, y el reloj'} href="#/entrenos/tablas" /></ul>
       {l.length > 0 && <Mes mes={mes} l={del} />}
       {del.length > 0 && <p class="nota">Cada disco, una vez que te has movido. Más grande, más esfuerzo.</p>}
       {l.length > 0 && <ul class="filas">{del.map((e) => <Fila key={e.id} href={`#/entreno/${e.id}`} antes={<span class="antes"><Peso n={e.esfuerzo || 1} /><span class="solo-voz">Esfuerzo {e.esfuerzo} de 10.</span></span>} t={e.titulo || TIPOS[e.tipo]} d={`${mayus(di(e.fecha, 'dia'))}, ${minutos(e)} min`} b={`${num(kcalDe(e))} kcal`} />)}
-        {antes && <DeMes m={antes} />}{luego && <DeMes m={luego} />}</ul>}
+        {antes && <DeMes m={antes} />}{luego && <DeMes m={luego} />}</ul>}</>}
     </main>)
 }
 // El mes, con un disco en cada día que has entrenado y, en rojo, hoy
@@ -89,6 +93,6 @@ function Marcas({ h }) {
   const [todas, setTodas] = useState(false), m = marcas(h)
   return (<section><h2 class="titular">Tus marcas</h2>
     {!m.length ? <p class="gris">Apunta los kilos de cada ejercicio y aquí verás cómo suben.</p> : <>
-      <ul class="filas">{(todas ? m : m.slice(0, 6)).map((x) => <li key={x.nombre}><div class="con-linea"><span><b>{x.nombre}</b><small>{mayus(di(x.fecha, x.fecha > suma(hoy(), -28) ? 'dia' : 'corta'))}</small></span><Chispa v={x.puntos.slice(-10).map((p) => p.kg)} /><span class="dato">{num(x.mejor, 1)} kg{x.mejor > x.primera && <small>+{num(x.mejor - x.primera, 1)}</small>}</span></div></li>)}</ul>
+      <ul class="filas">{(todas ? m : m.slice(0, 6)).map((x) => <li key={x.nombre}><a class="con-linea" href={aHistoria(claveDe(x.nombre))}><span><b>{x.nombre}</b><small>{mayus(di(x.fecha, x.fecha > suma(hoy(), -28) ? 'dia' : 'corta'))}</small></span><Chispa v={x.puntos.slice(-10).map((p) => p.kg)} /><span class="dato">{num(x.mejor, 1)} kg{x.mejor > x.primera && <small>+{num(x.mejor - x.primera, 1)}</small>}</span></a></li>)}</ul>
       {m.length > 6 && !todas && <Boton tipo="texto" onClick={() => setTodas(true)}>Ver las {m.length}</Boton>}</>}</section>)
 }
