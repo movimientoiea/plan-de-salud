@@ -69,6 +69,8 @@ export function Hoy({ abre }) {
     : <div class="dos"><BotonFoto tipo="borde" icono="fototeca" alElegir={conFoto}>Fototeca</BotonFoto><Boton tipo="borde" icono="lapiz" onClick={() => setEscribe(true)}>Escribirla</Boton></div>
   const paseo = <Boton tipo="borde" icono="andar" onClick={() => setAnda(true)}>Salir a andar</Boton>
   const cerrar = deNoche && repasa ? <section class="medio"><h2>Tu repaso {repaso().nombre}</h2><p>Un minuto, y hoy no hace falta cerrar el día.</p><Boton tipo={rojo === 'noche' ? 'lleno' : 'tinta'} onClick={() => ir('/yo/frente/repaso')}>Hacer el repaso</Boton></section> : deNoche && <section class="medio"><h2>Cierra el día</h2><p>{queCierra(dia)}: 15 segundos.</p><Boton tipo={rojo === 'noche' ? 'lleno' : 'tinta'} icono="luna" onClick={() => setCierra(dia)}>Cerrar el día</Boton></section>
+  // Con entreno puesto hoy, o malo, eso va lo primero; si no, después del disco
+  const arriba = !!plan && !fi && !enSala && !medio && (toca || malo), deHoyPlan = plan && <PlanDeHoy medio={!!medio} foto={acciones} otras={otras} />
   const nivel = x ? subeDeNivel() : null
   const { comidas, falta } = dieta.value ? cuentas() : { comidas: [] }, pend = comidas.filter((c) => !c.hecha && !c.fiesta), sig = pend[0]
   const dias7 = sem.map((d, i) => d.n ? i : -1).filter((i) => i >= 0), NOM = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
@@ -88,13 +90,14 @@ export function Hoy({ abre }) {
       <MarcaTurno f={tn?.f ?? dia} />
       {plan && <Tira />}
       {!enSala && !fi && h.length > 0 && faltanToques() && <TresToques alDejar={() => otraVez((n) => n + 1)} />}
+      {arriba && <div class="junto acciones">{deHoyPlan}</div>}
       {fi ? <DiaDeFiesta fi={fi} key={dia} alAjustar={() => setFiestas(true)} /> : enSala ? <DiaDeTurno a={tn} /> : x ? <DiscoDia x={x} tipo={rojo === 'paso' ? 'lleno' : 'tinta'} alVer={() => setPaso(true)} /> : <Esfera puntos={sem.map((d) => d.letra)} hechos={dias7} toca={quedaHoy ? sem.findIndex((d) => d.hoy) : -1} n={faltan > 0 && !deHoy ? faltan : n} de={faltan > 0 && !deHoy ? 'por hacer' : `de ${meta}`} talla={350}
         dice={`Tu semana: ${dias7.length ? `has entrenado ${lista(dias7.map((i) => `el ${NOM[i]}`))}` : 'aún no has entrenado'}. ${n} de ${meta}`} />}
       <div class="junto acciones">
         {!fi && !x && <p>{frase}</p>}
         <PaseoEnMarcha />
         {rojo === 'noche' && cerrar}
-        {plan ? <PlanDeHoy medio={!!medio} foto={acciones} otras={otras} /> : acciones}
+        {!plan ? acciones : !arriba && deHoyPlan}
         {dieta.value && comidas.length > 0 && <div class="dos"><a class="boton borde" href="#/comida">{sig ? `${sig.nombre} ${sig.hora ?? ''}`.trim() : 'Tu comida'}</a><Boton tipo="borde" onClick={() => setHoja('antojo')}>Tengo antojo</Boton></div>}
         {!plan && otras}
         {x || fi ? <div class="dos">{paseo}<Boton tipo="borde" onClick={() => setSale(true)}>Me voy a salir</Boton></div> : paseo}
