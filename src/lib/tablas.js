@@ -6,7 +6,7 @@ import { suma, hoy } from './fechas.js'
 
 const VALE = new Set(DE_TABLA.map(([k]) => k))
 // Un bloque tal como se hace: sin lo marcado, sin el resultado y con el aviso otra vez a la vista
-export const paraOtraVez = (bloques) => (bloques || []).map(({ salio: _, ...b }) => ({ ...b, ejercicios: (b.ejercicios || []).map(({ hecho: _, puesto: __, visto: ___, ...x }) => x) }))
+export const paraOtraVez = (bloques) => (bloques || []).map(({ salio: _, ...b }) => ({ ...b, ejercicios: (b.ejercicios || []).map(({ hecho: _, puesto: __, visto: ___, hechas: ____, corta: _____, de_tabla, ...x }) => de_tabla ? { ...x, series: de_tabla } : x) }))
 const conKilos = (bloques) => bloques.map((b) => ({ ...b, ejercicios: b.ejercicios.map((x) => ({ ...x, kg: ultimoPeso(hechos.value, x.nombre)?.kg ?? x.kg ?? null })) }))
 export const conNombre = (n) => tablas.value.find((t) => mismo(t.nombre) === mismo(n)) ?? null
 export const sePuede = (e) => VALE.has(e.tipo) && ejercicios(e).length > 0 && !ejercicios(e).some(porElegir)

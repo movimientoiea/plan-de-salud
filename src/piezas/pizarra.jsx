@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals'
 import { useState } from 'preact/hooks'
 import { Boton, Campo, Fichas, Fila, Hoja, Icono } from './basicas.jsx'
 import { Marca, Regla } from './marca.jsx'
@@ -6,7 +7,8 @@ import { hechos, perfil } from '../lib/datos.js'
 import { carga } from '../lib/fuerza.js'
 import { nivel } from '../lib/refuerzo.js'
 import { cambiado, choca, comoEstaba, cualDe, llevaPeso, porElegir } from '../lib/tabla.js'
-import { comoSalio, relojDe, texto } from '../lib/reloj.js'
+import { abreSonido, comoSalio, mm, mudo, ponMudo, relojDe, texto } from '../lib/reloj.js'
+import { CUANTO, comoFueron, con, cuanto, cuentaReps, hechasDe, kilosDe, mas, ponCuanto, porSeries, sigue, tocan } from '../lib/series.js'
 import { enLetra, hoy, leerNum, lista, mayus, minus, num } from '../lib/fechas.js'
 
 export const cuenta = (x) => x.series ? `${x.series}×${x.reps || '?'}` : x.reps || ''
@@ -77,7 +79,7 @@ export function Pizarra({ e, alCambiar, ahora, antes, hoja, alCerrarHoja, sin, r
       {bloques.map((b, i) => (
         <section key={i}>{titulo(b, reloj?.(b, i))}
           {b.salio && <p class="gris">{mayus(comoSalio(b.salio))}.</p>}{reloj?.(b, i)}
-          <ul>{b.ejercicios.map((x) => <li key={x.k}>{porElegir(x) ? <Elige x={x} hecho={acabado || e.fecha < hoy()} explica={x === todos.find(porElegir)} alElegir={(c) => cambia(x.k, c)} /> : x === toca ? <Actual x={x} duda={duda(x)} id={e.id} alCambiar={(c) => cambia(x.k, c)} alTocar={() => setEdita(x)}>{e.fase === 'tabla' && choca(x) && <><p class="con-ojo"><Icono n="ojo" t={20} />{x.ojo}</p><Remedio x={x} bloques={bloques} alCambiar={(b) => alCambiar(b)} /></>}</Actual>
+          <ul>{b.ejercicios.map((x) => <li key={x.k}>{porElegir(x) ? <Elige x={x} hecho={acabado || e.fecha < hoy()} explica={x === todos.find(porElegir)} alElegir={(c) => cambia(x.k, c)} /> : x === toca ? <Actual x={x} serie={e.fase === 'tabla' && porSeries(x) && !reloj?.(b, i)} duda={duda(x)} id={e.id} alCambiar={(c) => cambia(x.k, c)} alTocar={() => setEdita(x)}>{e.fase === 'tabla' && choca(x) && <><p class="con-ojo"><Icono n="ojo" t={20} />{x.ojo}</p><Remedio x={x} bloques={bloques} alCambiar={(b) => alCambiar(b)} /></>}</Actual>
             : <Linea x={x} duda={duda(x)} volver={x.antes ? `Volver a ${minus(x.antes.nombre)}, como en la tabla` : `Cambiar ${x.nombre} por otra opción de la tabla`} alVolver={x.antes ? () => cambia(x.k, comoEstaba(x)) : x.opciones ? () => cambia(x.k, { elegida: false, hecho: false }) : null} si={acabado && !marcado ? true : !!x.hecho} mejor={mejores.includes(x.nombre + x.kg)} alMarcar={acabado && !marcado ? null : () => cambia(x.k, { hecho: !x.hecho })} alTocar={() => setEdita(x)} />}</li>)}</ul>
         </section>))}
     </div>}
@@ -93,7 +95,7 @@ function Linea({ x, duda, volver, alVolver, si, mejor, alMarcar, alTocar }) {
     <div class="fila-e">
       {alMarcar ? <button type="button" class="marcar" role="checkbox" aria-checked={si} aria-label={`${x.nombre}, hecho`} onClick={alMarcar}><Marca si={si} /></button> : <Marca si={si} />}
       <button type="button" class="ejercicio" onClick={alTocar} aria-label={`Corregir ${x.nombre} ${cuenta(x)}`}>
-        <span class="nombre">{x.nombre}{duda ? <small class="duda"><Icono n="ojo" t={18} />{duda}</small> : mejor ? <small>Tu mejor marca</small> : x.antes ? <small class="detalle">En la tabla, {minus(x.antes.nombre)}</small> : x.detalle && <small class="detalle">{x.detalle}</small>}</span>
+        <span class="nombre">{x.nombre}{duda ? <small class="duda"><Icono n="ojo" t={18} />{duda}</small> : mejor ? <small>Tu mejor marca{comoFueron(x) && <><br />{comoFueron(x)}</>}</small> : x.antes ? <small class="detalle">En la tabla, {minus(x.antes.nombre)}</small> : comoFueron(x) ? <small class="detalle">{comoFueron(x)}</small> : x.detalle && <small class="detalle">{x.detalle}</small>}</span>
         <span class="cuenta">{cuenta(x)}</span><b class="kg">{x.kg ? `${num(x.kg, 2)} kg` : ''}</b>
       </button>
       {alVolver && <button type="button" class="redondo" aria-label={volver} onClick={alVolver}><Icono n="cambio" t={20} /></button>}
@@ -101,12 +103,13 @@ function Linea({ x, duda, volver, alVolver, si, mejor, alMarcar, alTocar }) {
 }
 // La casilla lleva «defaultValue»: con «value», si la pantalla se repinta mientras escribes, se borraría lo escrito
 // El ejercicio de ahora, en grande: los kilos se ponen con los botones, escribiéndolos o arrastrando la regla
-function Actual({ x, duda, id, alCambiar, alTocar, children }) {
-  const u = ultimoPeso(hechos.value, x.nombre, id), v = x.kg ?? null, pon = (kg) => alCambiar({ kg: kg > 0 ? Math.min(500, kg) : null, puesto: false }), texto = v ? num(v, 2) : '', guia = u ? num(u.kg, 2) : '0'
+function Actual({ x, serie, duda, id, alCambiar, alTocar, children }) {
+  const u = ultimoPeso(hechos.value, x.nombre, id), v = serie ? kilosDe(x, u) : x.kg ?? null, pon = (kg) => alCambiar({ kg: kg > 0 ? Math.min(500, kg) : null, puesto: false }), texto = v ? num(v, 2) : '', guia = u ? num(u.kg, 2) : '0'
   const con = llevaPeso(x)
   return (
     <section class="banda actual" aria-label={`Ahora, ${x.nombre}`}>
       <header><h2>{x.nombre}</h2><span>{cuenta(x)}</span></header>
+      {serie && <Series x={x} alCambiar={alCambiar} />}
       {duda && <button type="button" class="enlace con-ojo" onClick={alTocar}><Icono n="ojo" t={20} />{duda}</button>}
       {children}
       {con && <><div class="suma">
@@ -116,12 +119,44 @@ function Actual({ x, duda, id, alCambiar, alTocar, children }) {
         <button type="button" class="redondo borde" aria-label="Subir 2,5 kg" onClick={() => pon(v == null ? u?.kg ?? 2.5 : v + 2.5)}><Icono n="mas" w={2.5} /></button>
       </div>
       <Regla valor={v ?? u?.kg ?? 0} alCambiar={pon} nombre={x.nombre} /></>}
+      {serie && cuentaReps(x) && hechasDe(x).length < x.series && <Reps x={x} />}
       {((con && u) || x.detalle) && <p class="gris">{[con && u && `La última vez, ${num(u.kg, 2)} kg`, x.detalle].filter(Boolean).join('. ').replace(/([^.])$/, '$1.')}</p>}
       <div class="enlaces">{!con ? <button type="button" class="enlace" onClick={() => alCambiar({ peso: true })}>Hoy lo hago con kilos</button> : v == null && (!u || x.peso === true) && <button type="button" class="enlace" onClick={() => alCambiar({ peso: false })}>Es sin kilos</button>}
         {x.visto && x.cambio && <button type="button" class="enlace" onClick={() => alCambiar(cambiado(x))}>Cambiar por {minus(x.cambio.nombre)}</button>}
         {x.antes ? <button type="button" class="enlace" onClick={() => alCambiar(comoEstaba(x))}>Volver a {minus(x.antes.nombre)}</button> : x.opciones && <button type="button" class="enlace" onClick={() => alCambiar({ elegida: false })}>Elegir otra</button>}</div>
     </section>)
 }
+// ---------- Serie a serie ----------
+// Las repeticiones que ves son las que se apuntan. Se cambian antes de tocar «hecha» y, en la serie siguiente, vuelven a las que tocan
+const deAhora = signal(null)
+const repsDe = (x) => { const i = hechasDe(x).length, a = deAhora.value; return a?.k === x.k && a.i === i ? a.r : tocan(x, i) ?? hechasDe(x).at(-1)?.r ?? null }
+const ponReps = (x, r) => { deAhora.value = { k: x.k, i: hechasDe(x).length, r: Math.max(0, Math.min(200, r)) } }
+export const estaSerie = (x, id) => ({ kg: kilosDe(x, ultimoPeso(hechos.value, x.nombre, id)), r: cuentaReps(x) ? repsDe(x) : null })
+function Mas({ que, v, alCambiar }) {
+  return <div class="suma chica"><button type="button" class="redondo borde" aria-label={`Una ${que} menos`} disabled={!v} onClick={() => alCambiar((v ?? 1) - 1)}><Icono n="menos" w={2.5} /></button><p role="status"><b>{v ?? '–'}</b> {v === 1 ? 'repetición' : 'repeticiones'}</p><button type="button" class="redondo borde" aria-label={`Una ${que} más`} onClick={() => alCambiar((v ?? 9) + 1)}><Icono n="mas" w={2.5} /></button></div>
+}
+const Reps = ({ x }) => <Mas que="repetición" v={repsDe(x)} alCambiar={(r) => ponReps(x, r)} />
+// Un disco por serie: las hechas, con sus repeticiones; la de ahora, con el aro rojo. Las hechas se tocan para corregirlas
+function Series({ x, alCambiar }) {
+  const [i, setI] = useState(null), l = hechasDe(x), n = Math.max(x.series, l.length), ve = i != null && l[i]
+  const pon = (c) => alCambiar(con(x, l.map((s, j) => j === i ? { ...s, ...c } : s)))
+  return (<>
+    <ol class="discos" aria-label={`Series: ${l.length} de ${x.series} hechas`}>{Array.from({ length: n }, (_, j) => <li key={j}>{l[j] ? <button type="button" class="si" onClick={() => setI(j)} aria-label={`Serie ${j + 1}, hecha${l[j].kg ? `, ${num(l[j].kg, 2)} kilos` : ''}${l[j].r != null ? `, ${l[j].r} repeticiones` : ''}. Corregirla`}>{l[j].r ?? <Icono n="bien" t={20} w={3} />}</button> : <span class={j === l.length ? 'es' : ''}><span class="solo-voz">Serie </span>{j + 1}<span class="solo-voz">{j === l.length ? ', la de ahora' : ', por hacer'}</span></span>}</li>)}</ol>
+    <Hoja titulo={`Serie ${(i ?? 0) + 1}`} abierta={!!ve} alCerrar={() => setI(null)}>{ve && <div class="junto">
+      {(ve.kg || llevaPeso(x)) && <Campo t="Kilos"><input inputMode="decimal" key={i} defaultValue={ve.kg ? num(ve.kg, 2) : ''} onChange={(e) => pon({ kg: Math.min(500, leerNum(e.currentTarget.value) || 0) || null })} /></Campo>}
+      {cuentaReps(x) && <Mas que="repetición" v={ve.r} alCambiar={(r) => pon({ r: Math.max(0, Math.min(200, r)) })} />}
+      <Boton onClick={() => setI(null)}>Listo</Boton>
+      <Boton tipo="texto" icono="papelera" onClick={() => { alCambiar(con(x, l.filter((_, j) => j !== i))); setI(null) }}>Quitar esta serie</Boton></div>}</Hoja></>)
+}
+// El descanso, en el pie: se alarga o se salta, y al acabar vuelve el botón de la serie
+export function Descanso({ q, luego }) {
+  return (<section class="descanso" aria-label="Descanso">
+    <p><span>Descansa. Luego, {luego}</span><button type="button" class="redondo" aria-label={mudo.value ? 'Poner el sonido' : 'Quitar el sonido'} aria-pressed={!mudo.value} onClick={() => { ponMudo(!mudo.value); abreSonido() }}><Icono n={mudo.value ? 'mudo' : 'voz'} /></button></p>
+    <b role="timer">{mm(Math.ceil(q.s))}</b><i aria-hidden="true"><u style={{ width: `${Math.min(1, q.parte) * 100}%` }} /></i>
+    <div class="dos"><Boton tipo="borde" onClick={() => mas(30)}>30 s más</Boton><Boton tipo="tinta" onClick={sigue}>Sigo ya</Boton></div></section>)
+}
+export const HojaDescanso = ({ abierta, alCerrar }) => <Hoja titulo="Descanso entre series" abierta={abierta} alCerrar={alCerrar}>{abierta && <div class="junto"><Fichas etiqueta="Cuánto descansas" opciones={CUANTO} valor={cuanto.value} alCambiar={ponCuanto} /><p class="gris">Vale para todas tus tablas desde la próxima serie. Suena al acabar si tienes la app a la vista: con el móvil bloqueado o en silencio, puede no sonar.</p><Boton onClick={alCerrar}>Listo</Boton></div>}</Hoja>
+export const HojaOtro = ({ abierta, l, alElegir, alCerrar }) => <Hoja titulo="Hacer otro antes" abierta={abierta} alCerrar={alCerrar}>{abierta && <><p>Si está ocupado, haz otro. Luego sigo por donde ibas.</p><ul class="filas">{l.map((x) => <Fila key={x.k} t={x.nombre} d={[cuenta(x), hechasDe(x).length > 0 && `llevas ${hechasDe(x).length}`].filter(Boolean).join(', ')} hacer={() => alElegir(x.k)} />)}</ul></>}</Hoja>
 export function Editor({ x, iguales = 1, alGuardar, alQuitar }) {
   const [varias, setVarias] = useState(true)
   const [v, set] = useState({ ...x, series: x.series ?? '', kg: x.kg ? num(x.kg, 2) : '' })

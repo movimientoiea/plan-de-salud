@@ -26,9 +26,9 @@ async def main():
         await pg.goto(U+'#/hoy/dia'); await pg.wait_for_timeout(300); await pg.get_by_role('button',name='Apuntar otro entreno').click(); await foto(); await pg.wait_for_selector('text=Fondos',timeout=15000); await pg.get_by_role('button',name='Empiezo a calentar').click(); await pg.wait_for_timeout(300); await pg.get_by_role('button',name='Empiezo la tabla').click(); await pg.wait_for_timeout(500)
         await pg.evaluate("""()=>new Promise(ok=>{const r=indexedDB.open('plan-de-salud');r.onsuccess=()=>{const t=r.result.transaction(['entrenos','cola'],'readwrite'),o=t.objectStore('entrenos'),q=o.getAll();q.onsuccess=()=>{for(const e of q.result)if(e.fase==='tabla'){e.empezado=new Date(Date.now()-6.2*36e5).toISOString();e.tabla_desde=new Date(Date.now()-6*36e5).toISOString();e._rev=(e._rev||0)+1;o.put(e);t.objectStore('cola').put({clave:'entrenos:'+e.id,orden:1,fallos:0})}};t.oncomplete=ok}})""")
         await pg.reload(); await pg.wait_for_timeout(700)
-        for _ in range(12):
+        for _ in range(60):
             if await pg.get_by_role('button',name='He terminado',exact=True).count(): break
-            await pg.locator('.pie .boton.lleno').click(); await pg.wait_for_timeout(120)
+            await pg.locator('.pie .boton.lleno,.pie .descanso button:has-text("Sigo ya")').click(); await pg.wait_for_timeout(120)
         ve('cronómetro de 6 h', '6:0' in await pg.locator('.crono b').inner_text()); await pg.get_by_role('button',name='He terminado',exact=True).click(); await pg.wait_for_timeout(300); ve('avisa y pone lo de siempre', await pg.get_by_text('El cronómetro se quedó en marcha').is_visible() and await pg.get_by_role('textbox',name='Minutos de tabla').input_value()=='50')
         await pg.goto(U+'#/hoy/dia'); await pg.wait_for_timeout(300)
         # 3. la sesión caduca con cosas pendientes

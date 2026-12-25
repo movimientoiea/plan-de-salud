@@ -1,9 +1,10 @@
 import { ejercicios, mismo } from './calculo.js'
 import { hoy, dias, suma } from './fechas.js'
 import { llevaPeso, porElegir } from './tabla.js'
+import { salioEntero } from './series.js'
 
 // ---------- Con qué kilos probar hoy ----------
-// Sube un poco solo si la última vez lo acabaste y te guardaste dos repeticiones o más. En todo lo demás, los mismos kilos.
+// Sube un poco solo si la última vez lo acabaste, con todas las repeticiones, y te guardaste dos o más. En todo lo demás, los mismos kilos.
 // Lo que el usuario apunta en «¿Algo que deba tener en cuenta?» frena siempre: ante la duda, no se sube.
 const ZONAS = [
   { z: 'la rodilla', si: /rodilla|menisco|rotul|cruzado/, musculos: ['cuadriceps', 'femoral', 'gluteo', 'gemelo'], en: /sentadilla|prensa|zancad|bulgara|hack|pierna|cuadriceps|femoral|peso muerto|gemelo|gluteo|hip thrust|puente|aductor|abductor|subida|cajon|salto|burpee|trineo/ },
@@ -47,6 +48,8 @@ export function propuesta(hechos, x, { cuidado = '', id, dia = hoy() } = {}) {
   if (dias(u.e.fecha, dia) > 21) return igual('Igual: hace más de tres semanas')
   if (/asistid|goma|banda/.test(mismo(x.nombre)) || !['fuerza', 'mixto'].includes(u.e.tipo) || !e) return igual('Igual que la última vez')
   if (e >= 9) return igual(e === 9 ? 'Repite: te guardaste una' : 'Repite: fue al límite')
+  // Lo que salió de verdad, serie a serie: solo puede frenar, nunca hace subir
+  if (salioEntero(u.x) === false) return igual(u.x.corta ? 'Igual: te quedaron series' : 'Igual: aún no salen todas')
   if (altas(x.reps) > altas(u.x.reps)) return igual('Igual: hoy son más repeticiones')
   // Si aquel día se quitó una serie por ir justo, cuenta la que ponía la tabla
   if ((x.series || 0) > (u.x.de_tabla || u.x.series || 0)) return igual('Igual: hoy son más series')
