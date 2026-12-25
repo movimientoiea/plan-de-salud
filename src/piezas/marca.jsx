@@ -75,11 +75,11 @@ export const Peso = ({ n = 1, t, rojo, sin }) => { const s = Math.round(t ?? 26 
 // Lo hecho lleva su marca; lo que falta, el círculo vacío
 // Barras con su cifra encima: horas dormidas, antojos por hora. «raya» es la línea de lo que se busca y «rayada», una barra distinta de las demás, también sin color
 export function Horas({ l, max, raya, dice }) {
-  const W = 342, H = 170, s = W / l.length, b = Math.min(34, s - 10), y = (n) => 28 + (H - 28) * (1 - Math.min(max, n) / max)
+  const W = 342, H = 170, s = W / l.length, b = Math.min(34, s - 10), y = (n) => 28 + (H - 28) * (1 - Math.min(max, n) / max), dentro = (x) => raya && !x.rayada && !x.fuerte && H - y(x.v) > 34 // la cifra, dentro de la barra: así no pisa la raya
   return (<svg class="horas-g" viewBox={`0 0 ${W} ${H + 32}`} role="img" aria-label={dice}>
     <defs><pattern id="rayas" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" class="f-papel" /><path d="M0 0V7" class="s-tinta" stroke-width="6" /></pattern></defs>
     {raya && <path d={`M0 ${f1(y(raya))}H${W}`} class="s-gris" stroke-width="2" stroke-dasharray="3 6" />}
-    {l.map((x, i) => { const cx = s * i + s / 2; return <g key={i}>{x.v != null && <><rect x={f1(cx - b / 2)} y={f1(Math.min(H - 3, y(x.v)))} width={f1(b)} height={f1(Math.max(3, H - y(x.v)))} class={x.fuerte ? 'f-rojo' : x.rayada ? 'rayada' : 'f-tinta'} fill={x.rayada ? 'url(#rayas)' : undefined} /><text x={f1(cx)} y={f1(Math.min(H - 3, y(x.v)) - 8)} text-anchor="middle" class="f-tinta n">{f1(x.v).toString().replace('.', ',')}</text></>}<text x={f1(cx)} y={H + 24} text-anchor="middle" class={x.fuerte ? 'f-tinta n' : 'f-gris'}>{x.t}</text></g> })}
+    {l.map((x, i) => { const cx = s * i + s / 2; return <g key={i}>{x.v != null && <><rect x={f1(cx - b / 2)} y={f1(Math.min(H - 3, y(x.v)))} width={f1(b)} height={f1(Math.max(3, H - y(x.v)))} class={x.fuerte ? 'f-rojo' : x.rayada ? 'rayada' : 'f-tinta'} fill={x.rayada ? 'url(#rayas)' : undefined} /><text x={f1(cx)} y={f1(Math.min(H - 3, y(x.v)) + (dentro(x) ? 22 : -8))} text-anchor="middle" class={dentro(x) ? 'f-papel d' : 'f-tinta n'}>{f1(x.v).toString().replace('.', ',')}</text></>}<text x={f1(cx)} y={H + 24} text-anchor="middle" class={x.fuerte ? 'f-tinta n' : 'f-gris'}>{x.t}</text></g> })}
     <path d={`M0 ${H}H${W}`} class="s-tinta" stroke-width="2" /></svg>)
 }
 export const Marca = ({ si = true }) => <i class={`marca-ok ${si ? 'si' : ''}`} aria-hidden="true">{si && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500" /></svg>}</i>

@@ -72,7 +72,7 @@ export const avisar = (texto, accion, hacer) => { const id = Date.now(); toast.v
 
 // ---------- Lo que escribe la app (lo demás es del servidor) ----------
 const CAMPOS = {
-  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla', 'salud', 'frente', 'suplementos', 'dibujos'],
+  perfil: ['nombre', 'nacimiento', 'sexo', 'altura_cm', 'peso_kg', 'sesion_min', 'calentamiento_min', 'dias_semana', 'objetivo', 'cuidado', 'avisos', 'fiestas', 'camara', 'copia', 'turnos', 'regla', 'salud', 'frente', 'suplementos', 'dibujos', 'rumbo'],
   entrenos: ['id', 'fecha', 'empezado', 'tabla_desde', 'titulo', 'tipo', 'bloques', 'texto', 'calentamiento_min', 'tabla_min', 'esfuerzo', 'peso_kg', 'kcal', 'kcal_reloj', 'nota', 'fase', 'tiene_foto', 'leida', 'respuesta', 'deporte', 'km', 'cuenta', 'borrado'],
   medidas: ['id', 'fecha', 'kg', 'grasa', 'cintura', 'pecho', 'cadera', 'cuello', 'brazo_i', 'brazo_d', 'muslo_i', 'muslo_d', 'hombros', 'antebrazo_i', 'antebrazo_d', 'gemelo_i', 'gemelo_d', 'origen', 'borrado'],
   retratos: ['id', 'fecha', 'pose', 'ancho', 'alto', 'borrado'],

@@ -2,16 +2,10 @@
 import { ejercicios, mismo } from './calculo.js'
 import { hechos, medidas } from './datos.js'
 import { dias as entre, suma } from './fechas.js'
+import { deprisa as muyDeprisa, recta } from './rumbo.js'
 import { comido } from './semana.js'
 
 const media = (l) => l.reduce((s, n) => s + n, 0) / l.length
-// La recta que mejor pasa por tus pesos: kilos al día, y cuánto puede bailar
-function recta(l) {
-  const n = l.length, x = l.map((p) => p.x), mx = media(x), my = media(l.map((p) => p.y)), sxx = x.reduce((s, v) => s + (v - mx) ** 2, 0)
-  if (n < 3 || !sxx) return null
-  const b = l.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / sxx, sse = l.reduce((s, p) => s + (p.y - my - b * (p.x - mx)) ** 2, 0)
-  return { b, error: Math.max(0.4, Math.sqrt(sse / (n - 2))) / Math.sqrt(sxx) }
-}
 const pesos = (fin, atras) => { const ini = suma(fin, 1 - atras); return medidas.value.filter((m) => m.kg != null && m.fecha >= ini && m.fecha <= fin).map((m) => ({ f: m.fecha, x: entre(ini, m.fecha), y: Number(m.kg) })).sort((a, b) => a.x - b.x) }
 
 // ---------- Lo que gastas de verdad ----------
@@ -42,8 +36,7 @@ export function fuerzaDe(l, fin) {
   const c = Object.keys(ahora).filter((k) => antes[k] && Math.abs((ahora[k].reps ?? 0) - (antes[k].reps ?? 0)) <= 3).map((k) => ({ n: ahora[k].n, d: ahora[k].kg - antes[k].kg }))
   return c.length ? { dif: Math.round(media(c.map((x) => x.d)) * 2) / 2, bajan: c.filter((x) => x.d < 0).sort((a, b) => a.d - b.d).map((x) => x.n) } : null
 }
-// Más de un 1 % de tu peso por semana, tres semanas seguidas
-function deprisa(fin) { const l = pesos(fin, 21), r = l.length >= 5 && l.at(-1).x - l[0].x >= 14 ? recta(l) : null; return !!r && -r.b * 7 > media(l.map((p) => p.y)) / 100 }
+const deprisa = (fin) => muyDeprisa(pesos(fin, 21))
 export function semaforo(s) {
   const kg = s.kg?.dif ?? null, cm = s.cintura?.dif ?? null, fu = fuerzaDe(s.l, s.fin), fiestas = s.fiestas.length > 0
   if (kg == null || (cm == null && !fu)) return null
