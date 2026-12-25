@@ -1,7 +1,7 @@
 {
   "name": "plan-de-salud",
   "private": true,
-  "version": "2.6.0",
+  "version": "2.7.0",
   "type": "module",
   "scripts": {
     "construir": "node construir.mjs"

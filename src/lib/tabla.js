@@ -24,9 +24,9 @@ function conChoque(x, choques) {
 }
 export const choca = (x) => !!x.ojo && !x.visto && !porElegir(x)
 // Hacer el cambio guarda el de la tabla dentro, para poder volver a él
-export const cambiado = ({ cambio, ...x }) => ({ ...cambio, kg: null, puesto: false, dudoso: false, ojo: null, cambio: null, visto: false, antes: { nombre: x.nombre, series: x.series ?? null, reps: x.reps, kg: x.kg ?? null, detalle: x.detalle, musculos: x.musculos, peso: x.peso, dudoso: !!x.dudoso, ojo: x.ojo, cambio } })
+export const cambiado = ({ cambio, ...x }) => ({ ...cambio, por: undefined, kg: null, puesto: false, dudoso: false, ojo: null, cambio: null, visto: false, antes: { nombre: x.nombre, series: x.series ?? null, reps: x.reps, kg: x.kg ?? null, detalle: x.detalle, musculos: x.musculos, peso: x.peso, dudoso: !!x.dudoso, ojo: x.ojo, cambio } })
 // Al volver, el aviso ya se ha visto: no se repite
-export const comoEstaba = (x) => ({ ...x.antes, puesto: false, visto: true, antes: null })
+export const comoEstaba = (x) => ({ ...x.antes, para: null, puesto: false, visto: true, antes: null })
 
 // ---------- Cuando la tabla da a elegir ----------
 // La lectura trae cada opción suelta y con el número de su grupo. Aquí se quedan en una sola fila, con todas dentro, hasta que se elige

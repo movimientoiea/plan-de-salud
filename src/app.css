@@ -83,6 +83,7 @@ svg text{font-family:Archivo,-apple-system,sans-serif;font-weight:700}
 .fila-e:has(>.redondo) .kg:empty{min-width:0}
 .elige button small{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:16px;line-height:1.25;font-weight:500}
 .choques ul{list-style:none;margin:0;padding:0}.choques li{border-top:1px solid var(--acero);padding:16px 0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}.choques li:last-child{padding-bottom:0}.choques h3{font-size:20px;line-height:1.2}.choques i,.remedio i{font-style:normal;font-weight:400;white-space:nowrap}.choques h3 i{color:var(--gris)}
+.como-va>div{display:grid;gap:12px}.como-va>div+div{margin-top:10px}.como-va h2{font-size:20px;line-height:1.2;padding:0}
 .remedio{display:grid;gap:4px;justify-items:start}.remedio .boton{width:100%;margin-top:4px}
 .con-quitar li>div{padding:0!important}.con-quitar li>div>button:first-child{flex:1;min-height:64px;text-align:left;padding:8px 0}
 .supl-ahora h2 small{font-size:16px;font-stretch:100%;font-weight:400;color:var(--gris)}.supl-editor{display:grid;gap:18px}.supl-editor fieldset{border:0;border-top:1px solid var(--acero);padding:16px 0 0;margin:0;display:grid;gap:12px;min-width:0}.supl-editor legend{float:left;font-weight:700;font-size:20px;padding:0}.linea-si{display:flex;align-items:center;gap:12px}.linea-si>span{flex:1}.linea-si b,.linea-si small{display:block}

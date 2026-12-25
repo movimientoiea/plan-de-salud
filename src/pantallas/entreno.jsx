@@ -7,7 +7,9 @@ import { avisar, cambiarFoto, cerrarEntreno, fotoDe, guardar, hechos, nuevoEntre
 import { RAYA, propuesta, seriesDe } from '../lib/fuerza.js'
 import { cuando, di, enLetra, hoy, leerNum, lista, mayus, minus, num } from '../lib/fechas.js'
 import { llevaPeso, porElegir } from '../lib/tabla.js'
+import { comoVa } from '../lib/refuerzo.js'
 import { prepararFoto } from '../lib/foto.js'
+import { ComoVa } from '../piezas/refuerzo.jsx'
 import { Dia, alDia } from '../piezas/dia.jsx'
 
 export const FALLOS = {
@@ -65,6 +67,9 @@ function Sesion({ e }) {
   const hay = (e.bloques || []).some((b) => b.ejercicios.length), espera = pensando(e, 'lectura'), toca = elQueToca(e), tabla = e.fase === 'tabla', cerrar = () => ir(`/entreno/${e.id}/cerrar`)
   // Con algo leído a medias, primero se corrige la tabla
   const pasado = e.fase === 'borrador' && e.fecha < hoy(), prueba = e.fase === 'borrador' && !pasado && !espera && !ejercicios(e).some((x) => x.dudoso || porElegir(x)) ? ejercicios(e).map((x) => ({ x, p: propuesta(hechos.value, x, { cuidado: perfil.value?.cuidado, id: e.id }) })).filter((y) => y.p) : []
+  // Lo que se mira antes de empezar: cómo va lo que cuidas y lo que choca
+  const antes = !pasado && !tabla, va = antes ? comoVa(hechos.value, perfil.value?.cuidado, { id: e.id }) : [], hinchadas = va.filter((x) => x.hoy === 'hinchada').map((x) => x.zona)
+  const cambia = (bloques, dicho) => { const eran = e.bloques; pon({ bloques }); avisar(dicho, 'Deshacer', () => pon({ bloques: eran })) }
   const empieza = () => pon({ fase: 'calentando', empezado: ahora(), bloques: (e.bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map((x) => { const p = prueba.find((y) => y.x.k === x.k)?.p; return p && p.kg !== x.kg ? { ...x, kg: p.kg, puesto: true } : x }) })) })
   const quitar = async () => { await pon({ borrado: true }); ir('/hoy', true); avisar('Entreno quitado', 'Deshacer', () => pon({ borrado: false })) }
   const calienta = e.fase !== 'borrador' && <div class="fila-e"><Marca si={tabla} /><span class="nombre">Calentamiento</span><b class="kg">{tabla ? `${Math.max(0, Math.min(60, Math.round((new Date(e.tabla_desde) - new Date(e.empezado)) / 60000)))} min` : ''}</b></div>
@@ -73,7 +78,8 @@ function Sesion({ e }) {
       <Cabecera titulo={e.titulo || (e.fecha === hoy() ? 'Tu tabla de hoy' : `Tu tabla ${cuando(e.fecha).replace(/^el /, 'del ')}`)} atras={() => ir('/hoy')}><Foto e={e} /></Cabecera>
       {e.fase === 'borrador' && <Dia f={e.fecha} alCambiar={(f) => pasar(e, f)} d="El día del entreno" />}
       <Lectura e={e} />
-      {!pasado && !tabla && !espera && <Choques e={e} alCambiar={(bloques, dicho) => { const antes = e.bloques; pon({ bloques }); avisar(dicho, 'Deshacer', () => pon({ bloques: antes })) }} />}
+      {antes && <ComoVa l={va} alResponder={(x, respuesta) => { const habia = x.respuesta ?? null; guardar('entrenos', { id: x.id, respuesta }); avisar('Apuntado', 'Deshacer', () => guardar('entrenos', { id: x.id, respuesta: habia })) }} />}
+      {antes && !espera && <Choques e={e} hinchadas={hinchadas} alCambiar={cambia} />}
       {prueba.length > 0 && <Probar e={e} l={prueba} />}
       {(hay || !espera) && <Pizarra e={e} sin={prueba.length > 0} ahora={toca?.k} antes={calienta} hoja={corrige} alCerrarHoja={() => setCorrige(false)} alCambiar={(bloques) => pon({ bloques })} />}
       <div class="junto poco">{hay && <Boton tipo="texto" onClick={() => setCorrige(true)}>Corregir la tabla</Boton>}

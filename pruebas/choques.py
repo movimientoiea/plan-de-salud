@@ -12,7 +12,7 @@ def ve(n,c,extra=''):
 Path('/tmp/v').mkdir(exist_ok=True)
 CUIDA='Me torcí la muñeca derecha: nada de apoyar todo el peso en ella.'
 ej=lambda n,r,s=None,kg=None,peso=False,op=None,d=False,m='pecho': dict(nombre=n,series=s,reps=r,kg=kg,detalle='',musculos=[m],peso=peso,opcion=op,dudoso=d)
-cam=lambda n,r,s=None,det='',peso=True,m='pecho': dict(nombre=n,series=s,reps=r,detalle=det,musculos=[m],peso=peso)
+cam=lambda n,r,s=None,det='',peso=True,m='pecho': dict(nombre=n,series=s,reps=r,detalle=det,musculos=[m],peso=peso,para='')
 TABLA=dict(titulo='Empuje y abdomen',tipo='mixto',dudas=None,bloques=[dict(nombre='A',formato='3 rondas',ejercicios=[ej('Flexiones','15'),ej('Remo con mancuerna','10',3,20,True,m='espalda'),ej('Flexiones','15'),ej('Flexiones','25'),ej('Burpees','12',op=1,m='cardio'),ej('Comba','60 s',op=1,m='cardio'),ej('Pino','20 s',m='hombros'),ej('Carrera','400 m',m='cardio')])],
   choques=[dict(nombre='flexiones',reps='15',por='Apoyas todo el peso en la muñeca.',cambio=cam('Aperturas en máquina','12',3,'Agarre suave')),dict(nombre='Burpees',reps='12',por='Caes sobre las manos en cada repetición.',cambio=cam('Bici','60 s',peso=False,m='cardio')),dict(nombre='Pino',reps='20 s',por='Todo tu peso va a las manos.',cambio=None),dict(nombre='Remo',reps='400 m',por='Tiras con la muñeca en cada palada.',cambio=None),dict(nombre='',reps='',por='sobra',cambio=None)])
 async def main():

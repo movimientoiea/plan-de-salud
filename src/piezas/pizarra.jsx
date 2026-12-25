@@ -2,7 +2,9 @@ import { useState } from 'preact/hooks'
 import { Boton, Campo, Fichas, Fila, Hoja, Icono } from './basicas.jsx'
 import { Marca, Regla } from './marca.jsx'
 import { MUSCULOS, ejercicios, marcas, mismo, ultimoPeso } from '../lib/calculo.js'
-import { hechos } from '../lib/datos.js'
+import { hechos, perfil } from '../lib/datos.js'
+import { carga } from '../lib/fuerza.js'
+import { nivel } from '../lib/refuerzo.js'
 import { cambiado, choca, comoEstaba, cualDe, llevaPeso, porElegir } from '../lib/tabla.js'
 import { enLetra, hoy, leerNum, lista, mayus, minus, num } from '../lib/fechas.js'
 
@@ -19,7 +21,7 @@ export const elQueToca = (e) => ejercicios(e).find((x) => !x.hecho)
 export const cambiaEn = (bloques, k, c) => (bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map((x) => x.k === k ? { ...x, ...c } : x) }))
 
 // Elegir una de las que da la tabla, y volver a verlas todas si no era esa
-export const elige = (x, i) => ({ ojo: null, cambio: null, ...x.opciones[i], k: x.k, opciones: x.opciones, elegida: true, hecho: false, puesto: false, visto: false, antes: null })
+export const elige = (x, i) => ({ ojo: null, cambio: null, para: null, ...x.opciones[i], k: x.k, opciones: x.opciones, elegida: true, hecho: false, puesto: false, visto: false, antes: null })
 export function Elige({ x, alElegir, hecho, explica }) {
   const t = cualDe(x, hecho)
   return <section class="banda elige" aria-label={t}><h2>{t}</h2>{explica && <p class="gris">Toca una y se queda solo esa. Luego puedes cambiarla.</p>}
@@ -28,22 +30,29 @@ export function Elige({ x, alElegir, hecho, explica }) {
 // La misma duda en varias filas se dice y se arregla una sola vez
 const igual = (x, y) => mismo(x.nombre) === mismo(y.nombre) && cuenta(x) === cuenta(y)
 // Con otro nombre ya es otro ejercicio: el aviso y el cambio eran del de antes
-const LIMPIO = { ojo: null, cambio: null, visto: false, antes: null }
+const LIMPIO = { ojo: null, cambio: null, para: null, visto: false, antes: null }
 const DUDA = (n) => n > 1 ? `No lo tengo claro. Sale ${n} veces.` : 'No lo tengo claro. Míralo.'
 
 // Lo que choca con lo que cuidas: el porqué y el cambio, de un toque. Nada se cambia solo. Si un ejercicio sale varias veces, se decide una
 const tocayo = (x, y) => mismo(x.nombre) === mismo(y.nombre), distintas = (l) => l.map(cuenta).filter((t, i, m) => t && m.indexOf(t) === i)
 const cambiaIguales = (bloques, x, hacer) => bloques.map((b) => ({ ...b, ejercicios: b.ejercicios.map((y) => choca(y) && tocayo(x, y) ? { ...y, ...hacer(y) } : y) }))
-function Remedio({ x, bloques, alCambiar }) {
-  const t = x.cambio ? distintas(bloques.flatMap((b) => b.ejercicios).filter((y) => choca(y) && y.cambio && tocayo(x, y)).map((y) => y.cambio)) : []
+// Lo que ya has hecho para fortalecer vuelve con el nivel que te toca hoy
+const alDia = (x) => { const n = x.cambio?.para && nivel(hechos.value, x.cambio, perfil.value?.cuidado); return n ? { ...x, cambio: { ...x.cambio, ...n } } : x }
+function Remedio({ x: suyo, bloques, alCambiar }) {
+  const x = alDia(suyo), quita = () => alCambiar(bloques.map((b) => ({ ...b, ejercicios: b.ejercicios.filter((y) => !(choca(y) && tocayo(x, y))) })).filter((b) => b.ejercicios.length), `${x.nombre}, fuera por hoy`)
+  const t = x.cambio ? distintas(bloques.flatMap((b) => b.ejercicios).filter((y) => choca(y) && y.cambio && tocayo(x, y)).map((y) => alDia(y).cambio)) : []
   return <div class="remedio">
-    {x.cambio ? <Boton tipo="borde" icono="cambio" onClick={() => alCambiar(cambiaIguales(bloques, x, cambiado), `Cambiado por ${minus(x.cambio.nombre)}`)}><span>Cambiar por {minus(x.cambio.nombre)}{t.length === 1 && <i> {t[0]}</i>}</span></Boton> : <p class="gris">No tengo claro un cambio: pregúntale a tu entrenador.</p>}
+    {x.cambio ? <Boton tipo="borde" icono="cambio" onClick={() => alCambiar(cambiaIguales(bloques, x, (y) => cambiado(alDia(y))), `Cambiado por ${minus(x.cambio.nombre)}`)}><span>Cambiar por {minus(x.cambio.nombre)}{t.length === 1 && <i> {t[0]}</i>}</span></Boton> : <>{!x.hoyNo && <p class="gris">No tengo claro un cambio: pregúntale a tu entrenador.</p>}<Boton tipo="borde" onClick={quita}>Quitarlo por hoy</Boton></>}
+    {x.cambio?.para && <p class="gris">{[x.cambio.para, x.cambio.por].filter(Boolean).join('. ').replace(/([^.])$/, '$1.')}</p>}
     <button type="button" class="enlace" onClick={() => alCambiar(cambiaIguales(bloques, x, () => ({ visto: true })), `Se queda ${minus(x.nombre)}`)}>Dejarlo como está<span class="solo-voz">: {x.nombre}</span></button></div>
 }
-export function Choques({ e, alCambiar }) {
-  const l = ejercicios(e).filter(choca), sin = l.filter((x, i) => l.findIndex((y) => tocayo(x, y)) === i); if (!sin.length) return null
+const deLaTabla = (e, k) => { const { ojo = null, cambio = null } = ejercicios(e).find((x) => x.k === k) ?? {}; return { ojo, cambio } }
+export function Choques({ e, hinchadas = [], alCambiar }) {
+  // Con una zona hinchada, hoy choca todo lo que la carga. Se mira al momento: no se guarda en la tabla hasta que decides
+  const bloques = !hinchadas.length ? e.bloques || [] : (e.bloques || []).map((b) => ({ ...b, ejercicios: b.ejercicios.map((x) => { const z = !x.visto && !porElegir(x) && hinchadas.find((y) => carga(y, x)); return z ? { ...x, ojo: `Con ${z.z} así, hoy mejor no.`, cambio: null, hoyNo: true } : x }) }))
+  const l = ejercicios({ bloques }).filter(choca), sin = l.filter((x, i) => l.findIndex((y) => tocayo(x, y)) === i); if (!sin.length) return null
   return <section class="banda choques" aria-label="Ojo con tu tabla de hoy"><h2 class="titular">{sin.length === 1 ? 'Ojo con un ejercicio' : `Ojo con ${enLetra(sin.length)} ejercicios`}</h2>
-    <ul>{sin.map((x) => <li key={x.k}><h3>{x.nombre}<i> {lista(distintas(l.filter((y) => tocayo(x, y))))}</i></h3><p>{x.ojo}</p><Remedio x={x} bloques={e.bloques} alCambiar={alCambiar} /></li>)}</ul>
+    <ul>{sin.map((x) => <li key={x.k}><h3>{x.nombre}<i> {lista(distintas(l.filter((y) => tocayo(x, y))))}</i></h3><p>{x.ojo}</p><Remedio x={x} bloques={bloques} alCambiar={(b, t) => alCambiar(b.map((y) => ({ ...y, ejercicios: y.ejercicios.map(({ hoyNo, ...z }) => hoyNo ? { ...z, ...deLaTabla(e, z.k) } : z) })), t)} /></li>)}</ul>
     <p class="gris">Lo miro con lo que pusiste en tus datos. Si algo te duele, para: mandan tu médico o tu fisio.</p></section>
 }
 // La tabla del gimnasio: lo hecho con su marca, lo que toca en grande y el resto debajo. Todo se toca para corregirlo

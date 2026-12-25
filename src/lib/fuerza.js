@@ -16,12 +16,13 @@ const ZONAS = [
   { z: 'el tobillo', si: /tobillo|aquiles|\bpies?\b|plantar/, musculos: ['gemelo'], en: /gemelo|sentadilla|zancad|bulgara|salto|cajon|burpee|prensa/ },
 ]
 export const zonas = (cuidado) => { const t = mismo(cuidado); return ZONAS.filter((x) => x.si.test(t)) }
+export const carga = (z, x) => z.en.test(mismo(x.nombre)) || (x.musculos || []).some((g) => z.musculos.includes(mismo(g)))
 // La zona que manda en este ejercicio. Si hay algo apuntado y no se sabe de qué parte es, frena en todos
 export function frena(x, cuidado) {
   if (!mismo(cuidado)) return null
-  const n = mismo(x.nombre), m = (x.musculos || []).map(mismo), zz = zonas(cuidado)
+  const zz = zonas(cuidado)
   if (!zz.length) return 'todo'
-  return zz.find((z) => z.en.test(n) || m.some((g) => z.musculos.includes(g)))?.z ?? null
+  return zz.find((z) => carga(z, x))?.z ?? null
 }
 const altas = (r) => Math.max(0, ...(String(r || '').match(/\d+/g) || []).map(Number))
 export const escalon = (kg) => kg < 25 ? 1 : 2.5
