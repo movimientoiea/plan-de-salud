@@ -24,7 +24,7 @@ async def main():
                 await pg.wait_for_selector('.menu'); await pg.wait_for_timeout(400)
                 await pon(8); await m('toques'); await pg.get_by_role('group',name='Horas dormidas').get_by_role('button',name='6',exact=True).click(); await m('toques a medias')
                 await pon(19,**TARDE); await m('dos pasos'); await B('Ver qué puedo hacer').click(); await m('hoja del paso'); await HB('Lo hago ahora').click(); await m('paseo en marcha')
-                await pon(19,**{**TARDE,'ajuste':{'molesta':F(HOY)}}); await m('con molestias'); await B('Me voy a salir').click(); await m('salir'); await H.get_by_role('button',name='Copas').click(); await m('salir copas'); await HB('Me apunto el plan').click(); await pg.wait_for_timeout(500); await m('con salida'); await pon(12,sueno=6,energia=3,estres=2); await m('a plomo'); await cx.close()
+                await pon(19,**{**TARDE,'ajuste':{'molesta':F(HOY)}}); await m('con molestias'); await B('Me voy a salir').click(); await m('salir'); await H.get_by_role('button',name='Copas').click(); await m('salir copas'); await pg.locator('.hoja[open]').get_by_role('button',name=re.compile('^Me apunto')).click(); await pg.wait_for_timeout(500); await m('con salida'); await pon(12,sueno=6,energia=3,estres=2); await m('a plomo'); await cx.close()
         for r in res[:60]: print(r)
         print('VISTAS',vistas,'· FALLOS',len(res)); await b.close()
 asyncio.run(main())

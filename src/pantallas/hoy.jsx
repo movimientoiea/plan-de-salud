@@ -26,8 +26,9 @@ import { DiscoDia, MeVoyASalir, PaseoEnMarcha, SiguientePaso, TresToques, conMol
 import { Entrenador, FilaDeBarra, FilaDeCarta, subeDeNivel } from './avance.jsx'
 import { DiaDeTurno, FilasDeTurno, MarcaTurno, conReloj } from './turno.jsx'
 import { SalesDeNoche, filaDePrevision, invitaARespirar } from './ritmo.jsx'
-import { diaDePlan, maloDe, metaDe, nombreDeSalida, salidaDe, tocaHoy, turnoFijo } from '../lib/plan.js'
+import { diaDePlan, maloDe, metaDe, nombreDeSalidas, salidasDe, tocaHoy, turnoFijo } from '../lib/plan.js'
 import { PlanDeHoy, Tira, invitaASemana } from './plan.jsx'
+import { HojaDeCambios } from './cambios.jsx'
 import { aplicaTurno } from '../lib/mesa.js'
 
 export async function conFoto(archivo) {
@@ -38,7 +39,7 @@ export async function conFoto(archivo) {
   } catch { avisar('Esa imagen no se puede abrir. Prueba con otra foto.') }
 }
 export function Hoy({ abre }) {
-  const tn = ahoraMismo(), enSala = conReloj(tn)
+  const tn = ahoraMismo(), enSala = conReloj(tn), [cambiaHoy, setCambia] = useState(false)
   const [escribe, setEscribe] = useState(false), [pesa, setPesa] = useState(false), [otro, setOtro] = useState(false), [hoja, setHoja] = useState(null), [cierra, setCierra] = useState(null), [fiestas, setFiestas] = useState(false), [fume, setFume] = useState(null), [anda, setAnda] = useState(false), [paso, setPaso] = useState(false), [sale, setSale] = useState(false), [, otraVez] = useState(0)
   const [sinIcono, setSinIcono] = useState(() => esIphone && !instalada() && !localStorage.getItem('plan-sin-icono'))
   const todo = hechos.value, h = todo.filter(entrena), dia = hoy(), sem = semana(h), n = sem.filter((d) => d.n).length, meta = metaDe(lunes(dia)), plan = h.length > 0 ? diaDePlan(dia) : null, toca = tocaHoy(dia), malo = maloDe(dia)
@@ -55,11 +56,11 @@ export function Hoy({ abre }) {
   const fi = fiestaDe(dia), cambio = loQueCambia(), quedaHoy = medio?.fecha === dia || (plan ? toca && !medio : !deHoy && !medio && faltan > 0), nombre = (e) => minus(e.titulo || TIPOS[e.tipo])
   // Con tu dieta y algún entreno, el disco es el del día. En la sala manda el reloj del turno y en una fiesta, la fiesta
   const x = useDia(!!dieta.value && h.length > 0 && !fi && !enSala)
-  const titulo = malo && plan && !fi ? 'Hoy, a descansar' : x && medio?.fecha !== dia ? toca && !x.pasos.length ? 'Hoy entrenas' : tituloDeDia(x) : tn && !fi && (enSala || h.length) ? { noche: 'Noche de sala', dia: 'Día de sala', oficina: 'Día de oficina', libre: 'Día libre' }[tn.t] : fi ? fi.nombre : !h.length ? 'Empieza por una foto' : medio?.fecha === dia ? `Hoy, ${medio.titulo ? minus(medio.titulo) : 'entreno'}` : deHoy ? 'Hoy, hecho' : faltan <= 0 ? 'Semana hecha' : plan ? toca ? 'Hoy entrenas' : plan.e === 'no' ? 'Hoy no entrenas' : 'Hoy descansas' : 'Hoy, entreno'
+  const titulo = malo && plan && !fi ? 'Hoy, a descansar' : x && medio?.fecha !== dia ? toca && !deHoy ? 'Hoy entrenas' : tituloDeDia(x) : tn && !fi && (enSala || h.length) ? { noche: 'Noche de sala', dia: 'Día de sala', oficina: 'Día de oficina', libre: 'Día libre' }[tn.t] : fi ? fi.nombre : !h.length ? 'Empieza por una foto' : medio?.fecha === dia ? `Hoy, ${medio.titulo ? minus(medio.titulo) : 'entreno'}` : deHoy ? 'Hoy, hecho' : faltan <= 0 ? 'Semana hecha' : plan ? toca ? 'Hoy entrenas' : plan.e === 'no' ? 'Hoy no entrenas' : 'Hoy descansas' : 'Hoy, entreno'
   const frase = !h.length ? 'Haz una foto a la tabla de tu gimnasio. Yo la leo, y al acabar tú solo me dices el esfuerzo y los minutos.' : faltan <= 0 ? deHoy ? 'Semana hecha. Ahora, a descansar.' : 'Lo que hagas ahora, de regalo.' : deHoy ? `Te ${faltan === 1 ? 'queda otro' : `quedan otros ${enLetra(faltan)}`} esta semana.` : faltan === 1 ? 'Con otro más, semana hecha.' : n ? `Con otros ${enLetra(faltan)}, semana hecha.` : `Esta semana tocan ${enLetra(faltan)}.`
   const olvidado = h.length >= 4 ? musculos(h).filter((m) => m.dias >= 10 && m.dias < 60 && !['cardio', 'lumbar', 'gemelo'].includes(m.grupo)).sort((a, b) => b.dias - a.dias)[0] : null
   // Un solo botón rojo: el entreno a medias, elegir los caprichos, cerrar el día por la noche o la foto de la tabla. En una fiesta con los caprichos ya elegidos no queda nada pendiente
-  const rojo = medio ? 'medio' : fi && !fi.listo ? 'fiesta' : deNoche ? 'noche' : fi ? null : x?.pasos.length ? 'paso' : malo ? null : 'foto', antojo = useAntojo(), debe = peso && diasDesde(peso.fecha) >= 7
+  const quedaEntreno = !!plan && !malo && (medio?.fecha === dia || (toca && !deHoy)), rojo = medio ? 'medio' : fi && !fi.listo ? 'fiesta' : deNoche ? 'noche' : fi ? null : x?.pasos.length ? 'paso' : malo ? null : 'foto', antojo = useAntojo(), debe = peso && diasDesde(peso.fecha) >= 7
   const acciones = medio
     ? <section class="medio"><h2>{medio.fecha === dia ? 'Tienes un entreno a medias' : `Se quedó sin cerrar el entreno ${cuando(medio.fecha).replace(/^el /, 'del ').replace(/^ayer/, 'de ayer')}`}</h2>
       <p>{medio.titulo || (medio.tiene_foto ? 'La foto de tu tabla' : 'Sin tabla')}</p>
@@ -70,7 +71,7 @@ export function Hoy({ abre }) {
   const paseo = <Boton tipo="borde" icono="andar" onClick={() => setAnda(true)}>Salir a andar</Boton>
   const cerrar = deNoche && repasa ? <section class="medio"><h2>Tu repaso {repaso().nombre}</h2><p>Un minuto, y hoy no hace falta cerrar el día.</p><Boton tipo={rojo === 'noche' ? 'lleno' : 'tinta'} onClick={() => ir('/yo/frente/repaso')}>Hacer el repaso</Boton></section> : deNoche && <section class="medio"><h2>Cierra el día</h2><p>{queCierra(dia)}: 15 segundos.</p><Boton tipo={rojo === 'noche' ? 'lleno' : 'tinta'} icono="luna" onClick={() => setCierra(dia)}>Cerrar el día</Boton></section>
   // Con entreno puesto hoy, o malo, eso va lo primero; si no, después del disco
-  const arriba = !!plan && !fi && !enSala && !medio && (toca || malo), deHoyPlan = plan && <PlanDeHoy medio={!!medio} foto={acciones} otras={otras} />
+  const arriba = !!plan && !fi && !enSala && !medio && (toca || malo), deHoyPlan = plan && <PlanDeHoy medio={!!medio} foto={acciones} otras={otras} alCambiar={() => setCambia(true)} />
   const nivel = x ? subeDeNivel() : null
   const { comidas, falta } = dieta.value ? cuentas() : { comidas: [] }, pend = comidas.filter((c) => !c.hecha && !c.fiesta), sig = pend[0]
   const dias7 = sem.map((d, i) => d.n ? i : -1).filter((i) => i >= 0), NOM = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
@@ -87,19 +88,20 @@ export function Hoy({ abre }) {
     <main class="pantalla">
       <Cabecera titulo={titulo} dato={di(dia, 'dia')} />
       <Nube />
+      {rojo === 'noche' && <div class="junto acciones">{cerrar}</div>}
       <MarcaTurno f={tn?.f ?? dia} />
       {plan && <Tira />}
       {!enSala && !fi && h.length > 0 && faltanToques() && <TresToques alDejar={() => otraVez((n) => n + 1)} />}
       {arriba && <div class="junto acciones">{deHoyPlan}</div>}
-      {fi ? <DiaDeFiesta fi={fi} key={dia} alAjustar={() => setFiestas(true)} /> : enSala ? <DiaDeTurno a={tn} /> : x ? <DiscoDia x={x} tipo={rojo === 'paso' ? 'lleno' : 'tinta'} alVer={() => setPaso(true)} /> : <Esfera puntos={sem.map((d) => d.letra)} hechos={dias7} toca={quedaHoy ? sem.findIndex((d) => d.hoy) : -1} n={faltan > 0 && !deHoy ? faltan : n} de={faltan > 0 && !deHoy ? 'por hacer' : `de ${meta}`} talla={350}
+      {fi ? <DiaDeFiesta fi={fi} key={dia} alAjustar={() => setFiestas(true)} /> : enSala ? <DiaDeTurno a={tn} /> : x ? <DiscoDia x={x} entreno={quedaEntreno} tipo={rojo === 'paso' ? 'lleno' : 'tinta'} alVer={() => setPaso(true)} /> : <Esfera puntos={sem.map((d) => d.letra)} hechos={dias7} toca={quedaHoy ? sem.findIndex((d) => d.hoy) : -1} n={faltan > 0 && !deHoy ? faltan : n} de={faltan > 0 && !deHoy ? 'por hacer' : `de ${meta}`} talla={350}
         dice={`Tu semana: ${dias7.length ? `has entrenado ${lista(dias7.map((i) => `el ${NOM[i]}`))}` : 'aún no has entrenado'}. ${n} de ${meta}`} />}
       <div class="junto acciones">
         {!fi && !x && <p>{frase}</p>}
         <PaseoEnMarcha />
-        {rojo === 'noche' && cerrar}
         {!plan ? acciones : !arriba && deHoyPlan}
         {dieta.value && comidas.length > 0 && <div class="dos"><a class="boton borde" href="#/comida">{sig ? `${sig.nombre} ${sig.hora ?? ''}`.trim() : 'Tu comida'}</a><Boton tipo="borde" onClick={() => setHoja('antojo')}>Tengo antojo</Boton></div>}
         {!plan && otras}
+        {!plan && h.length > 0 && !medio && <Boton tipo="texto medio-c" onClick={() => setCambia(true)}>Ha cambiado algo hoy</Boton>}
         {x || fi ? <div class="dos">{paseo}<Boton tipo="borde" onClick={() => setSale(true)}>Me voy a salir</Boton></div> : paseo}
       </div>
       {fase() === 'mes' && <FrenteDeHoy alTenerGanas={() => setHoja('ganas')} alFumar={setFume} sueno={deSalud(dia).sueno ?? dias.value[dia]?.sueno} comida={sig && !fi ? conArticulo(sig.nombre) : null} entreno={quedaHoy} />}
@@ -111,7 +113,7 @@ export function Hoy({ abre }) {
       <ul class="filas">
         {dieta.value && comidas.length > 0 && <Fila href="#/comida" t={sig ? `Te quedan ${num(falta.kcal)} kcal` : fi ? 'Tu plan de hoy, hecho' : 'Comidas de hoy, hechas'} d={sig ? `${mayus(lista(pend.map((c) => c.nombre.toLowerCase())))}, con ${num(falta.p)} g de proteína` : 'Mira cómo ha quedado'} />}
         {nombreSalida() && <Fila hacer={() => setSale(true)} t={`Hoy sales: ${minus(nombreSalida())}`} d="Toca para cambiarlo o quitarlo" />}
-        {!nombreSalida() && salidaDe(dia) && !fi && <Fila hacer={() => setSale(true)} t={`Hoy tienes ${minus(nombreDeSalida(salidaDe(dia)))}`} d="Toca y preparamos el resto del día" />}
+        {!nombreSalida() && salidasDe(dia).length > 0 && !fi && <Fila hacer={() => setSale(true)} t={`Hoy tienes ${minus(nombreDeSalidas(salidasDe(dia)))}`} d="Toca y preparamos el resto del día" />}
         {dieta.value && filaDePrevision()}
         <FilaDeCarta />
         {x && !ocupa() && <FilaDeBarra />}
@@ -127,6 +129,7 @@ export function Hoy({ abre }) {
         {retratos.value.length > 0 && diasDesde(retratos.value[0].fecha) >= 7 && <Fila href="#/progreso/fotos" t="Toca hacerse las fotos" d={`Las 3 de la semana: las últimas, ${hace(diasDesde(retratos.value[0].fecha))}`} />}
         <LineaDeCopia />
       </ul>
+      {cambiaHoy && <HojaDeCambios alCerrar={() => setCambia(false)} alSalir={x || fi ? () => setSale(true) : null} />}
       <Hoja titulo="Tengo ganas" abierta={hoja === 'ganas'} alCerrar={deja(() => setHoja(null))}>{hoja === 'ganas' && <Ganas alAcabar={deja(() => setHoja(null))} />}</Hoja>
       <Hoja titulo="He fumado" abierta={!!fume} alCerrar={() => setFume(null)}>{fume && <Recaida f={fume} alAcabar={() => setFume(null)} />}</Hoja>
       {hoja && hoja !== 'ganas' && <HojasDeComida que={hoja} alCerrar={deja(() => setHoja(null))} />}

@@ -5,14 +5,14 @@ import { avisar, dieta, nuevoEntreno, perfil } from '../lib/datos.js'
 import { ponAjuste } from '../lib/dia.js'
 import { di, enLetra, hoy, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
 import { cambiaTurno } from '../lib/mesa.js'
-import { MINUTOS, SALIDAS, acepta, aceptada, adelanta, corta, deja, diaDePlan, dura, estoyMalo, huecos, laSemana, maloDesde, metaDe, nombreDeSalida, pasa, ponMinutos, ponSalida, porEncajar, porVenir, quitados, sinContar, suma1, toca, yaBien } from '../lib/plan.js'
+import { MINUTOS, SALIDAS, acepta, aceptada, adelanta, corta, deja, diaDePlan, dura, estoyMalo, huecos, laSemana, maloDesde, metaDe, nombreDeSalidas, pasa, ponMinutos, ponSalidas, porEncajar, porVenir, quitados, sinContar, suma1, toca, yaBien } from '../lib/plan.js'
 import { TURNOS, puestos } from '../lib/turno.js'
 
 const LETRAS = 'LMXJVSD', diaS = (f) => di(f, 'dia').split(' ')[0], talla = (m) => 20 + Math.round((Math.max(20, Math.min(90, m || 30)) - 20) / 70 * 24)
 const nomT = (t) => TURNOS.find(([k]) => k === t)?.[1] ?? '', conDeshacer = (t, vuelve) => avisar(t, 'Deshacer', vuelve)
 const turnoTxt = (d) => [
   d.malo ? 'Malo: descanso' : d.saliente ? `Sales de noche${{ oficina: ' y oficina', noche: ' y vuelves a entrar', dia: ' y sigues de día', libre: ', libre' }[d.t] ?? ''}` : nomT(d.t),
-  d.fiesta ? `${d.fiesta.nombre}, con tus dos caprichos` : d.s && nombreDeSalida(d.s),
+  d.fiesta ? `${d.fiesta.nombre}, con tus dos caprichos` : nombreDeSalidas(d.s),
 ].filter(Boolean).map((x, i) => i ? minusSalida(x, d) : x).join(' · ')
 const minusSalida = (x, d) => d.fiesta ? x : minus(x)
 const minutosDe = (m) => [...new Set([...MINUTOS, ...(m > 0 ? [m] : [])])].sort((a, b) => a - b)
@@ -36,7 +36,7 @@ export function TuSemana({ l: pedida }) {
       antes={<span class="antes"><b class={d.hecho ? 'si' : toca(d) && !d.pasado ? '' : 'no'} style={{ '--t': `${talla(d.hecho ? d.min : d.m)}px` }}>{d.hecho && <Icono n="bien" t={16} w={3} />}</b></span>}
       t={`${mayus(di(d.f, 'dia'))}${d.hoy ? ', hoy' : ''}`} d={turnoTxt(d) || undefined} b={estado(d)} />)}</ul>
     {s.aceptada ? <Boton tipo="borde" onClick={() => ir('/hoy', true)}>Volver a hoy</Boton> : <Boton onClick={vale}>{s.total ? `Así está bien: ${s.total} ${s.total === 1 ? 'entreno' : 'entrenos'}` : 'Así está bien'}</Boton>}
-    {dieta.value?.menus?.length > 0 && <ul class="filas"><Fila href="#/comida/mesa" t="Tu semana en la mesa" d="Con estos mismos turnos y salidas" /></ul>}
+    <ul class="filas"><Fila href="#/hoy/cuadrante" t="Tu cuadrante de turnos" d="Una foto al mes, o día a día" />{dieta.value?.menus?.length > 0 && <Fila href="#/comida/mesa" t="Tu semana en la mesa" d="Con estos mismos turnos y salidas" />}</ul>
     <HojaDeDia f={ve} alCerrar={() => setVe(null)} /></main>)
 }
 export function HojaDeDia({ f, alCerrar }) {
@@ -47,16 +47,19 @@ export function HojaDeDia({ f, alCerrar }) {
     {d.hecho ? <p>Entreno hecho: {num(d.min)} minutos.</p> : d.pasado ? <section class="junto poco"><h3>Entreno</h3><p>No hay nada apuntado ese día.</p><Boton tipo="borde" onClick={() => apuntaEl(f)}>Sí entrené: apuntarlo</Boton></section>
       : <section class="junto poco"><h3>Entreno, en minutos</h3><Fichas etiqueta="Entreno, en minutos" opciones={[[0, 'No'], ...minutosDe(d.m).map((m) => [m, String(m)])]} valor={toca(d) ? d.m : 0} alCambiar={(m) => ponMinutos(f, m)} />
         {d.t === 'dia' && toca(d) && <p class="gris">Es día de sala, y {d.m} minutos más es mucho. Lo dejo puesto, y tú decides.</p>}</section>}
-    {d.fiesta ? <p>{d.fiesta.nombre}: tu día de fiesta, con sus dos caprichos.</p> : !d.pasado && <section class="junto poco"><h3>Planes</h3><Fichas etiqueta="Planes" opciones={SALIDAS} valor={d.s} alCambiar={(s) => ponSalida(f, s)} />{(d.s === 'comida' || d.s === 'cena') && dieta.value && <p class="gris">Esa {d.s} no entra en la compra.</p>}</section>}
+    {d.fiesta ? <p>{d.fiesta.nombre}: tu día de fiesta, con sus dos caprichos.</p> : !d.pasado && <section class="junto poco"><h3>Planes</h3><Planes f={f} s={d.s} />{dieta.value && comidas(d.s)}</section>}
     {d.hoy && !d.malo && !d.hecho && aceptada(lunes(f)) && <Malo />}
     <Boton tipo="tinta" onClick={alCerrar}>Listo</Boton></>}</Hoja>)
 }
+// Los planes de un día: puede haber varios a la vez
+export const Planes = ({ f, s, etiqueta = 'Planes' }) => <Fichas etiqueta={etiqueta} varias opciones={[['', 'Nada'], ...SALIDAS]} valor={s.length ? s : ['']} alCambiar={(l) => ponSalidas(f, s.length && l.includes('') ? [] : l.filter(Boolean))} />
+const comidas = (s) => { const n = s.filter((k) => k !== 'copas'); return n.length > 0 && <p class="gris">{n.length > 1 ? 'Esa comida y esa cena no entran' : `Esa ${n[0]} no entra`} en la compra.</p> }
 // Un entreno de otro día, sin tabla: los minutos salen puestos con lo previsto y se cambian al cerrarlo
 async function apuntaEl(f) { const e = await nuevoEntreno({ base: { tipo: 'fuerza', titulo: '', bloques: [] }, fecha: f }); ir(`/entreno/${e.id}/cerrar`) }
 
 // ---------- Lo de hoy ----------
-export function PlanDeHoy({ medio, foto, otras }) {
-  const f = hoy(), d = diaDePlan(f), ayer = sinContar(f), malo = maloDesde(f), [no, setNo] = useState(null), [si, setSi] = useState(false), [cambia, setCambia] = useState(false)
+export function PlanDeHoy({ medio, foto, otras, alCambiar }) {
+  const f = hoy(), d = diaDePlan(f), ayer = sinContar(f), malo = maloDesde(f), [no, setNo] = useState(null), [si, setSi] = useState(false)
   const encaja = porEncajar(f), destino = d.e === 'no' && d.a > f ? d.a : null
   const siHoy = async () => { if (porVenir(f).length) setSi(true); else conDeshacer('Puesto: 45 minutos', await suma1(f)) }
   return (<>
@@ -68,13 +71,12 @@ export function PlanDeHoy({ medio, foto, otras }) {
           : toca(d) ? <section class="medio"><h2>¿Cuánto tiempo tienes?</h2><Fichas etiqueta="Minutos de hoy" opciones={minutosDe(d.m).map((m) => [m, String(m)])} valor={d.m} alCambiar={(m) => ponMinutos(f, m)} />
             <p>{d.saliente && 'Sales de noche: sin subir kilos. '}{corta(d.m)}</p>{foto}{otras}<Boton tipo="texto medio-c" onClick={() => setNo(f)}>Hoy no entreno</Boton></section>
             : <section class="medio"><h2>{d.e === 'no' ? 'Apuntado: hoy no' : 'Hoy no tocaba entrenar'}</h2><p>{destino && `Lo tienes el ${diaS(destino)}. `}{d.e === 'no' ? 'Si al final puedes, dilo y lo pongo hoy.' : 'Si te apetece, vale igual: cambias un día por otro o lo sumas.'}</p><Boton tipo="borde" onClick={siHoy}>Hoy sí entreno</Boton></section>}
-    <Boton tipo="texto medio-c" onClick={() => setCambia(true)}>Ha cambiado algo hoy</Boton>
-    <HojaDeDia f={cambia ? f : null} alCerrar={() => setCambia(false)} />
+    <Boton tipo="texto medio-c" onClick={alCambiar}>Ha cambiado algo hoy</Boton>
     <Hoja titulo={no === f ? 'Hoy no entreno' : no ? `El ${diaS(no)} no fue` : ''} abierta={!!no} alCerrar={() => setNo(null)}>{no && <HoyNo f={no} alAcabar={() => setNo(null)} key={no} />}</Hoja>
     <Hoja titulo="Hoy sí entreno" abierta={si} alCerrar={() => setSi(false)}>{si && <HoySi f={f} d={d} alAcabar={() => setSi(false)} />}</Hoja></>)
 }
 const MOTIVOS = [['tiempo', 'Sin tiempo'], ['cansado', 'Cansado'], ['duele', 'Me duele algo'], ['ganas', 'Sin ganas']]
-function HoyNo({ f, alAcabar }) {
+export function HoyNo({ f, alAcabar }) {
   const [p, setP] = useState(null), es = f === hoy(), d = laSemana(lunes(f)).d.find((x) => x.f === f), l = huecos(f), b = l[0], meta = metaDe(lunes(f)), s = laSemana(lunes(f)), queda = es ? s.total - 1 : s.total, mal = p === 'duele' || p === 'malo'
   const fin = async (hace, t) => { const v = await hace; alAcabar(); conDeshacer(t, v) }
   const dejar = async () => {
@@ -91,7 +93,7 @@ function HoyNo({ f, alAcabar }) {
           : <><p>El mejor hueco {b.hoy ? 'es hoy' : <>es el <b>{diaS(b.f)}</b></>}. {b.por}.</p><Boton onClick={() => fin(pasa(f, b.f, p), b.hoy ? 'Pasado a hoy' : `Pasado al ${diaS(b.f)}`)}>{b.hoy ? 'Lo hago hoy' : `Pasarlo al ${diaS(b.f)}`}</Boton>
             <ul class="filas">{l.slice(1, 3).map((x) => <Fila key={x.f} hacer={() => fin(pasa(f, x.f, p), x.hoy ? 'Pasado a hoy' : `Pasado al ${diaS(x.f)}`)} t={x.hoy ? 'Mejor hoy' : `Mejor el ${diaS(x.f)}`} d={x.por} />)}<Fila hacer={dejar} t="Dejarlo pasar" d={seQueda} /></ul></>}</>}</>)
 }
-function HoySi({ f, d, alAcabar }) {
+export function HoySi({ f, d, alAcabar }) {
   const l = porVenir(f), fin = async (hace, t) => { const v = await hace; alAcabar(); conDeshacer(t, v) }
   return (<><p>{d.hecho ? `Hecho, ${d.min} minutos.` : 'Lo pongo hoy.'} ¿Es uno de más o adelantas otro?</p>
     <ul class="filas">{l.map((x) => <Fila key={x.f} hacer={() => fin(adelanta(f, x.f), `Adelantado. El ${diaS(x.f)}, libre`)} t={`Adelanto el del ${diaS(x.f)}`} d={`${x.m} minutos. El ${diaS(x.f)} queda libre`} />)}

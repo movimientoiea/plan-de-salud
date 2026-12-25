@@ -5,7 +5,7 @@ import { mismo } from './calculo.js'
 import { dias, guardarDia, guardarPerfil, perfil, primeraBajada } from './datos.js'
 import { hoy, suma } from './fechas.js'
 import { comidasDe } from './fiestas.js'
-import { ponTurno, salidaDe, turnoFijo } from './plan.js'
+import { ponTurno, salidasDe, turnoFijo } from './plan.js'
 import { cuentas, limpio } from '../pantallas/comida.jsx'
 import { horasDe, min, valeHora } from './turno.js'
 
@@ -32,7 +32,7 @@ const enSala = (c, t) => { if (t !== 'dia' && t !== 'noche') return false; const
 export function laMesa(dia = hoy()) {
   const veces = {}
   return Array.from({ length: 7 }, (_, i) => suma(dia, i)).map((f) => {
-    const { comidas, menu, d } = cuentas(f), im = Math.max(0, d?.menus?.indexOf(menu) ?? 0), t = turnoFijo(f), sale = salidaDe(f), fuera = sale === 'comida' || sale === 'cena' ? comidasDe(sale, comidas.map((c) => c.nombre)) : []
+    const { comidas, menu, d } = cuentas(f), im = Math.max(0, d?.menus?.indexOf(menu) ?? 0), t = turnoFijo(f), fuera = salidasDe(f).filter((k) => k !== 'copas').flatMap((k) => comidasDe(k, comidas.map((c) => c.nombre)))
     const l = comidas.map((c, i) => {
       const clave = `${menu?.nombre}|${c.nombre}`, v = veces[clave] ??= {}, fija = c.hecha || c.r.op != null ? c.op : opDeMesa(f, i, im)
       const nota = (o, k) => (v[k] ?? 0) * 2 + (v.ultima === k ? 1 : 0) + (enSala(c, t) && !viaja(o) ? 3 : 0) + (t === 'oficina' && /comida|almuerzo/i.test(c.nombre) && !rapida(o) ? 1 : 0)
@@ -49,6 +49,11 @@ export const quitaMesa = () => { const { mesa: _, ...t } = perfil.value?.turnos 
 export function cambiaMesa(f, i, op) { return guarda(laMesa().map((d) => d.f === f ? { ...d, l: d.l.map((c, j) => j === i ? { ...c, op } : c) } : d)) }
 // Con otro turno, ese día se vuelve a repartir; los demás se quedan
 export async function cambiaTurno(f, t) { await ponTurno(f, t); if (guardada(f)) return turnoMesa(f, t) }
+// Lo mismo con varios días a la vez. Devuelve cómo volver atrás
+export async function mesaCon(fechas) {
+  const antes = perfil.value?.turnos, l = fechas.filter(guardada); for (const f of l) await turnoMesa(f, turnoFijo(f))
+  return () => l.length ? guardarPerfil({ turnos: { ...perfil.value?.turnos, mesa: antes.mesa } }) : null
+}
 async function turnoMesa(f, t) {
   const m = laMesa(), v = perfil.value?.turnos
   await guardarPerfil({ turnos: { ...v, mesa: { ...Object.fromEntries(m.filter((d) => d.f !== f && d.puesta).map((d) => [d.f, v.mesa[d.f]])), [f]: { ...(t ? { t } : {}), o: '' } } } })

@@ -1,5 +1,5 @@
 // «Tu semana, viva»: un solo plan, de lunes a domingo, con el turno, el entreno y la salida de cada día. Reglas fijas, sin IA.
-// Va en semanas.plan: { meta, base: [7 minutos aceptados], d: [7 × { t turno, m minutos, s salida, e 'no', p motivo, a día al que se pasó }] }.
+// Va en semanas.plan: { meta, base: [7 minutos aceptados], d: [7 × { t turno, m minutos, s [salidas: comida, cena, copas], e 'no', p motivo, a día al que se pasó }] }.
 // Lo hecho no se guarda aquí: sale siempre de los entrenos. Sin «meta», la semana aún no está aceptada y se propone en vivo.
 import { entrena, minutos } from './calculo.js'
 import { dias, guardar, guardarDia, hechos, idDe, perfil, semanas } from './datos.js'
@@ -8,8 +8,10 @@ import { fiestaDe } from './fiestas.js'
 import { puestos } from './turno.js'
 
 export const MINUTOS = [30, 45, 60, 75, 90]
-export const SALIDAS = [['', 'Nada'], ['comida', 'Comida fuera'], ['cena', 'Cena fuera'], ['copas', 'Copas']]
-export const nombreDeSalida = (s) => SALIDAS.find(([k]) => k === s)?.[1] ?? ''
+export const SALIDAS = [['comida', 'Comida fuera'], ['cena', 'Cena fuera'], ['copas', 'Copas']]
+// Un día puede llevar varias. Antes era una sola, escrita como texto: se lee igual
+export const enLista = (s) => { const l = [].concat(s ?? []); return SALIDAS.map(([k]) => k).filter((k) => l.includes(k)) }
+export const nombreDeSalidas = (s) => { const l = enLista(s), f = l.filter((k) => k !== 'copas'), t = f.length > 1 ? 'Comida y cena fuera' : f.length ? SALIDAS.find(([k]) => k === f[0])[1] : ''; return !l.includes('copas') ? t : !t ? 'Copas' : f.length > 1 ? `${t}, y copas` : `${t} y copas` }
 const NADA = [], META = 3
 const sitio = (f) => { const l = lunes(f); return [l, entre(l, f)] }
 export const planDe = (l) => semanas.value[l]?.plan ?? null
@@ -21,7 +23,7 @@ const apunte = (f) => { const [l, i] = sitio(f); return planDe(l)?.d?.[i] ?? nul
 export const turnoFijo = (f) => !puestos() ? null : dias.value[f]?.turno || apunte(f)?.t || perfil.value?.turnos?.mesa?.[f]?.t || null
 const finde = (f) => entre(lunes(f), f) > 4
 export const turnoPrevisto = (f) => !puestos() ? null : turnoFijo(f) ?? (finde(f) ? 'libre' : 'oficina')
-export const salidaDe = (f) => apunte(f)?.s || ''
+export const salidasDe = (f) => enLista(apunte(f)?.s)
 
 // ---------- Malo: hasta que digas que estás bien o vuelvas a entrenar ----------
 export function maloDesde(f = hoy()) {
@@ -38,9 +40,9 @@ function vale(d) {
   if (d.t === 'dia' || d.malo) return 0
   let v = d.t === 'libre' ? 6 : d.t === 'noche' ? 3 : 5
   if (d.saliente) v = Math.min(v, 3)
-  return d.s || d.fiesta ? v - 1 : v
+  return d.s.length || d.fiesta ? v - 1 : v
 }
-const deUno = (d, min) => d.saliente ? Math.min(45, min) : min
+export const deUno = (d, min) => d.saliente ? Math.min(45, min) : min
 function propon(s, meta, min, desde) {
   const van = s.filter((d) => d.hecho).length
   for (let k = van; k < meta; k++) {
@@ -56,11 +58,12 @@ function propon(s, meta, min, desde) {
   }
   return s
 }
-export function laSemana(l = lunes(hoy())) {
-  const p = planDe(l), h = hoy(), base = p?.d ?? NADA
+// «si»: cómo quedaría con otros cambios, { fecha: { t, s, m } }, sin guardar nada
+export function laSemana(l = lunes(hoy()), si = {}) {
+  const p = planDe(l), h = hoy(), base = Array.from({ length: 7 }, (_, i) => ({ ...p?.d?.[i], ...si[suma(l, i)] })), turno = (f) => si[f]?.t ?? turnoPrevisto(f)
   const s = Array.from({ length: 7 }, (_, i) => {
-    const f = suma(l, i), x = base[i] ?? {}, ent = hechos.value.filter((e) => e.fecha === f && entrena(e)), t = turnoPrevisto(f)
-    return { f, i, t, m: x.m ?? 0, s: x.s ?? '', e: x.e, p: x.p, a: x.a, hecho: ent.length > 0, min: ent.reduce((n, e) => n + minutos(e), 0), saliente: turnoPrevisto(suma(f, -1)) === 'noche', fiesta: fiestaDe(f), malo: f <= h && maloDe(f), pasado: f < h, hoy: f === h }
+    const f = suma(l, i), x = base[i], ent = hechos.value.filter((e) => e.fecha === f && entrena(e)), t = turno(f)
+    return { f, i, t, m: x.m ?? 0, s: enLista(x.s), e: x.e, p: x.p, a: x.a, hecho: ent.length > 0, min: ent.reduce((n, e) => n + minutos(e), 0), saliente: turno(suma(f, -1)) === 'noche', fiesta: fiestaDe(f), malo: f <= h && maloDe(f), pasado: f < h, hoy: f === h }
   })
   // Sin aceptar y sin tocar los entrenos, se reparte solo lo que queda de semana
   if (p?.meta == null && !base.some((x) => x?.m != null)) propon(s, perfil.value?.dias_semana ?? META, perfil.value?.sesion_min ?? 60, Math.max(0, Math.min(7, entre(l, h))))
@@ -78,13 +81,13 @@ export const minutosPrevistos = (f) => { const x = apunte(f); return aceptada(lu
 export function sinContar(f = hoy()) { const a = suma(f, -1), d = diaDePlan(a); return d && !d.hecho && toca(d) ? d : null }
 
 // Los huecos que quedan para pasar un entreno, del mejor al peor
-export function huecos(f) {
-  const [l, i] = sitio(f), s = laSemana(l).d.map((d) => d.i === i ? { ...d, e: 'no' } : d) // el que se mueve ya no cuenta como seguido
+export function huecos(f, si) {
+  const [l, i] = sitio(f), s = laSemana(l, si).d.map((d) => d.i === i ? { ...d, e: 'no' } : d) // el que se mueve ya no cuenta como seguido
   return s.filter((d) => d.i > i && !d.pasado && !toca(d) && vale(d)).map((d) => { const n = seguidos(s, d.i); return { ...d, v: vale(d) - (n > 3 ? 3 : 0), por: porque(d, n) } }).sort((a, b) => b.v - a.v || a.i - b.i)
 }
 function porque(d, n) {
   let t = d.saliente ? 'Sales de noche: mejor suave' : d.t === 'libre' ? 'Tienes el día libre' : d.t === 'noche' ? 'Antes de entrar en la sala' : d.t ? 'Día de oficina' : 'No tienes nada puesto'
-  if (d.fiesta) t += `, y es ${d.fiesta.nombre}`; else if (d.s) t += `, con ${nombreDeSalida(d.s).toLowerCase()}`
+  if (d.fiesta) t += `, y es ${d.fiesta.nombre}`; else if (d.s.length) t += `, con ${nombreDeSalidas(d.s).toLowerCase()}`
   return n > 3 ? `${t}. Serían ${n} días seguidos` : t
 }
 export const dura = (m) => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r}` : ''}` : `${r} min` }
@@ -92,7 +95,7 @@ export const dura = (m) => { const h = Math.floor(m / 60), r = m % 60; return h 
 export const corta = (m) => m >= 60 ? 'Tu tabla entera.' : m >= 45 ? 'Tu tabla, con una serie menos.' : 'Un empuje, un tirón y una pierna de tu tabla. Lo demás, si te sobra tiempo.'
 
 // ---------- Cambiarla ----------
-const limpia = (x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+const limpia = (x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== null && v !== '' && v?.length !== 0))
 const siete = (l) => Array.from({ length: 7 }, (_, i) => ({ ...(planDe(l)?.d?.[i] ?? {}) }))
 const pon = async (l, plan) => guardar('semanas', { id: semanas.value[l]?.id ?? await idDe('semana' + l), lunes: l, plan })
 // Cambia varios días a la vez: { fecha: cambios }. Devuelve cómo volver atrás
@@ -114,7 +117,18 @@ export async function acepta(l) {
   const era = planDe(l); await pon(l, { meta: s.total, base: s.d.map((x) => x.hecho && !x.m ? x.min : x.m), d })
   return () => pon(l, era)
 }
-export const ponSalida = (f, s) => cambia({ [f]: { s } })
+export async function ponSalidas(f, s) { const v = await cambia({ [f]: { s: enLista(s) } }), w = await cuadraSalida(f); return async () => { await v(); await w?.() } }
+// De cuánto a cuánto suele pasarse cada salida, en kcal sobre tu plan. Son estimaciones redondas: por eso se enseña el margen. Con varias, se suman
+const MAS = { cena: [[250, 500], [500, 900], [900, 1400]], copas: [[150, 300], [300, 600], [600, 1000]], comida: [[300, 600], [600, 1000], [1000, 1500]], dulce: [[100, 200], [200, 400], [400, 600]] }
+export const margenDe = (que, cuanto) => que.reduce(([a, b], k) => { const [x, y] = MAS[k][cuanto[k] ?? 1]; return [a + x, b + y] }, [0, 0])
+// Lo apuntado en «Me voy a salir»: { que: [...], cuanto: { cena: 1 }, kcal, ya }. Lo de antes llevaba un plan solo
+export function apuntada(f = hoy()) { const s = dias.value[f]?.ajuste?.salida; if (!s) return null; const que = [].concat(s.que); return { ...s, que, cuanto: typeof s.cuanto === 'object' && s.cuanto ? s.cuanto : { [que[0]]: s.cuanto ?? 1 } } }
+// Si hoy ya estaba apuntado y cambian los planes, la cuenta del día cambia con ellos
+export async function cuadraSalida(f) {
+  const s = apuntada(f), l = salidasDe(f); if (!s) return null
+  const era = dias.value[f].ajuste.salida, que = [...l, ...s.que.filter((k) => k === 'dulce')]; if (que.join() === s.que.join()) return null
+  const [a, b] = margenDe(que, s.cuanto); await ponAjuste(f, { salida: que.length ? { ...s, que, kcal: (a + b) / 2 } : null }); return () => ponAjuste(f, { salida: era })
+}
 // Con el día en marcha, el turno se marca además en ese día
 export async function ponTurno(f, t) { await cambia({ [f]: { t } }); if (f <= hoy() || dias.value[f]?.turno != null) await guardarDia(f, { turno: t ?? '' }) }
 

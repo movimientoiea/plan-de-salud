@@ -388,6 +388,20 @@ export async function entrar(email, clave) {
   correo.value = data.user.email; quien.value = data.user.id
   await sincronizar(); estadoIA()
 }
+// Contraseña olvidada: un correo con un enlace que abre la app para poner otra. Lo que trae el enlace se lee una vez y se quita de la dirección
+export const recuperando = signal(null)
+export function deEnlace() {
+  const q = new URLSearchParams(location.hash.slice(1)); if (q.get('type') !== 'recovery' && !q.get('error_code')) return
+  recuperando.value = q.get('access_token') ? { access_token: q.get('access_token'), refresh_token: q.get('refresh_token') } : { caducado: true }
+  history.replaceState(null, '', location.pathname + location.search + '#/hoy')
+}
+export async function pideClave(email) { const { error } = await nube.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: location.origin + location.pathname }); if (error) throw error }
+export async function poneClave(clave, llaves) {
+  if (llaves) { const { error } = await nube.auth.setSession(llaves); if (error) throw error }
+  const { error } = await nube.auth.updateUser({ password: clave }); if (error) throw error
+  if (llaves && !quien.value) await nube.auth.signOut({ scope: 'local' }).catch(() => {})
+}
+export async function cambiaClave(de, a) { const { error } = await nube.auth.signInWithPassword({ email: correo.value, password: de }); if (error) throw error; await poneClave(a) }
 export async function alta(codigo, email, clave) {
   const r = await nube.functions.invoke('alta', { body: { codigo, email, clave } })
   if (r.error) { const c = await r.error.context?.json?.().catch(() => null); throw Object.assign(new Error('alta'), { codigo: c?.error ?? 'red' }) }

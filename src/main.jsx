@@ -3,12 +3,13 @@ import { useEffect } from 'preact/hooks'
 import { effect, signal, untracked } from '@preact/signals'
 import { Icono, ir, ruta } from './piezas/basicas.jsx'
 import { Espera } from './piezas/marca.jsx'
-import { bajadas, arrancar, listo, perfil, primeraBajada, quien, sinc, toast } from './lib/datos.js'
+import { bajadas, arrancar, deEnlace, listo, perfil, primeraBajada, quien, recuperando, sinc, toast } from './lib/datos.js'
 import { TuSemana } from './pantallas/plan.jsx'
+import { Cuadrante } from './pantallas/cambios.jsx'
 import { Hoy } from './pantallas/hoy.jsx'
 import { Cerrar, Entreno } from './pantallas/entreno.jsx'
 import { Entrenos, Progreso } from './pantallas/lista.jsx'
-import { Bienvenida, Puerta, Yo } from './pantallas/yo.jsx'
+import { Bienvenida, Clave, Puerta, Yo } from './pantallas/yo.jsx'
 import { Comida, Dieta, Dietas } from './pantallas/comida.jsx'
 import { Plato } from './pantallas/plato.jsx'
 import { Preguntar } from './pantallas/quecomo.jsx'
@@ -23,6 +24,9 @@ import { asentar } from './lib/salud.js'
 import { repasarCopias } from './lib/copia.js'
 
 const nueva = signal(null)
+// El enlace del correo para poner otra contraseña, al abrir la app o con ella abierta
+const enlace = () => { deEnlace(); if (recuperando.value) ruta.value = '/hoy' }
+enlace(); addEventListener('hashchange', enlace)
 effect(() => { if (bajadas.value) untracked(asentar) })
 const MENU = [['/hoy', 'hoy', 'Hoy'], ['/entrenos', 'barra', 'Entrenos'], ['/comida', 'plato', 'Comida'], ['/progreso', 'progreso', 'Progreso'], ['/yo', 'yo', 'Yo']]
 
@@ -30,6 +34,7 @@ function App() {
   const r = ruta.value, [, a, b, c] = r.split('/')
   useEffect(() => { document.querySelector('main h1')?.setAttribute('tabindex', '-1') }, [r])
   if (!listo.value) return null
+  if (recuperando.value) return <><Clave /><Toast /></>
   if (a === 'alta' && b) return <Puerta codigo={b} key="alta" />
   if (!quien.value) return <Puerta key="entrar" />
   if (!perfil.value?.peso_kg) {
@@ -38,7 +43,7 @@ function App() {
   }
   const dentro = a === 'entreno' || a === 'respira'
   return (<>
-    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : <Hoy abre={a === 'hoy' ? b : null} />}
+    {a === 'entreno' && c === 'cerrar' ? <Cerrar id={b} key={r} /> : a === 'entreno' ? <Entreno id={b} key={r} /> : a === 'respira' ? <Respira /> : a === 'entrenos' ? <Entrenos /> : a === 'comida' ? (b === 'dietas' ? <Dietas /> : b === 'dieta' ? <Dieta id={c} key={r} /> : b === 'plato' ? <Plato id={c} key={r} /> : b === 'pregunta' ? <Preguntar /> : b === 'camara' ? <Camara /> : b === 'suplementos' ? <Suplementos /> : b === 'mesa' ? <Mesa /> : b === 'compra' ? <Compra /> : b === 'prevision' ? <main class="pantalla"><Prevision /></main> : <Comida />) : a === 'progreso' ? <Progreso parte={b || 'semana'} mas={c} /> : a === 'yo' ? (b === 'copia' ? <Copia /> : b === 'salud' ? <Salud /> : b === 'frente' ? <Frente abre={c} key={r} /> : <Yo abre={b} key={r} />) : a === 'hoy' && b === 'semana' ? <TuSemana l={c} key={r} /> : a === 'hoy' && b === 'cuadrante' ? <Cuadrante /> : <Hoy abre={a === 'hoy' ? b : null} />}
     {!dentro && <nav class="menu" aria-label="Secciones">{MENU.map(([h, i, t]) => { const si = r.startsWith(h); return <a key={h} href={'#' + h} class={si ? 'si' : ''} aria-current={si ? 'page' : undefined}><Icono n={i} /><span>{t}</span></a> })}</nav>}
     <Toast dentro={dentro} />
   </>)
@@ -51,7 +56,7 @@ function Toast({ dentro }) {
   </div>)
 }
 addEventListener('error', (e) => console.error('app', e.message))
-arrancar().then(() => Promise.all([repasarAvisos(), repasarCopias()])).catch((e) => { console.error('arranque', e); document.getElementById('app').innerHTML = '<main class="pantalla"><div class="junto"><h1>No he podido abrir tus datos</h1><p>Cierra la app del todo y vuelve a abrirla. Si sigue igual, dímelo en el chat.</p></div></main>' })
+arrancar().then(() => Promise.all([repasarAvisos(), repasarCopias()])).catch((e) => { console.error('arranque', e); document.getElementById('app').innerHTML = '<main class="pantalla"><div class="junto"><h1>No he podido abrir tus datos</h1><p>Cierra la app del todo y vuelve a abrirla. Si sigue igual, bórrala de tu pantalla de inicio y ponla otra vez desde Safari: lo que ya subió a tu nube vuelve al entrar.</p></div></main>' })
 render(<App />, document.getElementById('app'))
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' || new URLSearchParams(location.search).has('sw')) {

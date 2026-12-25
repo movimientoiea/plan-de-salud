@@ -26,7 +26,7 @@ export function Copia() {
     <Boton icono="candado" onClick={crear}>Crear mi llave</Boton>
     <Boton tipo="texto" onClick={() => setAbre(true)}>Ya tengo una copia y quiero abrirla</Boton>{recuperar}</main>)
   return (<main class="pantalla"><Cabecera titulo={tarde ? `Llevo ${parada()} días sin copiar` : u ? `Última copia: ${cuando(iso(new Date(u.hecha)))}` : 'Encendida: la primera sale el domingo'} atras={() => ir('/yo')} />
-    {tarde ? <Aviso tono="ojo" icono="ojo">Algo falla al guardarla en tu Drive. Dímelo en el chat y lo arreglo. Mientras, tus datos siguen en la nube de la app.</Aviso>
+    {tarde ? <Aviso tono="ojo" icono="ojo">Algo falla al guardarla en tu Drive. Tus datos siguen en la nube de la app. Mientras vuelve, guarda tú una copia en Yo, en «Descargar mis datos».</Aviso>
       : <p>Cada domingo de madrugada guardo en tu Google Drive todo lo que has apuntado y tus fotos nuevas. Va cerrado con tu llave.</p>}
     <Boton tipo="borde" onClick={() => setAbre(true)}>Comprobar o recuperar una copia</Boton>
     {l.length > 0 && <section><h2>Las que tienes</h2><ul class="filas">{l.map((d) => { const t = <><span><b>{mayus(di(d.f))}</b><small>{[d.datos && 'Lo apuntado', d.fotos && `${num(d.fotos)} ${d.fotos === 1 ? 'foto' : 'fotos'}`].filter(Boolean).join(' y ')}</small></span><span class="dato">{peso(d.bytes)}{d.enlace && <small class="enlace">Abrir</small>}</span></>; return <li key={d.f}>{d.enlace ? <a href={d.enlace} target="_blank" rel="noopener noreferrer">{t}</a> : <div>{t}</div>}</li> })}</ul></section>}

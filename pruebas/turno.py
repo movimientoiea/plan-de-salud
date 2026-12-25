@@ -55,7 +55,7 @@ async def main():
         await pg.clock.set_system_time(dt.datetime.combine(HOY,dt.time(10,0))); tarde=json.loads(json.dumps(DIETA)); tarde['id']=str(uuid.uuid4()); tarde['menus'][0]['comidas'][1]['hora']='23:55'
         await pg.goto(U+'?v=3#/hoy'); await pg.wait_for_timeout(700); await otro('Sala de día'); await pg.wait_for_timeout(500); t=await T(); ve('día de sala', 'Día de sala' in t and 'Comida, en la sala' in t and 'Cena a las 21:30' in t, t[:500]); await S('t4-dia')
         await otro('Oficina'); await pg.wait_for_timeout(500); ve('oficina, la semana de siempre', await pg.locator('.de-turno').inner_text()!='' and 'Tu semana' in await pg.locator('.esfera').get_attribute('aria-label')); await otro('Oficina'); await pg.wait_for_timeout(500); ve('tocar otra vez lo quita', await G.locator('[aria-pressed=true]').count()==0)
-        pide('/_poner',{'limpia':['dietas']}); pide('/_sembrar',{'dietas':[tarde]}); await G.get_by_role('button',name='Sala de noche').click(); await pg.goto(U+'?v=4#/hoy'); await pg.wait_for_timeout(1500)
+        pide('/_poner',{'limpia':['dietas']}); pide('/_sembrar',{'dietas':[tarde]}); await G.get_by_role('button',name='Sala de noche').click(); await pg.wait_for_timeout(500); await pg.goto(U+'?v=4#/hoy'); await pg.wait_for_timeout(1500)
         for _ in range(16):  # con el equipo cargado, la dieta tarda en llegar
             t=await T()
             if 'Empieza por una foto' not in t: break

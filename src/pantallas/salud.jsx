@@ -52,7 +52,7 @@ function Guia({ que, hay }) {
   return (<>
     {!k ? <><p>{hay ? 'La llave la creaste en otro aparato. Si haces otra, la de antes deja de valer.' : 'Primero, una llave. Solo sirve para dejar aquí lo que mande el atajo: con ella no se puede leer nada tuyo.'}</p><Boton onClick={crea}>{hay ? 'Crear otra llave' : 'Crear la llave'}</Boton></> : <>
       <p>{foto ? 'Se hace una vez y tarda unos tres minutos.' : 'Se hace una vez y tarda unos diez minutos. Lo que no uses, sáltatelo.'}</p>
-      <p class="gris">Algún nombre puede salir un poco distinto en tu iPhone. Si te atascas, mándame una captura al chat, sin que se vea la llave.</p>
+      <p class="gris">Algún nombre puede salir un poco distinto en tu iPhone. Si un paso no te sale, borra el atajo y empieza otra vez por el primero: aquí no se pierde nada.</p>
       <ol class="pasos numeros">
         <li><p>Abre la app <T>Atajos</T> y toca el <T>+</T>.</p></li>
         {foto ? <>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Aviso, Boton, Cabecera, Campo, Contador, Fichas, Fila, Hoja, Icono, Interruptor, ir } from '../piezas/basicas.jsx'
 import { Disco, Palabra } from '../piezas/marca.jsx'
-import { alta, avisar, cola, copiaDeDatos, correo, dieta, entrar, estadoIA, guardarPerfil, ia, medidas, perfil, salir, sinc, sincronizar } from '../lib/datos.js'
+import { alta, avisar, cambiaClave, cola, copiaDeDatos, correo, dieta, entrar, estadoIA, guardarPerfil, ia, medidas, perfil, pideClave, poneClave, recuperando, salir, sinc, sincronizar } from '../lib/datos.js'
 import { enLetra, leerNum, lista as enLista, mayus, num } from '../lib/fechas.js'
 import { PASO, aqui, olvidar, repasarAvisos } from '../lib/avisos.js'
 import { conf, enFiestas, navidad } from '../lib/fiestas.js'
@@ -47,7 +47,7 @@ export function Datos({ alAcabar, nuevo }) {
 export const Bienvenida = () => <main class="pantalla"><Cabecera titulo="Unos datos y empezamos" /><p>{medidas.value.length ? 'Ya he metido lo que me has contado. Repásalo y pon lo que falte: la altura me sirve para calcular tu grasa con la cinta.' : 'Con el peso me basta para las calorías. Lo demás afina lo que te digo, y puedes dejarlo para luego.'}</p><Datos nuevo alAcabar={() => { ir('/hoy', true); scrollTo(0, 0) }} /></main>
 
 export function Yo({ abre }) {
-  const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(abre === 'avisos'), [fi, setFi] = useState(false), [tu, setTu] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
+  const [edita, setEdita] = useState(false), [fuera, setFuera] = useState(false), [av, setAv] = useState(abre === 'avisos'), [fi, setFi] = useState(false), [tu, setTu] = useState(false), [llave, setLlave] = useState(false), p = perfil.value || {}, i = ia.value, n = cola.value.size
   useEffect(() => { estadoIA(); repasarAvisos(); repasarCopias() }, [])
   const bajar = async () => bajarArchivo(await copiaDeDatos(), `Aplomo ${new Date().toISOString().slice(0, 10)}.json`)
   const avisos = p.avisos?.si && aqui.value, fiestas = enFiestas(navidad()?.desde), copia = laLlave(), dd = p.dias_semana ?? 3, parte = i ? Math.min(100, i.gastado / (i.tope || 1) * 100) : 0
@@ -66,7 +66,8 @@ export function Yo({ abre }) {
       <section><h2>Tus datos</h2><ul class="filas">
         <Fila icono="nube" hacer={() => sincronizar()} t="Tu nube" d={sinc.value === 'subiendo' ? 'Subiendo…' : n ? `${n === 1 ? 'Falta 1 cosa' : `Faltan ${n} cosas`} por subir` : 'Todo guardado'} />
         <Con ic="candado" t="Copia de seguridad" si={copia} hacer={() => ir('/yo/copia')} d={copia ? diceCopia() : 'Cada domingo, cifrada, en tu Drive'} />
-        <Fila icono="bajar" hacer={bajar} t="Descargar mis datos" d="Un archivo con todo" /></ul>
+        <Fila icono="bajar" hacer={bajar} t="Descargar mis datos" d="Un archivo con todo" />
+        <Fila icono="candado" hacer={() => setLlave(true)} t="Cambiar la contraseña" d="La de entrar en la app" /></ul>
         {sinc.value === 'error' && <Aviso tono="ojo" icono="ojo" accion="Volver a intentarlo" hacer={() => sincronizar()}>Algo no se ha podido subir. Sigue guardado en este móvil.</Aviso>}</section>
       <section><h2>La app</h2><div><ul class="filas">
         {dieta.value && <Fila icono="camara" href="#/comida/camara" t="Tu cámara" d={!lista() ? medida.value.hechas ? `${medida.value.hechas} de ${META} fotos para afinarla` : 'Afínala con los platos que ya pesas' : config().sin ? 'Afinada, pero sin corregir' : cuanto() ? `Corrige ${cuanto()} de lo que ve` : 'Contigo acierta'} />}</ul>
@@ -77,6 +78,7 @@ export function Yo({ abre }) {
       <Hoja titulo="Avisos en este móvil" abierta={av} alCerrar={() => setAv(false)}><Avisos alAcabar={() => setAv(false)} /></Hoja>
       <Hoja titulo="Modo Navidad" abierta={fi} alCerrar={() => setFi(false)}>{fi && <AjustesFiestas alAcabar={() => setFi(false)} />}</Hoja>
       <Hoja titulo="Mis turnos" abierta={tu} alCerrar={() => setTu(false)}>{tu && <AjustesTurnos alAcabar={() => setTu(false)} />}</Hoja>
+      <Hoja titulo="Cambiar la contraseña" abierta={llave} alCerrar={() => setLlave(false)}>{llave && <CambiaClave alAcabar={() => setLlave(false)} />}</Hoja>
       <Hoja titulo="Tus datos" abierta={edita} alCerrar={() => setEdita(false)}><Datos alAcabar={() => setEdita(false)} /></Hoja>
       <Hoja titulo="¿Cerrar sesión en este aparato?" abierta={fuera} alCerrar={() => setFuera(false)}><p>{n ? 'Hay cosas sin subir a la nube: si cierras ahora, se pierden. Busca cobertura y espera a que ponga «Todo guardado».' : 'Tus entrenos siguen en la nube. Para volver, entra con tu correo y tu contraseña.'}</p><Boton tipo={n ? 'tinta' : 'lleno'} onClick={async () => { setFuera(false); await olvidar(); await salir(); ir('/hoy', true) }}>{n ? 'Cerrar y perderlo' : 'Cerrar sesión'}</Boton></Hoja>
     </main>)
@@ -90,7 +92,32 @@ function Version() {
 }
 
 // ---------- La puerta ----------
-const MAL = { invitacion: 'Este enlace ya se ha usado o ha caducado. Pide otro en el chat.', correo: 'Ese correo no parece correcto.', clave: 'La contraseña necesita 10 caracteres o más.', clave_debil: 'Esa contraseña es fácil de adivinar. Prueba con otra más larga.', red: 'No hay conexión. Prueba otra vez en un momento.', fallo: 'Algo ha fallado. Prueba otra vez en un momento.' }
+const MAL = { invitacion: 'Este enlace ya se ha usado o ha caducado. Si ya creaste tu acceso, entra con tu correo y tu contraseña.', correo: 'Ese correo no parece correcto.', clave: 'La contraseña necesita 10 caracteres o más.', clave_debil: 'Esa contraseña es fácil de adivinar. Prueba con otra más larga.', red: 'No hay conexión. Prueba otra vez en un momento.', fallo: 'Algo ha fallado. Prueba otra vez en un momento.' }
+const falloDe = (x) => /fetch|network|load/i.test(x.message) ? MAL.red : x.code === 'same_password' ? 'Esa es la que ya tenías. Pon otra distinta.' : x.code === 'weak_password' ? MAL.clave_debil : /rate_limit/.test(x.code ?? '') || x.status === 429 ? 'Has pedido varios seguidos. Espera una hora y prueba otra vez.' : /invalid/i.test(x.message) ? 'La contraseña de ahora no es esa.' : MAL.fallo
+const CampoClave = ({ t, ayuda, v, set, nueva }) => { const [ve, setVe] = useState(false); return <Campo t={t} ayuda={ayuda}><span class="con-boton"><input type={ve ? 'text' : 'password'} name={nueva ? 'new-password' : 'password'} value={v} onInput={(x) => set(x.currentTarget.value)} autocomplete={nueva ? 'new-password' : 'current-password'} required /><button type="button" onClick={() => setVe(!ve)}>{ve ? 'Ocultar' : 'Ver'}</button></span></Campo> }
+const Mal = ({ children }) => children ? <p class="mal" role="alert"><Icono n="ojo" t={18} /> {children}</p> : null
+// Contraseña olvidada: el correo con el enlace. Se dice lo mismo exista o no la cuenta
+function Olvido({ de, alAcabar }) {
+  const [e, setE] = useState(de), [ido, setIdo] = useState(false), [va, setVa] = useState(false), [mal, setMal] = useState('')
+  const envia = async (ev) => { ev.preventDefault(); setMal(''); setVa(true); try { await pideClave(e); setIdo(true) } catch (x) { setMal(falloDe(x)) } setVa(false) }
+  return ido ? <><p>Si ese correo tiene cuenta, te llega un enlace en unos minutos. Ábrelo y pon otra contraseña. No pierdes nada.</p><p class="gris">¿No llega? Mira en el correo no deseado.</p><Boton onClick={alAcabar}>Listo</Boton></>
+    : <form onSubmit={envia}><p>Te mando un correo con un enlace para poner otra.</p><Campo t="Correo"><input type="email" value={e} onInput={(x) => setE(x.currentTarget.value)} autocomplete="username" autocapitalize="none" spellcheck={false} required /></Campo><Mal>{mal}</Mal><Boton type="submit" disabled={va}>{va ? 'Un momento…' : 'Mandarme el enlace'}</Boton></form>
+}
+// Lo que abre ese enlace
+export function Clave() {
+  const [c, setC] = useState(''), [va, setVa] = useState(false), [mal, setMal] = useState(''), [ya, setYa] = useState(false), x = recuperando.value, sale = () => { recuperando.value = null; ir('/hoy', true) }
+  const envia = async (ev) => { ev.preventDefault(); setMal(''); if (c.length < 10) return setMal(MAL.clave); setVa(true); try { await poneClave(c, x); setYa(true) } catch (y) { setMal(/session|jwt|token/i.test(y.message) ? 'Este enlace ya no vale. Pide otro.' : falloDe(y)) } setVa(false) }
+  return (<main class="puerta"><div class="techo" aria-hidden="true"><Disco /></div><div class="dentro-p">
+    {x.caducado ? <div class="junto"><h1>Este enlace ya no vale</h1><p>Dura una hora y sirve una sola vez. Pide otro en «No recuerdo la contraseña».</p><Boton onClick={sale}>Volver</Boton></div>
+      : ya ? <div class="junto"><h1>Contraseña cambiada</h1><p>Abre Aplomo desde tu pantalla de inicio y entra con la nueva.</p><Boton onClick={sale}>Entrar aquí</Boton></div>
+        : <><div class="junto poco"><h1>Pon otra contraseña</h1><p>Lo que tienes apuntado se queda como está.</p></div><form onSubmit={envia}><CampoClave t="Contraseña nueva" ayuda="10 caracteres o más." v={c} set={setC} nueva /><Mal>{mal}</Mal><Boton type="submit" disabled={va}>{va ? 'Un momento…' : 'Guardarla'}</Boton></form></>}
+  </div></main>)
+}
+function CambiaClave({ alAcabar }) {
+  const [de, setDe] = useState(''), [a, setA] = useState(''), [va, setVa] = useState(false), [mal, setMal] = useState('')
+  const envia = async (ev) => { ev.preventDefault(); setMal(''); if (a.length < 10) return setMal(MAL.clave); setVa(true); try { await cambiaClave(de, a); alAcabar(); avisar('Contraseña cambiada') } catch (x) { setMal(falloDe(x)) } setVa(false) }
+  return <form onSubmit={envia}><input type="email" name="email" value={correo.value} autocomplete="username" hidden readOnly /><CampoClave t="La de ahora" v={de} set={setDe} /><CampoClave t="La nueva" ayuda="10 caracteres o más." v={a} set={setA} nueva /><Mal>{mal}</Mal><Boton type="submit" disabled={va}>{va ? 'Un momento…' : 'Cambiarla'}</Boton></form>
+}
 export function Puerta({ codigo }) {
   const [e, setE] = useState(correo.value), [c, setC] = useState(''), [ve, setVe] = useState(false), [mal, setMal] = useState(''), [va, setVa] = useState(false), [olvido, setOlvido] = useState(false)
   const envia = async (ev) => {
@@ -109,7 +136,8 @@ export function Puerta({ codigo }) {
         {mal && <p class="mal" role="alert"><Icono n="ojo" t={18} /> {mal}</p>}
         <Boton type="submit" disabled={va}>{va ? 'Un momento…' : codigo ? 'Crear mi acceso' : 'Entrar'}</Boton>
       </form>
-      {!codigo && (olvido ? <p class="nota">Pide un enlace nuevo en el chat donde hicimos la app: con él pones otra y no pierdes nada.</p> : <Boton tipo="texto" onClick={() => setOlvido(true)}>No recuerdo la contraseña</Boton>)}
+      {!codigo && <Boton tipo="texto" onClick={() => setOlvido(true)}>No recuerdo la contraseña</Boton>}
+      <Hoja titulo="Pon otra contraseña" abierta={olvido} alCerrar={() => setOlvido(false)}>{olvido && <Olvido de={e} alAcabar={() => setOlvido(false)} />}</Hoja>
       <p class="nota centrado"><Version /></p>
     </div></main>)
 }
