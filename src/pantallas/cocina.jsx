@@ -11,6 +11,7 @@ import { laMesa } from '../lib/mesa.js'
 import { enFicha, laTanda, mananaVista, marcaTanda, olvidaManana, paraManana, tandaHecha, tieneBase, verManana } from '../lib/tanda.js'
 import { conArticulo, cuentas, limpio, marcaHecha, quePlato } from './comida.jsx'
 import { alEmpezar, despierta, duerme, programa, toca } from '../lib/sonido.js'
+import { AlReloj } from '../piezas/alarma.jsx'
 import { Sonido } from '../piezas/sonido.jsx'
 
 // ---------- Lo que recuerda este móvil ----------
@@ -106,6 +107,7 @@ function Fuegos({ c, r, x, pon }) {
     <Boton tipo={corre ? 'borde' : 'lleno'} icono={corre ? undefined : 'reloj'} onClick={reloj}>{corre ? 'Parar el reloj' : t ? 'Seguir' : 'Poner el reloj'}</Boton>
     <Boton tipo={corre ? 'tinta' : 'borde'} onClick={() => pon({ t: m.prox, desde: corre ? Date.now() : null })}>Ya está, siguiente</Boton>
     {corre && <Sonido donde="cocina" />}
+    {corre && <AlReloj quedan={() => (m.prox - Math.min(r.total, x.t + (Date.now() - x.desde) / 6e4)) * 60} />}
     <p class="nota">Pita en cada paso. No cierres la app del todo.</p></main>)
 }
 

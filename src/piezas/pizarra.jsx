@@ -2,7 +2,9 @@ import { signal } from '@preact/signals'
 import { useState } from 'preact/hooks'
 import { Boton, Campo, Fichas, Fila, Hoja, Icono } from './basicas.jsx'
 import { DibujoDeAhora, HojaDibujo } from './dibujo.jsx'
+import { AlReloj, esIphone } from './alarma.jsx'
 import { Callado } from './reloj.jsx'
+import { callado, pregunta } from '../lib/sonido.js'
 import { Marca, Regla } from './marca.jsx'
 import { MUSCULOS, ejercicios, marcas, mismo, ultimoPeso } from '../lib/calculo.js'
 import { hechos, perfil } from '../lib/datos.js'
@@ -153,12 +155,14 @@ function Series({ x, alCambiar }) {
 }
 // El descanso, en el pie: se alarga o se salta, y al acabar vuelve el botón de la serie
 export function Descanso({ q, luego }) {
+  const [son, setSon] = useState(false)
   return (<section class="descanso" aria-label="Descanso">
     <p><span>Descansa. Luego, {luego}</span><button type="button" class="redondo" aria-label={mudo.value ? 'Poner el sonido' : 'Quitar el sonido'} aria-pressed={!mudo.value} onClick={() => { ponMudo(!mudo.value); abreSonido() }}><Icono n={mudo.value ? 'mudo' : 'voz'} /></button></p>
     <b role="timer">{mm(Math.ceil(q.s))}</b><i aria-hidden="true"><u style={{ width: `${Math.min(1, q.parte) * 100}%` }} /></i>
-    <div class="dos"><Boton tipo="borde" onClick={() => mas(30)}>30 s más</Boton><Boton tipo="tinta" onClick={sigue}>Sigo ya</Boton></div><Callado /></section>)
+    <div class="dos"><Boton tipo="borde" onClick={() => mas(30)}>30 s más</Boton><Boton tipo="tinta" onClick={sigue}>Sigo ya</Boton></div>{mudo.value ? null : pregunta.value != null || callado.value ? <Callado /> : <div class="enlaces"><button type="button" class="enlace" onClick={() => setSon(true)}>Cómo suena</button><AlReloj corto quedan={() => q.s} para="el final del descanso" /></div>}
+    <Hoja titulo="Cómo suena" abierta={son} alCerrar={() => setSon(false)}>{son && <div class="junto"><Callado /><Boton onClick={() => setSon(false)}>Listo</Boton></div>}</Hoja></section>)
 }
-export const HojaDescanso = ({ abierta, alCerrar }) => <Hoja titulo="Descanso entre series" abierta={abierta} alCerrar={alCerrar}>{abierta && <div class="junto"><Fichas etiqueta="Cuánto descansas" opciones={CUANTO} valor={cuanto.value} alCambiar={ponCuanto} /><p class="gris">Vale para todas tus tablas desde la próxima serie. Suena al acabar, también en silencio, y debería hacerlo con el móvil bloqueado. No cierres la app del todo.</p><Boton onClick={alCerrar}>Listo</Boton></div>}</Hoja>
+export const HojaDescanso = ({ abierta, alCerrar }) => <Hoja titulo="Descanso entre series" abierta={abierta} alCerrar={alCerrar}>{abierta && <div class="junto"><Fichas etiqueta="Cuánto descansas" opciones={CUANTO} valor={cuanto.value} alCambiar={ponCuanto} /><p class="gris">Vale para todas tus tablas desde la próxima serie. Suena al acabar, también en silencio, y debería hacerlo con el móvil bloqueado. No cierres la app del todo{esIphone() ? '; si lo haces, usa «Al Reloj del iPhone»' : ''}.</p><Boton onClick={alCerrar}>Listo</Boton></div>}</Hoja>
 export const HojaOtro = ({ abierta, l, alElegir, alCerrar }) => <Hoja titulo="Hacer otro antes" abierta={abierta} alCerrar={alCerrar}>{abierta && <><p>Si está ocupado, haz otro. Luego sigo por donde ibas.</p><ul class="filas">{l.map((x) => <Fila key={x.k} t={x.nombre} d={[cuenta(x), hechasDe(x).length > 0 && `llevas ${hechasDe(x).length}`].filter(Boolean).join(', ')} hacer={() => alElegir(x.k)} />)}</ul></>}</Hoja>
 export function Editor({ x, iguales = 1, alGuardar, alQuitar }) {
   const [varias, setVarias] = useState(true)
