@@ -175,7 +175,7 @@ svg text{font-family:Archivo,-apple-system,sans-serif;font-weight:700}
 .toast{position:fixed;left:0;right:0;bottom:calc(var(--menu) + 12px);margin:auto;max-width:600px;padding:0 var(--l);pointer-events:none;z-index:20}.toast.dentro{bottom:auto;top:calc(max(var(--ar),11px) + 4px)}.toast p{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--tinta);color:var(--fondo);border-radius:28px;padding:4px 8px 4px 20px;min-height:56px;line-height:1.25;animation:sube .2s ease-out}.toast span{flex:1;padding:6px 0}.toast button{font-weight:700;min-height:48px;padding:0 14px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}.toast button:focus-visible{outline-color:var(--fondo);outline-offset:-3px;border-radius:24px}
 @media(min-width:640px){.pie,.menu{border-left:1px solid var(--acero);border-right:1px solid var(--acero)}}
 @media(max-width:380px){.contador{gap:4px}.contador .etiqueta{font-size:var(--t16)}}
-@media(max-width:350px){h1{font-size:var(--t28)}.con-icono i{width:60px;height:60px}.contador{gap:4px}.cifra{width:78px}}
+@media(max-width:350px){.con-icono span{font-size:15px;letter-spacing:-.02em}.ancha-2>.boton{padding:0 4px;gap:6px}.ancha-2>.boton.igual{font-size:var(--t16)}h1{font-size:var(--t28)}.con-icono i{width:60px;height:60px}.contador{gap:4px}.cifra{width:78px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Lo que juntan algunas pantallas */

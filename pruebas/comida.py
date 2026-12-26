@@ -13,7 +13,7 @@ D=Path('/tmp/dieta'); D.mkdir(exist_ok=True); Path('/tmp/v').mkdir(exist_ok=True
 for i in range(3):
     im=Image.new('RGB',(1179,2556),(255,255,255)); d=ImageDraw.Draw(im); [d.rectangle([80,200+k*180,1100,320+k*180],outline=(0,0,0),width=4) for k in range(12)]; q=D/f'c{i}.png'; im.save(q); cap.append(str(q))
 async def main():
-    pide('/_modo',{'dura':86400})
+    pide('/_modo',{'dura':86400,'lento':2500})
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); cx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,locale='es-ES',timezone_id='Europe/Madrid',color_scheme='dark' if 'oscuro' in sys.argv else 'light'); pg=await cx.new_page(); err=[]
         pg.on('pageerror',lambda e: err.append(str(e))); pg.on('console',lambda m: err.append(m.text) if m.type=='error' else None); S=lambda n,**k: pg.screenshot(path=f'/tmp/v/{n}.png',**k)
