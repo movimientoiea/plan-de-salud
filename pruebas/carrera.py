@@ -11,7 +11,7 @@ def ve(n,c,extra=''):
 hoy=dt.date.today(); al=lambda t: [{'gr':int(x.split('|')[0]),'n':x.split('|')[1]} for x in t.split(',')]
 DIETA=dict(id=str(uuid.uuid4()),nombre='De prueba',activa=True,leida=True,capturas=0,suplementos=[],menus=[{'nombre':'Todos los días','comidas':[{'nombre':n,'hora':h,'nota':'','opciones':[{'kcal':500,'alimentos':al('180|Boniato,210|Bacalao')},{'kcal':510,'alimentos':al('80|Arroz blanco (crudo),200|Ternera magra')}]} for n,h in [('Desayuno','09:00'),('Comida','14:30'),('Snack','18:30'),('Cena','21:30')]]}])
 # Las comidas que quedan por hacer: la que toca y las que vienen después
-QUEDAN="""()=>document.querySelectorAll('.la-que-toca').length+[...document.querySelectorAll('main section')].filter(x=>x.querySelector('h2')?.textContent==='Lo que viene después').reduce((a,x)=>a+x.querySelectorAll('li').length,0)"""
+QUEDAN="""()=>document.querySelectorAll('.la-que-toca').length+[...document.querySelectorAll('main section')].filter(x=>x.querySelector('h2')?.textContent.startsWith('Lo que viene')||x.querySelector('h2')?.textContent==='Sin marcar').reduce((a,x)=>a+x.querySelectorAll('li').length,0)"""
 async def main():
     random.seed(7); pide('/_modo',{'dura':86400,'lento':900})
     async with async_playwright() as p:
