@@ -83,7 +83,9 @@ document.addEventListener('visibilitychange', () => {
 const pide = (que) => { if (de()[que] == null) { debe = que; asoma() } }, asoma = () => { if (debe && pregunta.value == null && plan) { pregunta.value = debe; debe = null } }
 
 // ---------- La pista: suena también con el móvil bloqueado ----------
-const faltan = () => plan ? plan.l.map(([en, que]) => [(en - Date.now()) / 1000, que]).filter(([s]) => s > .05) : []
+// Nada a más de cuatro horas: con la hora del móvil cambiada, sería un audio de gigas
+const LEJOS = 14400
+const faltan = () => plan ? plan.l.map(([en, que]) => [(en - Date.now()) / 1000, que]).filter(([s]) => s > .05 && s < LEJOS) : []
 // Viva: avanza y va a su hora. Si te llaman o el móvil la para, deja de estarlo
 function pistaVa() { return !!pista && !pista.paused && !pista.error && !pista.ended && pista.readyState > 1 && Math.abs((Date.now() - pista._en) / 1000 - pista.currentTime) < 1.2 }
 const quitaPista = () => { if (!pista?.src) return; pista.pause(); URL.revokeObjectURL(pista.src); pista.removeAttribute('src'); try { navigator.mediaSession.metadata = null } catch { /* no lo tiene */ } }
