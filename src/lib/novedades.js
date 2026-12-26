@@ -1,6 +1,6 @@
 // Qué ha cambiado, en una frase por versión: la más nueva, arriba. `va`: [ruta, botón que se señala]
 export const NOVEDADES = [
-  { v: '2.35.0', t: 'Hoy se limpia solo', d: 'Lo que ya has decidido se recoge y queda solo lo que falta. Y si un día no quieres seguir el plan, «Hoy libro de comida» lo quita de en medio sin contarlo como fallo.', va: ['/hoy', 'Ha cambiado algo hoy'] },
+  { v: '2.35.0', t: 'Hoy se limpia solo', d: 'Lo que ya has decidido se recoge y queda solo lo que falta. Y «Hoy libro de comida» quita el plan de ese día, sin contarlo como fallo.', va: ['/hoy', 'Ha cambiado algo hoy'] },
   { v: '2.34.2', t: 'Con el Reloj del iPhone', d: 'Al cocinar o descansar entre series, pásale el tiempo al Reloj del iPhone: suena aunque cierres Aplomo. Necesita un atajo, que se crea una vez.', va: ['/comida', 'Cambiar, quitar o cocinar'] },
   { v: '2.34.1', t: 'Relojes que se hacen oír', d: 'Cocina, entreno y descanso pitan también en silencio, y deberían hacerlo con el móvil bloqueado. Te pregunto si los has oído.', va: ['/entrenos/reloj', 'Empezar el reloj'] },
   { v: '2.34.0', t: 'Añade lo que te apetezca', d: 'Abre una comida y toca «Añadir algo»: un yogur de coco, pan, lo que sea. Va en vez de otra cosa o además, y solo ese día.', va: ['/comida', 'Cambiar, quitar o cocinar'] },
