@@ -11,7 +11,7 @@ export function horaDeEntrenar() {
 }
 // A qué hora fue el de hoy: la de cuando lo apuntaste
 export const horaDeHecho = (e) => { const d = new Date(e.creado ?? Date.now()); return d.getHours() * 60 + d.getMinutes() }
-// Lo que lleva mucho pasado deja sitio a lo de ahora, pero sigue en el hilo sin marcar
+// Manda la hora: lo que lleva mucho pasado deja sitio a lo de ahora o a lo siguiente, y se queda sin marcar
 const ANTES = 90, PRONTO = 45, DE_SERIE = [480, 840, 1080, 1260, 1290]
 export function elHilo({ comidas = [], entreno, cierre, m }) {
   const l = comidas.map((c, i) => ({ k: `c${i}`, tipo: 'comida', t: c.nombre, h: min(c.hora) ?? DE_SERIE[Math.min(i, 4)], hecha: c.hecha, c }))
@@ -20,6 +20,8 @@ export function elHilo({ comidas = [], entreno, cierre, m }) {
   const ultima = Math.max(0, ...l.filter((x) => x.tipo === 'comida').map((x) => x.h))
   if (cierre) l.push({ k: 'cierre', tipo: 'cierre', t: 'Cerrar el día', h: Math.min(1350, Math.max(1200, ultima + 60)), ...cierre })
   l.sort((a, b) => a.h - b.h)
-  const pend = l.filter((x) => !x.hecha), cerca = pend.find((x) => x.h >= m - ANTES && x.h <= m + PRONTO), tarde = pend.filter((x) => x.h < m).at(-1)
-  return { l, ya: cerca ?? tarde ?? null, luego: pend[0] ?? null }
+  const pend = l.filter((x) => !x.hecha), cerca = pend.find((x) => x.h >= m - ANTES && x.h <= m + PRONTO), sigue = pend.find((x) => x.h >= m)
+  return { l, ya: cerca ?? null, luego: sigue ?? pend.at(-1) ?? null }
 }
+// La comida que toca, con la misma regla en Hoy y en Comida
+export function laQueToca(comidas, m) { const x = elHilo({ comidas: comidas.filter((c) => !c.fiesta), m }); return (x.ya ?? x.luego)?.c }

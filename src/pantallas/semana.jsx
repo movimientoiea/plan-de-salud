@@ -64,7 +64,7 @@ const fechas = (l, fin, forma = 'suelta') => l.slice(0, 7) === fin.slice(0, 7) ?
 // Lo que se guarda como imagen: los entrenos, la mejor marca, la comida y lo que cambia. Ni peso ni medidas
 async function guardarImagen(l, s) {
   const i = semanas.value[l]?.informe_estado === 'lista' ? semanas.value[l].informe : null, meta = metaDe(l), dd = deBarra(hechos.value, l), m = marcas(hechos.value).filter((x) => x.superadas && x.fecha >= l && x.fecha <= s.fin)[0], antes = m?.puntos.filter((x) => x.fecha < m.fecha).reduce((a, x) => Math.max(a, x.kg), 0)
-  const filas = [m && [m.nombre, `${num(m.mejor - antes, 1)} más que tu mejor marca`, `${num(m.mejor, 1)} kg`], s.entrenos.n > 0 && ['Entreno', s.entrenos.n === 1 ? 'un día' : `${enLetra(s.entrenos.n)} días`, `${num(s.entrenos.min)} min`], s.comida.apuntados > 0 && ['Comida', 'días dentro de tu plan', `${s.comida.enteros} de ${s.comida.apuntados}`], i?.cambio && ['Lo que cambia', i.cambio.que, '']].filter(Boolean)
+  const filas = [m && [m.nombre, `${num(m.mejor - antes, 1)} más que tu mejor marca`, `${num(m.mejor, 1)} kg`], s.entrenos.n > 0 && ['Entreno', s.entrenos.n === 1 ? 'un día' : `${enLetra(s.entrenos.n)} días`, `${num(s.entrenos.min)} min`], s.comida.dePlan > 0 && ['Comida', 'días dentro de tu plan', `${s.comida.enteros} de ${s.comida.dePlan}`], i?.cambio && ['Lo que cambia', i.cambio.que, '']].filter(Boolean)
   const b = await imagenDeSemana({ titulo: titular(s, l === lunes(hoy())), fechas: fechas(l, s.fin, 'corta'), letras: dd.map((d) => d.letra), hechos: dd.map((d, k) => d.n ? k : -1).filter((k) => k >= 0), n: String(s.entrenos.n), de: `de ${meta}`, filas, noche: matchMedia('(prefers-color-scheme:dark)').matches }), nombre = `Aplomo, semana del ${di(l, 'suelta')}.png`, f = new File([b], nombre, { type: 'image/png' })
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }) } catch (e) { if (e.name !== 'AbortError') bajarArchivo(b, nombre) } } else { bajarArchivo(b, nombre); avisar('Imagen guardada') }
 }
@@ -74,7 +74,7 @@ export function Semana({ desde }) {
   const filas = [
     s.entrenos.n > 0 && ['Entreno', s.entrenos.n === 1 ? 'Un día' : `${mayus(enLetra(s.entrenos.n))} días`, `${num(s.entrenos.min)} min`, antes(a.entrenos.n, num(a.entrenos.min))],
     s.paseos.n > 0 && ['Andar', s.paseos.n === 1 ? 'Un paseo' : `${mayus(enLetra(s.paseos.n))} paseos`, `${num(s.paseos.min)} min`, antes(a.paseos.n, num(a.paseos.min))],
-    c.apuntados > 0 && ['Comida', 'Días dentro de tu plan', `${c.enteros} de ${c.apuntados}`, antes(a.comida.apuntados, a.comida.enteros)],
+    c.dePlan > 0 && ['Comida', 'Días dentro de tu plan', `${c.enteros} de ${c.dePlan}`, antes(a.comida.dePlan, a.comida.enteros)],
     s.fiestas.length > 0 && ['Días de fiesta', s.fiestas.map((x) => x.nombre).join(', '), s.fiestas.some((x) => x.fue) ? `${s.fiestas.filter((x) => x.fue === 'bien').length} de ${s.fiestas.length}` : num(s.fiestas.length), s.fiestas.some((x) => x.fue) ? 'con tus dos caprichos' : ''],
     c.sabidos > 0 && ['Calorías', c.sabidos === 1 ? 'De tu único día entero' : `De media, en tus ${c.sabidos} días enteros`, num(c.kcal), `de ${num(c.meta)}`],
     c.sabidos > 0 && ['Proteína', 'De media, al día', `${num(c.p)} g`, `de ${num(c.metaP)}`],
@@ -155,7 +155,7 @@ function Recuerda({ l, dice }) {
 // ---------- La comida, en Progreso ----------
 const VECES = (n) => n === 1 ? 'Una vez' : `${n} veces`
 export function DeComida() {
-  const h = hoy(), q = Array.from({ length: 14 }, (_, i) => { const f = suma(h, i - 13); return { f, c: comido(f) } }), con = q.filter((x) => x.c), hoyC = q.at(-1).c, cuentan = con.filter((x) => x.f !== h || x.c.entero), ent = cuentan.filter((x) => x.c.plan)
+  const h = hoy(), q = Array.from({ length: 14 }, (_, i) => { const f = suma(h, i - 13); return { f, c: comido(f) } }), con = q.filter((x) => x.c), hoyC = q.at(-1).c, cuentan = con.filter((x) => !x.c.suelto && (x.f !== h || x.c.entero)), ent = cuentan.filter((x) => x.c.plan)
   const dd = Object.values(dias.value).filter((d) => entre(d.fecha, h) < 60 && d.fecha <= h), horas = {}, ex = {}, an = dd.flatMap((d) => d.antojos ?? []), pasan = an.filter((a) => a.fin && a.fin !== 'comi').length
   // Los tramos son de dos horas y casan con los de tu frase, si la hay: los mismos números arriba y abajo
   const pr = propone(), suya = laRegla()?.h ?? pr.h, mia = suya ? parseInt(suya, 10) : null, par = (mia ?? 0) % 2
@@ -189,7 +189,7 @@ function Catorce({ q, h }) {
         {sin > 0 && <rect x={x + 1} y={y - fuera - sin - 2} width="18" height={Math.max(4, sin)} rx="4" class="s-gris" stroke-width="2" stroke-dasharray="4 4" />}
         <text x={x + 10} y={H + 24} text-anchor="middle" font-size="16" style={{ fontWeight: f === h ? 700 : 500 }} class={f === h ? 'f-tinta' : 'f-gris'}>{'DLMXJVS'[new Date(f + 'T12:00').getDay()]}</text></g> })}
       <path d={linea} class="s-del-fondo" stroke-width="7" /><path d={linea} class="s-tinta" stroke-width="3" stroke-dasharray="8 5" /></svg>
-    <ol class="solo-voz">{q.map(({ f, c }) => <li key={f}>{di(f)}: {c ? `${num(c.kcal)} de ${num(c.meta)} kcal${c.fuera ? `, ${num(c.fuera)} fuera del plan` : ''}${c.fiesta ? `, ${c.fiesta.nombre}` : c.libre ? ', con una comida libre' : ''}` : 'sin apuntar'}</li>)}</ol>
+    <ol class="solo-voz">{q.map(({ f, c }) => <li key={f}>{di(f)}: {c ? `${num(c.kcal)} de ${num(c.meta)} kcal${c.fuera ? `, ${num(c.fuera)} fuera del plan` : ''}${c.fiesta ? `, ${c.fiesta.nombre}` : c.suelto ? ', con el resto del día libre' : c.libre ? ', con una comida libre' : ''}` : 'sin apuntar'}</li>)}</ol>
     <p class="leyenda" aria-hidden="true"><span><i class="m-plan" />En tu plan</span><span><i class="m-fuera" />Fuera</span><span><i class="m-meta" />Lo que pide tu plan</span>{q.some((x) => sinContar(x.c) > 0) && <span><i class="m-fiesta" />Sin contar</span>}</p></figure>)
 }
 export { cerrado }

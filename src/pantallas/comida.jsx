@@ -7,6 +7,7 @@ import { di, dias as entre, enLetra, hoy, leerNum, lista, mayus, minus, num, sum
 import { prepararFoto } from '../lib/foto.js'
 import { comidasDe, enFiestas, fiestaDe } from '../lib/fiestas.js'
 import { horaDe } from '../lib/turno.js'
+import { laQueToca } from '../lib/agenda.js'
 import { opDeMesa, pesos, ponPeso } from '../lib/mesa.js'
 import { PAPELES, comidasDelDia, papelMenu } from '../lib/eventos.js'
 import { conMenus, fueraDe, papelDel } from '../lib/fuera.js'
@@ -50,12 +51,12 @@ export function cuentas(f = hoy()) {
   const d = dietaDe(f), dia = dias.value[f] ?? { comidas: {}, extras: [] }, menu = menuDe(d, f), fi = fiestaDe(f), sale = fueraDe(f)
   const base = menu && (papelMenu(menu) === 'normal' ? menu : normalDe(d.menus, f)), puestas = !menu ? [] : sale.length || papelMenu(menu) === 'evento' ? comidasDelDia(menu, base, sale, { principal: principalDe(f), hechas: (n) => !!dia.comidas?.[n]?.hecha }) : menu.comidas
   const suyas = fi ? comidasDe(fi.que, puestas.map((c) => c.nombre)) : []
-  const todas = puestas.map((c, i, l) => { const r = dia.comidas?.[c.nombre] ?? {}, op = Math.min(r.op ?? opDeMesa(f, i, d.menus.indexOf(menu)) ?? costumbre(menu.nombre, c.nombre), c.opciones.length - 1), o = c.opciones[op] ?? { alimentos: [] }, al = r.alimentos ?? o.alimentos, n = r.hecha && r.n ? r.n : r.alimentos ? propias(r.alimentos, o) : nutre(o); return { ...c, hora: horaDe(c.hora, i === l.length - 1, f), r, op, o, al, n, hecha: !!r.hecha, libre: !!r.libre, fiesta: suyas.includes(c.nombre), deFuera: !!c.fuera, fuera: r.hecha || suyas.includes(c.nombre) ? null : c.fuera ?? null, platos: r.hecha && r.platos?.length ? r.platos : null } })
+  const todas = puestas.map((c, i, l) => { const r = dia.comidas?.[c.nombre] ?? {}, op = Math.min(r.op ?? opDeMesa(f, i, d.menus.indexOf(menu)) ?? costumbre(menu.nombre, c.nombre), c.opciones.length - 1), o = c.opciones[op] ?? { alimentos: [] }, al = r.alimentos ?? o.alimentos, n = r.hecha && r.n ? r.n : r.alimentos ? propias(r.alimentos, o) : nutre(o); return { ...c, hora: horaDe(c.hora, i === l.length - 1, f), r, op, o, al, n, hecha: !!r.hecha && !r.suelta, libre: !!r.libre, suelta: !!r.suelta, fiesta: suyas.includes(c.nombre) || !!r.suelta, deFuera: !!c.fuera, fuera: r.hecha || suyas.includes(c.nombre) ? null : c.fuera ?? null, platos: r.hecha && r.platos?.length ? r.platos : null } })
   // Lo opcional (la merienda del día que comes fuera) deja de contar si ya has comido lo de después
   const comidas = todas.filter((c, i) => !c.opcional || c.hecha || !todas.slice(i + 1).some((x) => x.hecha))
   const lleva = suma(...comidas.filter((c) => c.hecha && !c.libre && !c.fiesta).map((c) => c.n), ...(dia.extras ?? [])), meta = suma(...comidas.filter((c) => !c.fiesta).map((c) => nutre(c.opciones[c.r.base] ?? c.o)))
   // El objetivo del día no se mueve al cuadrar lo que queda (base es la opción que tenías). Lo que falta es lo que queda de tu plan: si te has salido, no se te resta de la cena.
-  // La comida de una fiesta no cuenta en ninguno de los dos
+  // La comida de una fiesta no cuenta en ninguno de los dos. La de un día libre tampoco: lleva «suelta» y se trata igual que ella
   const falta = suma(...comidas.filter((c) => !c.hecha && !c.fiesta).map((c) => c.n))
   return { d, dia, menu, comidas, lleva, meta, falta, fi }
 }
@@ -76,17 +77,28 @@ const corta = (n) => n.length < 5 ? n : n.slice(0, 3)
 // Marcarla desde Hoy, con la opción que tocaba. Devuelve cómo volver atrás
 export async function marcaHecha(c) {
   const f = hoy(), { dia, menu } = cuentas(f), antes = { menu: dias.value[f]?.menu ?? null, comidas: dia.comidas ?? {} }
-  await guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [c.nombre]: { ...(dia.comidas?.[c.nombre] ?? {}), hecha: true, libre: false, op: c.op, n: foto(c.n) } } }); return () => guardarDia(f, antes)
+  await guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [c.nombre]: { ...(dia.comidas?.[c.nombre] ?? {}), hecha: true, suelta: false, libre: false, op: c.op, n: foto(c.n) } } }); return () => guardarDia(f, antes)
 }
+// «Hoy libro de comida»: lo que queda sin marcar se suelta. Ni hecho ni fallo, y mañana no se recorta nada. Va también como hecha para que ningún aviso la pida
+export async function libraComida(f = hoy()) {
+  const { dia, menu, comidas } = cuentas(f), antes = { menu: dias.value[f]?.menu ?? null, comidas: dia.comidas ?? {} }, l = porComer(comidas); if (!l.length) return null
+  await guardarDia(f, { menu: menu.nombre, comidas: { ...antes.comidas, ...Object.fromEntries(l.map((c) => [c.nombre, { ...(antes.comidas[c.nombre] ?? {}), hecha: true, suelta: true, libre: false, n: null }])) } }); return () => guardarDia(f, antes)
+}
+// Recuperar una, o todas las que soltaste
+export async function vuelveAlPlan(f = hoy(), una = null) {
+  const { dia, menu, comidas } = cuentas(f), antes = { menu: dias.value[f]?.menu ?? null, comidas: dia.comidas ?? {} }, l = comidas.filter((c) => c.suelta && (!una || c.nombre === una))
+  await guardarDia(f, { menu: menu.nombre, comidas: { ...antes.comidas, ...Object.fromEntries(l.map((c) => [c.nombre, { ...antes.comidas[c.nombre], hecha: false, suelta: false }])) } }); return () => guardarDia(f, antes)
+}
+export const porComer = (l) => l.filter((c) => !c.hecha && !c.fiesta)
 export function Comida({ abre }) {
   const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [repite, setRepite] = useState(false), [mas, setMas] = useState(null), [ult, setUlt] = useState(null), [ve, setVe] = useState(abre ?? null), [atras, setAtras] = useState(0), [fue, setFue] = useState(false), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f), antojo = useAntojo()
   if (!d || !menu) return <SinDieta />
-  const quedan = comidas.filter((c) => !c.hecha && !c.fiesta), hechas = comidas.filter((c) => c.hecha), sig = quedan[0], pon = (n, c) => guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }), abierta = ve && comidas.find((c) => c.nombre === ve)
-  const titulo = fi ? fi.nombre : atras && quedan.length ? `${num(lleva.kcal)} de ${num(meta.kcal)} kcal` : !quedan.length ? 'Todo comido' : `Toca ${conArticulo(sig.nombre)}`
+  const quedan = comidas.filter((c) => !c.hecha && !c.fiesta), hechas = comidas.filter((c) => c.hecha), libres = comidas.filter((c) => c.suelta), m = new Date().getHours() * 60 + new Date().getMinutes(), sig = atras ? quedan[0] : laQueToca(comidas, m), resto = quedan.filter((c) => c !== sig), antesDe = atras || !sig ? [] : resto.filter((c) => quedan.indexOf(c) < quedan.indexOf(sig)), luego = resto.filter((c) => !antesDe.includes(c)), pon = (n, c) => guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }), abierta = ve && comidas.find((c) => c.nombre === ve)
+  const titulo = fi ? fi.nombre : atras && quedan.length ? `${num(lleva.kcal)} de ${num(meta.kcal)} kcal` : !quedan.length && libres.length ? atras ? 'Día libre' : 'Hoy, día libre' : !quedan.length ? 'Todo comido' : `Toca ${conArticulo(sig.nombre)}`
   // Los menús de víspera, de comer fuera y de después solo se ofrecen el día que tocan
   const elegibles = d.menus.filter((m) => m === menu || papelMenu(m) === 'normal' || papelMenu(m) === papelDel(f))
   const elige = (c, op) => { if (op !== c.op || (c.r.op == null && c.opciones.length > 1)) pon(c.nombre, { op, alimentos: op === c.op ? c.r.alimentos ?? null : conLoTuyo(c.al, c.opciones[op]), base: null }) }, quitaExtra = (i) => { const antes = dia.extras; guardarDia(f, { extras: antes.filter((_, j) => j !== i) }); avisar('Quitado', 'Deshacer', () => guardarDia(f, { extras: antes })) }
-  const marca = (c) => { const antes = { menu: dias.value[f]?.menu ?? null, comidas: dia.comidas ?? {} }; pon(c.nombre, { hecha: true, libre: false, op: c.op, n: foto(c.n) }); avisar(`${c.nombre}, hecha`, 'Deshacer', () => guardarDia(f, antes)) }
+  const marca = (c) => { const antes = { menu: dias.value[f]?.menu ?? null, comidas: dia.comidas ?? {} }; pon(c.nombre, { hecha: true, suelta: false, libre: false, op: c.op, n: foto(c.n) }); avisar(`${c.nombre}, hecha`, 'Deshacer', () => guardarDia(f, antes)) }
   // Cambiar o quitar un alimento, también en una comida ya hecha: ahí se vuelven a guardar sus cuentas
   // «en»: el día en que abriste la hoja, por si dan las doce con ella abierta
   const ponEn = (en, n, c) => { const { dia, menu } = cuentas(en); return guardarDia(en, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }) }
@@ -94,24 +106,30 @@ export function Comida({ abre }) {
   const igual = (l, o) => l.length === o.alimentos.length && l.every((x, j) => !x.mas && (x === o.alimentos[j] || (!x.por && x.n === o.alimentos[j].n && x.gr === o.alimentos[j].gr)))
   const quita = (c, i, en = f) => { const l = c.al.filter((_, j) => j !== i); ponAl(c, igual(l, c.o) ? null : l, en) }
   const devuelve = (c, k) => { const l = conQuitados(c.al, c.o).map((y, j) => j === k ? { ...y, i: 0 } : y).filter((y) => y.i >= 0).map((y) => y.x); ponAl(c, igual(l, c.o) ? null : l) }
+  const soloLibre = libres.length > 0 && !quedan.length
+  const recupera = async (una) => { const v = await vuelveAlPlan(f, una); avisar(una ? `${una}, otra vez en tu plan` : 'Otra vez con tu plan', 'Deshacer', v) }
+  const deLibres = libres.length > 0 && <section><h2>{soloLibre ? atras ? 'Ese día soltaste tu plan' : 'No te queda plan que seguir hoy' : libres.length === 1 ? 'Libre' : 'Libres'}</h2><p>Lo libre no cuenta como hecho ni como fallo.{!atras && ' Mañana vuelve tu plan, sin recortar nada.'}</p>
+    <ul class="filas">{libres.map((c) => <Fila key={c.nombre} icono="repetir" signo={null} t={c.nombre} d="Libre. Toca para recuperarla" hacer={() => recupera(c.nombre)} />)}</ul>
+    {libres.length > 1 && <Boton tipo="borde" onClick={() => recupera()}>Volver a mi plan</Boton>}</section>
   const toca = sig && <LaQueToca c={sig} f={f} pon={pon} atras={atras} alMarcar={() => marca(sig)} alElegir={(op) => elige(sig, op)} alAbrir={() => setVe(sig.nombre)} />
   return (
     <main class="pantalla">
       <Paginas t={`${atras === 0 ? 'Hoy, ' : atras === 1 ? 'Ayer, ' : ''}${atras > 1 ? mayus(di(f)) : di(f, 'dia')}`} dAtras="Día anterior" dSigue="Día siguiente" atras={atras < 13 && (() => setAtras(atras + 1))} sigue={atras > 0 && (() => setAtras(atras - 1))} />
       <Cabecera titulo={titulo} dato={sig && !atras && !fi && sig.hora ? sig.hora : undefined} />
       <NotaDeMenu f={f} menu={menu} comidas={comidas} fi={fi} atras={atras} />
-      {sig && !atras && !fi ? <>{toca}<Macros lleva={lleva} meta={meta} al={comidas.flatMap((c) => c.fiesta || c.libre ? [] : c.al)} /><p class="nota">{lleva.kcal ? `Llevas ${num(lleva.kcal)} de ${num(meta.kcal)} kcal. Te quedan ${num(falta.kcal)}.` : `Tu plan de hoy: ${num(meta.kcal)} kcal.`}</p></> : <>{fi ? <><Tira c={enFiestas(f)} f={f} /><DiaDeFiesta f={f} fi={fi} key={f} sinEsfera /></> : <>
+      {sig && !atras && !fi ? <>{toca}<Macros lleva={lleva} meta={meta} al={comidas.flatMap((c) => c.fiesta || c.libre ? [] : c.al)} /><p class="nota">{lleva.kcal ? `Llevas ${num(lleva.kcal)} de ${num(meta.kcal)} kcal. Te quedan ${num(falta.kcal)}.` : `Tu plan de hoy: ${num(meta.kcal)} kcal.`}</p></> : <>{fi ? <><Tira c={enFiestas(f)} f={f} /><DiaDeFiesta f={f} fi={fi} key={f} sinEsfera /></> : soloLibre ? deLibres : <>
         <Esfera puntos={comidas.slice(0, 7).map((c) => corta(c.nombre))} hechos={comidas.map((c, i) => c.hecha ? i : -1).filter((i) => i >= 0)} toca={atras || !sig ? -1 : comidas.indexOf(sig)} n={num(quedan.length && !atras ? falta.kcal : lleva.kcal)} de="kcal" letra={(quedan.length && !atras ? falta.kcal : lleva.kcal) >= 1000 ? 44 : 56}
           dice={quedan.length && !atras ? `Te quedan ${num(falta.kcal)} kcal y llevas ${num(lleva.kcal)} de ${num(meta.kcal)}. Falta: ${lista(quedan.map((c) => c.nombre.toLowerCase()))}` : `Has comido ${num(lleva.kcal)} kcal de ${num(meta.kcal)}`} />
         <Macros lleva={lleva} meta={meta} al={comidas.flatMap((c) => c.fiesta || c.libre ? [] : c.al)} /></>}
-      <div class="dos ancha-2"><BotonPlato f={f} tipo={fi && !atras && (!fi.listo || !sig) ? 'borde' : 'lleno'}>Foto</BotonPlato>{atras ? <Boton tipo="borde igual" onClick={() => setExtra(true)}>Me salí del plan</Boton> : <BotonQueComo tipo="borde igual" icono="carta" />}</div></>}
+      <div class="dos ancha-2"><BotonPlato f={f} tipo={(fi && !atras && (!fi.listo || !sig)) || soloLibre ? 'borde' : 'lleno'}>Foto</BotonPlato>{atras ? <Boton tipo="borde igual" onClick={() => setExtra(true)}>Me salí del plan</Boton> : <BotonQueComo tipo="borde igual" icono="carta" />}</div></>}
       <Avisos l={[!atras && antojo, ...platosAMedias(f), !atras && !fi && invitaCamara()].filter(Boolean)} />
       {elegibles.length > 1 && <Fichas etiqueta={atras ? 'Qué menú tocaba' : 'Qué menú toca hoy'} opciones={elegibles.map((m) => [m.nombre, m.nombre])} valor={menu.nombre} alCambiar={(m) => guardarDia(f, { menu: m })} />}
-      {comidas.filter((c) => !c.hecha && c.fiesta).map((c) => <LaDeFiesta key={c.nombre} c={c} fi={fi} />)}
+      {comidas.filter((c) => !c.hecha && c.fiesta && !c.suelta).map((c) => <LaDeFiesta key={c.nombre} c={c} fi={fi} />)}
       {(atras || fi) && toca}
-      {quedan.length > 1 && <section><h2>{atras ? 'Lo que faltó por marcar' : 'Lo que viene después'}</h2><ul class="filas">{quedan.slice(1).map((c) => <li key={c.nombre}><div>
+      {!soloLibre && deLibres}
+      {[[antesDe, 'Sin marcar'], [luego, atras ? 'Lo que faltó por marcar' : 'Lo que viene después']].map(([l, t]) => l.length > 0 && <section key={t}><h2>{t}</h2><ul class="filas">{l.map((c) => <li key={c.nombre}><div>
         <button type="button" class="redondo" aria-label={`Marcar ${conArticulo(c.nombre)} como hecha`} onClick={() => marca(c)}><Marca si={false} /></button>
-        <button type="button" class="marca" onClick={() => setVe(c.nombre)}><span><b>{c.hora ? `${c.nombre}, ${c.hora}` : c.nombre}</b><small>{c.fuera ? 'La haces fuera' : `${c.opcional ? 'Solo si tienes hambre. ' : ''}${quePlato({ alimentos: c.al })}`}</small></span><span class="dato">{c.fuera ? 'Fuera' : num(c.n.kcal)}</span></button></div></li>)}</ul></section>}
+        <button type="button" class="marca" onClick={() => setVe(c.nombre)}><span><b>{c.hora ? `${c.nombre}, ${c.hora}` : c.nombre}</b><small>{c.fuera ? 'La haces fuera' : `${c.opcional ? 'Solo si tienes hambre. ' : ''}${quePlato({ alimentos: c.al })}`}</small></span><span class="dato">{c.fuera ? 'Fuera' : num(c.n.kcal)}</span></button></div></li>)}</ul></section>)}
       {(hechas.length > 0 || dia.extras?.length > 0) && <section><h2>Lo que {atras ? 'comiste' : 'ya has comido'}</h2><ul class="filas">
         {hechas.map((c) => <Fila key={c.nombre} antes={<Marca />} t={c.nombre} d={c.platos ? nombrePlatos(c.platos) : c.libre ? 'Comida libre' : quePlato({ alimentos: c.al })} b={c.libre ? 'Libre' : num(c.n.kcal)} {...(c.platos ? { href: `#/comida/plato/${c.platos.at(-1)}` } : { hacer: () => setVe(c.nombre) })} />)}
         {dia.extras?.map((x, i) => <Fila key={i} antes={<Marca />} t={x.n} d={`Fuera del plan, ${minus(x.cuanto)}`} b={num(x.kcal)} {...(x.plato ? { href: `#/comida/plato/${x.plato}` } : { hacer: () => quitaExtra(i), signo: 'cerrar', etiqueta: `Quitar ${x.n}, ${num(x.kcal)} kcal` })} />)}</ul></section>}
@@ -159,7 +177,7 @@ function NotaDeMenu({ f, menu, comidas, fi, atras }) {
 function LaDeFuera({ c, f, pon, alCerrar = () => {} }) {
   const enCasa = async () => { const { vuelve } = await conMenus([f], () => ponSalidas(f, salidasDe(f).filter((k) => k !== c.fuera))); alCerrar(); avisar(`${c.nombre}, en casa`, 'Deshacer', vuelve) }
   return (<><p>{c.ligera ? 'Hoy comes fuera dos veces y esta no es la fuerte: aquí, proteína y verdura.' : 'No entra en la compra. Allí, una foto y a disfrutar.'}</p>
-    <div class="dos"><Boton tipo="borde" icono="bien" onClick={() => { pon(c.nombre, { hecha: true, libre: false, op: c.op, n: foto(c.n) }); alCerrar() }}>Ya he comido</Boton><BotonQueComo>¿Qué me pido?</BotonQueComo></div>
+    <div class="dos"><Boton tipo="borde" icono="bien" onClick={() => { pon(c.nombre, { hecha: true, suelta: false, libre: false, op: c.op, n: foto(c.n) }); alCerrar() }}>Ya he comido</Boton><BotonQueComo>¿Qué me pido?</BotonQueComo></div>
     <Boton tipo="texto" onClick={enCasa}>Al final, en casa</Boton></>)
 }
 export const limpio = (n) => n.replace(/\s+-\s+.*$/, '').replace(/ %/g, '\u00a0%')
@@ -187,8 +205,8 @@ function Plato({ c, pon, alCerrar, alCambiar, alVolver, alAnadir, deshace, alOtr
     <Explica k={num3} al={c.al} alCerrar={() => setNum3(null)} />
     {!hecha && afina && <ComoSePrepara c={c} />}
     {hecha ? <Boton tipo="borde" icono="repetir" onClick={() => { pon(c.nombre, { hecha: false, libre: false, n: null }); alCerrar() }}>Al final no me la he comido</Boton> : <>
-      <Boton icono="bien" onClick={() => { pon(c.nombre, { hecha: true, libre: false, op: c.op, n: foto(c.n) }); alCerrar() }}>Hecha</Boton>
-      <div class="dos"><Boton tipo="borde" onClick={() => { pon(c.nombre, { hecha: true, libre: true, op: c.op }); alCerrar() }}>Comida libre</Boton><Boton tipo="borde" onClick={alOtra}>Otra cosa</Boton></div>
+      <Boton icono="bien" onClick={() => { pon(c.nombre, { hecha: true, suelta: false, libre: false, op: c.op, n: foto(c.n) }); alCerrar() }}>Hecha</Boton>
+      <div class="dos"><Boton tipo="borde" onClick={() => { pon(c.nombre, { hecha: true, suelta: false, libre: true, op: c.op }); alCerrar() }}>Comida libre</Boton><Boton tipo="borde" onClick={alOtra}>Otra cosa</Boton></div>
       {afina && <ParaAfinar c={c} />}
       {c.r.alimentos && <Boton tipo="texto" onClick={() => pon(c.nombre, { alimentos: null })}>Volver a la opción del plan</Boton>}</>}
   </div>)
@@ -220,7 +238,7 @@ function Cambio({ c, i, alAcabar, alQuitar }) {
 // ---------- Fuera del plan ----------
 // Como mucho se reparte un 15 % del día, solo de hidratos y grasas de lo que queda hoy. Nunca proteína ni saltarse una comida.
 export function reparto(kcal, comidas, meta) {
-  const tope = Math.min(kcal, meta.kcal * 0.15), pend = comidas.filter((c) => !c.hecha && !c.fuera), quita = []
+  const tope = Math.min(kcal, meta.kcal * 0.15), pend = comidas.filter((c) => !c.hecha && !c.fuera && !c.fiesta), quita = []
   const partes = pend.flatMap((c) => c.al.map((x, i) => ({ c, i, x, a: busca(x.n), k: deAlimento(x).kcal })).filter((y) => y.a && !y.x.mas && (y.a.c === 'hidrato' || y.a.c === 'grasa') && y.k > 40)), total = partes.reduce((s, y) => s + y.k, 0)
   if (!total) return { quita, ahorra: 0 }
   const f = Math.min(0.5, tope / total)

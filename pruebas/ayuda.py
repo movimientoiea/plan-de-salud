@@ -58,7 +58,9 @@ async def main():
         await S('ay9-icono'); ve('los pasos de Safari', 'Abrir como app web' in await M()); await B('Ya está').click(); await pausa(); ve('y no vuelve a salir', 'Ponla en tu pantalla' not in await M())
         # 5. Quien ya la usaba: lo nuevo, una vez
         await pg.evaluate("localStorage.removeItem('plan-version-vista');localStorage.removeItem('plan-primeros')")
-        t=await con([ent(n,[ej('Prensa',100,['cuádriceps'])]) for n in (2,4,9)],'#/hoy',dieta=[DIETA]); await S('ay10-nuevo'); ve('a quien ya la usa, sin primeros pasos', 'Tu primera semana' not in t, t); ve('le cuenta lo nuevo', NUEVO[0] in t, t)
+        t=await con([ent(n,[ej('Prensa',100,['cuádriceps'])]) for n in (2,4,9)],'#/hoy',dieta=[DIETA]); await S('ay10-nuevo'); ve('a quien ya la usa, sin primeros pasos', 'Tu primera semana' not in t, t); ve('lo nuevo espera a lo que sí corre', 'a la nevera' not in t or NUEVO[0] not in t, t)
+        if await B('Listo').count(): await B('Listo').click(); await pausa(3500); t=await M()
+         ve('le cuenta lo nuevo', NUEVO[0] in t, t)
         x=B(re.compile('^Qué ha cambiado')); 
         if await x.count(): await x.click(); await pausa()
         await B('Enséñamelo').click(); await pausa(900); ve('y se lo enseña', NUEVO[1] in await pg.locator('.senalado').evaluate("e=>e.innerText+' '+(e.getAttribute('aria-label')??'')")); await B('Entendido').click(); await pg.goto(U+'?v=90#/hoy'); await pausa(900); ve('una sola vez', NUEVO[0] not in await M())

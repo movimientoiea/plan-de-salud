@@ -3,24 +3,27 @@ import { useState } from 'preact/hooks'
 import { Boton, BotonFoto, Fila, Hoja, Icono, ir, ruta } from '../piezas/basicas.jsx'
 import { Plomada } from '../piezas/marca.jsx'
 import { avisar, dieta, guardarDia, hechos, tablas } from '../lib/datos.js'
-import { hoy, num } from '../lib/fechas.js'
+import { hoy, lista, minus, num } from '../lib/fechas.js'
 import { enHora } from '../lib/agenda.js'
 import { apuntada, salidasDe } from '../lib/plan.js'
 import { comidasDe } from '../lib/fiestas.js'
 import { HojasDeComida, QueGanas, conArticulo, limpio, marcaHecha, quePlato } from './comida.jsx'
 
-// Lo pasado va en tinta y se recoge; lo que quedó sin marcar se queda a la vista, y se toca
-export function Hilo({ l, ya, m, alElegir, children }) {
-  const [ve, setVe] = useState(false), corte = l.includes(ya) ? ya.h : m, hechas = l.filter((x) => x.hecha), quedan = l.filter((x) => !x.hecha && x.k !== ya?.k), antes = quedan.filter((x) => x.h < Math.min(corte, m)), luego = quedan.filter((x) => !antes.includes(x))
-  const Punto = ({ x, c = '' }) => <li class={c}><i class="pto" aria-hidden="true" />{x.hecha ? <div class="f"><time>{enHora(x.h)}</time><b>{x.t}</b></div> : <button type="button" class="f" onClick={() => alElegir(x.k)} aria-label={`${x.t}, a las ${enHora(x.h)}${c ? ', sin marcar' : ''}. Abrirlo`}><time>{enHora(x.h)}</time><b>{x.t}</b>{c && <small>Sin marcar</small>}</button>}</li>
-  return (<ol class="linea" aria-label="Tu día">
-    {ve && hechas.map((x) => <Punto key={x.k} x={x} c="fue" />)}
-    {hechas.length > 0 && <li class="fue"><i class="pto" aria-hidden="true" /><button type="button" class="f" aria-expanded={ve} onClick={() => setVe(!ve)}><b>{ve ? 'Ver menos' : hechas.length === 1 ? '1 cosa hecha' : `${hechas.length} cosas hechas`}</b></button></li>}
-    {antes.map((x) => <Punto key={x.k} x={x} c="falta" />)}
-    <li class="ya" aria-current="step"><Plomada alto={64} ancho={24} roja={!!ya} />{children}</li>
-    {luego.map((x) => <Punto key={x.k} x={x} />)}
-  </ol>)
+// Lo de ahora cuelga de la plomada. Lo que viene detrás es una línea, y al tocarla se abre para adelantar algo
+export function LoDeAhora({ luego, alElegir, children }) {
+  const [ve, setVe] = useState(false)
+  return (<section class="linea" aria-label="Lo de ahora"><div class="ya"><Plomada alto={64} ancho={24} />{children}</div>
+    {luego.length > 0 && <button type="button" class="despues" aria-expanded={ve} onClick={() => setVe(!ve)}><span><b>Después</b> {luego.map((x) => `${enHora(x.h)} ${minus(x.t)}`).join(', ')}</span><Icono n={ve ? 'menos' : 'mas'} t={20} /></button>}
+    {ve && <ul class="filas">{luego.map((x) => <Fila key={x.k} t={x.t} d={`A las ${enHora(x.h)}`} hacer={() => { setVe(false); alElegir(x.k) }} />)}</ul>}</section>)
 }
+// Lo decidido se recoge en pastillas: cada una lleva a su sitio, que es donde se cambia
+export function Decidido({ l, sin }) {
+  if (!l.length && !sin.length) return null
+  const nombres = sin.map((x) => minus(x.t))
+  return (<div class="decidido">{sin.length > 0 && <a class="falta" href={sin.some((x) => x.tipo === 'comida') ? '#/comida' : '#/hoy/semana'} aria-label={`Sin marcar: ${lista(nombres)}. Decidirlo en ${sin.some((x) => x.tipo === 'comida') ? 'Comida' : 'tu semana'}`}><span>Sin marcar: <b>{lista(nombres)}</b></span><Icono n="sigue" t={18} /></a>}
+    {l.map(({ t, d, href, hacer }) => { const p = <><Icono n="bien" t={18} w={3} /><span>{t}: <b>{d}</b></span></>, di = `${t}: ${d}. Cambiarlo`; return href ? <a key={t} href={href} aria-label={di}>{p}</a> : <button type="button" key={t} aria-label={di} onClick={hacer}>{p}</button> })}</div>)
+}
+export const TodoDecidido = ({ manana }) => <section class="limpio"><Plomada alto={120} ancho={34} roja={false} /><p>No te falta nada. {manana}</p></section>
 // La comida que toca: su plato, y un toque para marcarla
 export function TocaComer({ c, comidas, x, luego, alSalir }) {
   const f = hoy(), fuera = [...salidasDe(f), ...(apuntada()?.que ?? [])].filter((k) => k === 'comida' || k === 'cena').some((k) => comidasDe(k, comidas.map((y) => y.nombre)).includes(c.nombre))
@@ -30,7 +33,7 @@ export function TocaComer({ c, comidas, x, luego, alSalir }) {
     <p>{c.al.slice(0, 4).map((a) => `${num(a.gr)} g de ${limpio(a.n).toLowerCase()}`).join(', ')}{c.al.length > 4 ? ` y ${c.al.length - 4} más` : ''}.</p>
     <Boton tipo={luego ? 'tinta' : 'lleno'} icono="bien" onClick={hecha}>Hecha</Boton><div class="dos"><Boton tipo="borde" onClick={() => { location.hash = `/comida/abre/${encodeURIComponent(c.nombre)}` }}>Otra cosa</Boton><Boton tipo="borde" onClick={() => { location.hash = '/comida/pregunta' }}>¿Qué como?</Boton></div></div>)
 }
-export const nombreAhora = (x, m) => x.tipo === 'cierre' ? 'Cierra el día' : `${x.h > m + 45 ? 'Luego' : 'Ahora'}, ${conArticulo(x.t)}`
+export const nombreAhora = (x, m) => x.tipo === 'cierre' ? 'Ahora, cierra el día' : `${x.h > m + 45 ? 'Luego' : 'Ahora'}, ${conArticulo(x.t)}`
 
 // «+»: apuntar cualquier cosa, desde cualquier hora
 export function Apuntar({ abierta, alCerrar, conFoto, hacer }) {

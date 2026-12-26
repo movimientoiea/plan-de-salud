@@ -46,7 +46,7 @@ export function aprendido(dia = hoy()) {
   const pon = (k, x, t, mas = true) => { if (x && (mas ? x.a - x.b : x.b - x.a) >= .2) l.push({ k, t, d: x.d }) }
   const con = v.filter((f) => suenoDe(f) != null), pica = (f) => antojosDe(f).length > 0, x = frente(con.filter((f) => suenoDe(f) >= 7), con.filter((f) => suenoDe(f) < 7), pica)
   pon('sueno', x, x && x.a < x.b * .4 ? 'Si duermes 7 horas, muchos menos días con antojo' : x && x.a <= x.b * .6 ? 'Si duermes 7 horas, la mitad de días con antojo' : 'Si duermes 7 horas, menos días con antojo', false)
-  const come = v.filter((f) => comido(f)), plan = (f) => comido(f).plan
+  const come = v.filter((f) => comido(f) && !comido(f).suelto), plan = (f) => comido(f).plan
   pon('entreno', frente(come.filter((f) => ent(f, true)), come.filter((f) => !ent(f, true)), plan), 'Los días que entrenas, comes más en tu plan')
   pon('paseo', frente(come.filter((f) => ent(f, false)), come.filter((f) => !ent(f, false)), plan), 'Los días que sales a andar, comes más en tu plan')
   const es = v.filter((f) => dias.value[f].estres != null); pon('estres', frente(es.filter((f) => dias.value[f].estres >= 4), es.filter((f) => dias.value[f].estres < 4), (f) => antojosDe(f).some((a) => a.que === 'dulce')), 'Con mucho estrés, te pide dulce')

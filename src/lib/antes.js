@@ -20,7 +20,7 @@ export function contra(que = 'mes', dia = hoy()) {
   const entr = (l) => diasEntrenados(hechos.value.filter(entrena), l[0], fin(l)); pon('entreno', 'Días de entreno', 'En 14 días', entr(A), entr(B), String)
   const de = (l, f) => { const v = l.map(f).filter((n) => n != null); return v.length >= 4 ? media(v) : null }
   pon('pasos', 'Pasos al día', 'Media de 14 días', de(A, pasosDeHoy), de(B, pasosDeHoy), (n) => num(Math.round(n / 100) * 100), 200)
-  const plan = (l) => { const c = l.map(comido).filter(Boolean); return c.length >= 4 ? c.filter((x) => x.plan).length : null }; pon('plan', 'Días dentro del plan', 'De los últimos 14', plan(A), plan(B), String)
+  const plan = (l) => { const c = l.map(comido).filter((x) => x && !x.suelto); return c.length >= 4 ? c.filter((x) => x.plan).length : null }; pon('plan', 'Días dentro del plan', 'De los últimos 14', plan(A), plan(B), String)
   const va = vueltas(A[0], fin(A)), vb = vueltas(B[0], fin(B)), parte = (v) => v.filter((x) => x.bien).length
   if (va.length && vb.length) { const x = parte(va) / va.length, y = parte(vb) / vb.length; filas.push({ k: 'vueltas', t: 'Vueltas tras un mal día', d: 'Al día siguiente', ahora: `${parte(va)} de ${va.length}`, antes: `${parte(vb)} de ${vb.length}`, va: Math.sign(x - y) }) }
   pon('sueno', 'Sueño', 'Media de 14 días', de(A, suenoTotal), de(B, suenoTotal), (n) => { const m = Math.round(n * 60 / 5) * 5; return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}` }, .15)

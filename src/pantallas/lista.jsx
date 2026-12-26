@@ -8,6 +8,7 @@ import { Carta, LaBarra, TuContraTi } from './avance.jsx'
 import { Repaso } from './mes.jsx'
 import { Aprendido, Banco } from './ritmo.jsx'
 import { Voy } from './voy.jsx'
+import { Tira } from './plan.jsx'
 import { Hallado, aHistoria } from './historia.jsx'
 import { claveDe } from '../lib/historia.js'
 import { TIPOS, diasEntrenados, entrena, kcalDe, logros, marcas, minutos, musculos, pasea, racha, semanas } from '../lib/calculo.js'
@@ -29,6 +30,7 @@ export function Entrenos() {
   return (
     <main class="pantalla">
       <Cabecera titulo={n ? `${mayus(enLetra(n))} ${n === 1 ? 'entreno' : 'entrenos'}` : del.length ? mayus(deTodo(del)) : l.length ? 'Aún sin entrenos' : 'Tus entrenos'} dato={nombreMes(mes)} />
+      {l.length > 0 && <Tira />}
       {aMedias.value.map((e) => <a key={e.id} class="aviso info" href={`#/entreno/${e.id}`}><Icono n="barra" /><div><p><b>Uno a medias.</b> {e.titulo || 'Tu tabla'}: toca para seguir.</p></div></a>)}
       {!l.length ? <><p>Aquí se guarda cada entreno que hagas, con su tabla y sus calorías. Quedará así:</p><Ejemplo><Fila antes={<span class="antes"><Peso n={8} /></span>} t="Pierna" d="Lunes, 50 min" b="310 kcal" /><Fila antes={<span class="antes"><Peso n={5} /></span>} t="Espalda" d="Miércoles, 45 min" b="260 kcal" /></Ejemplo><Boton icono="camara" onClick={() => ir('/hoy')}>Hacer mi primer entreno</Boton></> : del.length > 0 && <p>{num(min)} minutos y {num(kcal)} kcal{n > 0 && del.length > n && `, con ${lista(aparte(del))}`}.</p>}
       {l.length > 3 && <Campo t="Buscar un ejercicio o un entreno"><input type="search" value={q} onInput={(e) => setQ(e.currentTarget.value)} autocomplete="off" enterkeyhint="search" placeholder="Press banca" /></Campo>}

@@ -26,6 +26,8 @@ function cuentas(m) {
 }
 // La cifra y su unidad, siempre en la misma línea
 const junta = (t) => t.replace(/(\d) (?=(h|kg|cm|g|%|kcal|L)(?![a-záéíóú]))/g, '$1\u00a0')
+// Los días en que soltaste alguna comida no entran en esta cuenta
+const deP = (x) => x.co.filter((d) => !d.suelto).length
 const veces = (n) => n === 1 ? 'una vez' : `${n} veces`
 // Los grupos del repaso: [título, [[qué, detalle, dato]]]. Lo que no has apuntado no sale: un hueco no es un cero
 export function repasoDe(m, conCuerpo = true) {
@@ -34,7 +36,7 @@ export function repasoDe(m, conCuerpo = true) {
   const top = Object.entries(x.horas).sort((p, q) => q[1] - p[1])[0], bien = x.cer.filter((y) => y.fin !== 'comi').length, fi = x.ds.map((f) => fiestaDe(f)).filter(Boolean).length, dep = {}
   for (const e of x.ent) if (e.tipo === 'deporte') { const k = deporteDe(e).t; dep[k] = (dep[k] ?? 0) + 1 }
   const comida = [
-    x.co.length > 0 && ['Días con todo el plan', une(`De ${x.co.length === 1 ? 'un día apuntado' : `${x.co.length} días apuntados`}`, frente(a.co.length >= 7, `${a.plan} de ${a.co.length}`)), `${x.plan} de ${x.co.length}`],
+    deP(x) > 0 && ['Días con todo el plan', une(`De ${deP(x) === 1 ? 'un día apuntado' : `${deP(x)} días apuntados`}`, frente(deP(a) >= 7, `${a.plan} de ${deP(a)}`)), `${x.plan} de ${deP(x)}`],
     x.sab.length > 0 && ['Calorías al día', `De media, en ${x.sab.length === 1 ? 'el único día completo' : `los ${x.sab.length} días completos`}. El plan pide ${num(media(x.sab.map((d) => d.meta)))}`, `${num(media(x.sab.map((d) => d.kcal)))} kcal`],
     x.sab.length > 0 && ['Proteína al día', `De media, en los mismos días. El plan da unos ${num(media(x.sab.map((d) => d.metaP)))} g`, `${num(media(x.sab.map((d) => d.p)))} g`],
     x.ex.length > 0 && ['Fuera del plan', `Lo que más pesa: ${lista(x.ex.slice(0, 3).map((e) => `${minus(e.n)} (${veces(e.v)})`))}`, `${num(x.ex.reduce((s, e) => s + e.kcal, 0))} kcal`],

@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks'
 import { Aviso, Boton, BotonFoto, Cabecera, Fichas, Fila, Hoja, Icono, Paginas, ir } from '../piezas/basicas.jsx'
 import { Espera } from '../piezas/marca.jsx'
-import { avisar, dias, guardarDia } from '../lib/datos.js'
+import { avisar, dias, dieta, guardarDia } from '../lib/datos.js'
 import { FALLOS, aplica, deSerie, diasDelMes, entiende, guardaCuadrante, leeCuadrante, losCambios, puestosEn } from '../lib/cambios.js'
 import { di, dias as entre, enLetra, hoy, lista, lunes, mayus, suma } from '../lib/fechas.js'
 import { prepararFoto } from '../lib/foto.js'
@@ -11,6 +11,7 @@ import { MINUTOS, diaDePlan, estoyMalo, maloDe, ponMinutos, porVenir, salidasDe,
 import { TURNOS, puestos } from '../lib/turno.js'
 import { conMenus } from '../lib/fuera.js'
 import { HoyNo, HoySi, Planes } from './plan.jsx'
+import { cuentas, libraComida, porComer, vuelveAlPlan } from './comida.jsx'
 
 const conDeshacer = (t, v) => avisar(t, 'Deshacer', v), diaS = (f) => di(f, 'dia').split(' ')[0]
 const TITULO = { entreno: 'El entreno', turno: 'El turno', comida: 'La comida', noche: 'La noche', dicta: 'Cuéntamelo', no: 'Hoy no entreno', si: 'Hoy sí entreno' }
@@ -20,11 +21,15 @@ const TITULO = { entreno: 'El entreno', turno: 'El turno', comida: 'La comida', 
 export function HojaDeCambios({ alCerrar, alSalir }) {
   const [ve, setVe] = useState(null), [cambios, setCambios] = useState(null), f = hoy(), d = diaDePlan(f), P = { f, d, setVe, alCerrar }
   const malo = async () => { const v = await estoyMalo(); alCerrar(); conDeshacer('Hoy, a descansar', v) }
+  const c = dieta.value ? cuentas(f) : {}, quedan = c.menu && !c.fi ? porComer(c.comidas) : [], libres = c.comidas?.filter((x) => x.suelta) ?? []
+  const libro = async () => { const v = await libraComida(f); alCerrar(); if (v) conDeshacer('Hoy, libre de comida', v) }, vuelvo = async () => { const v = await vuelveAlPlan(f); alCerrar(); conDeshacer('Otra vez con tu plan', v) }
   return (<Hoja titulo={cambios ? 'Esto cambia' : TITULO[ve] ?? '¿Qué ha cambiado?'} abierta alCerrar={alCerrar}>
     {cambios ? <EstoCambia {...cambios} alAcabar={alCerrar} alVolver={() => setCambios(null)} />
       : ve === 'entreno' ? <Entreno {...P} /> : ve === 'turno' ? <Turno {...P} /> : ve === 'comida' ? <LaComida {...P} alSalir={alSalir} /> : ve === 'noche' ? <LaNoche {...P} />
         : ve === 'no' ? <HoyNo f={f} alAcabar={alCerrar} /> : ve === 'si' ? <HoySi f={f} d={d} alAcabar={alCerrar} /> : ve === 'dicta' ? <Dicta alEntender={setCambios} />
           : <><ul class="filas">
+            {libres.length > 0 && <Fila icono="repetir" hacer={vuelvo} t="Vuelvo a mi plan de comida" d="Lo que soltaste vuelve a tu plan" />}
+            {quedan.length > 0 && <Fila icono="bien" hacer={libro} t="Hoy libro de comida" d={quedan.length < c.comidas.length ? 'Lo que falta se va de Hoy, sin contar' : 'Las comidas se van de Hoy, sin contar'} />}
             <Fila icono="barra" hacer={() => setVe('entreno')} t="El entreno" d="Más corto, otro día o ninguno" />
             <Fila icono="reloj" hacer={() => setVe('turno')} t="El turno" d="Doblo, me lo cambian o libro" />
             <Fila icono="plato" hacer={() => setVe('comida')} t="La comida" d="Como o ceno fuera, o no llego a mi hora" />

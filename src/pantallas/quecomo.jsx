@@ -20,6 +20,7 @@ const lleva = (l) => l.map(dice).join(', ').replace(/(\d) (?=(g|ml|kg)\b)/g, '$1
 export function huecoDe(comida, f = hoy()) {
   const { comidas, lleva: va, meta, fi } = cuentas(f), c = comidas.find((x) => x.nombre === comida), otras = comidas.filter((x) => !x.hecha && !x.fiesta && x !== c)
   if (!comidas.length) return null
+  if (c?.suelta) return { c, otras, suelta: true }
   if (c?.fiesta) return { c, otras, fiesta: fi }
   if (c) return { c, otras, kcal: Math.round(c.n.kcal), p: Math.round(c.n.p) }
   const r = suma(va, ...otras.map((x) => x.n))
@@ -30,7 +31,8 @@ function contexto(comida) {
   return {
     dia: di(hoy()), hora: ahora(), para: comida ? `su «${comida}»` : 'algo suelto, fuera de sus comidas', ...(h?.kcal != null ? { hueco: { kcal: h.kcal, proteina_g: h.p } } : {}),
     ...(h?.fiesta ? { fiesta: { que: h.fiesta.nombre, sus_dos_caprichos: h.fiesta.caprichos } } : {}),
-    ...(h?.c && !h.fiesta ? { su_plan_para_esta_comida: h.c.opciones.slice(0, 6).map((o, i) => `Opción ${i + 1} (${num(nutre(o).kcal)} kcal): ${o.alimentos.map((a) => `${a.gr} g de ${limpio(a.n)}`).join(', ')}`) } : {}),
+    ...(h?.suelta ? { dia_libre: 'Hoy esta comida es libre: no se cuenta ni se compara con su plan' } : {}),
+    ...(h?.c && !h.fiesta && !h.suelta ? { su_plan_para_esta_comida: h.c.opciones.slice(0, 6).map((o, i) => `Opción ${i + 1} (${num(nutre(o).kcal)} kcal): ${o.alimentos.map((a) => `${a.gr} g de ${limpio(a.n)}`).join(', ')}`) } : {}),
     ...(!h?.c && h?.otras.length ? { ya_descontado_para_despues: h.otras.map((x) => `${x.nombre}, ${num(x.n.kcal)} kcal`) } : {}),
   }
 }
@@ -47,7 +49,7 @@ export function Preguntar() {
   const pend = cuentas().comidas.filter((c) => !c.hecha), [comida, setComida] = useState(() => cualToca() ?? pend[0]?.nombre ?? null), [n, set] = useState(''), [va, setVa] = useState(false), h = huecoDe(comida), manda = async (x) => { setVa(true); await pregunta({ comida, ...x }); setVa(false) }
   return (<main class="pantalla aire"><Cabecera titulo="¿Qué como?" atras={() => ir('/comida')} />
     <div class="junto">{h?.kcal != null ? <Cifra n={num(h.kcal)} letra={72}>{comida ? <>kcal para {sinArticulo(comida)},<br />con {num(h.p)} g de proteína</> : <>kcal libres hoy, con lo<br />que aún te toca comer</>}</Cifra>
-      : <p>{h?.fiesta ? 'Esa comida es de fiesta: no se cuenta. Te digo con qué disfrutar tus dos caprichos y qué dejar pasar.' : 'Pregúntame antes de pedir o de ponerte a cocinar.'}</p>}
+      : <p>{h?.fiesta ? 'Esa comida es de fiesta: no se cuenta. Te digo con qué disfrutar tus dos caprichos y qué dejar pasar.' : h?.suelta ? 'Hoy esa comida es libre: no se cuenta. Pregúntame lo que quieras.' : 'Pregúntame antes de pedir o de ponerte a cocinar.'}</p>}
       {pend.length > 0 && <Fichas etiqueta="Para qué comida" opciones={[...pend.map((c) => [c.nombre, c.nombre]), [null, 'Es algo de más']]} valor={comida} alCambiar={setComida} />}</div>
     <div class="dos tarjetas"><BotonFoto varias grande tipo="tarjeta" icono="carta" alElegir={(archivos) => manda({ antes: 'carta', archivos })}>Foto de{' '}<br />la carta</BotonFoto><BotonFoto varias grande tipo="tarjeta-t" icono="nevera" alElegir={(archivos) => manda({ antes: 'casa', archivos })}>Foto de mi nevera</BotonFoto></div>
     <form class="pregunta-caja" onSubmit={(e) => { e.preventDefault(); if (n.trim() && !va) manda({ antes: 'duda', nota: n.trim() }) }}><label for="duda">O pregúntame</label>

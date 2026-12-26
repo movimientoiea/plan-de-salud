@@ -78,7 +78,7 @@ function sinPlato(dia, id) {
 export async function apuntar(x) {
   const t = totales(x.items), { menu, comidas } = cuentas(x.fecha), c = comidas.find((y) => y.nombre === x.comida)
   const y = await guardar('platos', { id: x.id, comida: c ? x.comida : null, titulo: x.titulo || x.items[0]?.n || 'Plato', ...t, apuntado: true }), dia = sinPlato(dias.value[x.fecha], x.id)
-  if (c) { const v = dia.comidas[c.nombre] ?? {}, l = [...(v.hecha && v.platos ? v.platos : []), x.id]; dia.comidas[c.nombre] = { ...v, op: c.op, hecha: true, libre: false, platos: l, n: sumaDe(l) } } else dia.extras.push({ n: y.titulo, cuanto: x.antes === 'carta' ? 'De la carta' : conFoto(x) ? 'Por foto' : 'A ojo', ...t, plato: x.id })
+  if (c) { const v = dia.comidas[c.nombre] ?? {}, l = [...(v.hecha && v.platos ? v.platos : []), x.id]; dia.comidas[c.nombre] = { ...v, op: c.op, hecha: true, suelta: false, libre: false, platos: l, n: sumaDe(l) } } else dia.extras.push({ n: y.titulo, cuanto: x.antes === 'carta' ? 'De la carta' : conFoto(x) ? 'Por foto' : 'A ojo', ...t, plato: x.id })
   await guardarDia(x.fecha, { ...(menu ? { menu: menu.nombre } : {}), ...dia })
 }
 export async function quitar(x) {
@@ -98,7 +98,7 @@ const DiaDelPlato = ({ x }) => (x.antes && !x.apuntado) || x.afina ? null : <Dia
 // ---------- Cuadrar lo que queda ----------
 // Primero, otra opción de tu propio plan. Si no llega, un poco menos de hidratos o grasa. La proteína no se toca y ninguna comida se salta.
 export function cuadrar(f = hoy()) {
-  const { comidas, lleva, meta } = cuentas(f), pend = comidas.filter((c) => !c.hecha), total = (l) => suma(lleva, ...l), es = total(pend.map((c) => c.n)), pasa = es.kcal - meta.kcal, poca = meta.p - es.p, base = { es, meta, pasa, poca, cambios: [], quita: [], queda: es, pend }
+  const { comidas, lleva, meta } = cuentas(f), pend = comidas.filter((c) => !c.hecha && !c.fiesta), total = (l) => suma(lleva, ...l), es = total(pend.map((c) => c.n)), pasa = es.kcal - meta.kcal, poca = meta.p - es.p, base = { es, meta, pasa, poca, cambios: [], quita: [], queda: es, pend }
   if (!pend.length || (pasa < 80 && poca < 15)) return base
   const valor = (t, n) => Math.max(0, t.kcal - meta.kcal) / 40 + Math.max(0, meta.kcal - t.kcal) / 150 + Math.max(0, meta.p - t.p) / 3 + n * 1.5
   let mejor = { v: valor(es, 0), ops: pend.map(() => null), t: es }
