@@ -19,7 +19,7 @@ export function HojaMejora() {
   return <Hoja titulo={p?.enviada ? 'Recibida' : '¿Qué mejorarías?'} abierta={!!p} alCerrar={() => { propone.value = null }}>{p && <Escribe p={p} />}</Hoja>
 }
 function Escribe({ p }) {
-  const [v, set] = useState({ seccion: p.seccion, tipo: null, texto: '' }), [cual, setCual] = useState(false), o = ojo(v.texto), listo = v.tipo && (v.tipo === 'encanta' || v.texto.trim().length > 2)
+  const [v, set] = useState({ seccion: p.seccion, tipo: p.tipo ?? null, texto: p.texto ?? '' }), [cual, setCual] = useState(false), o = ojo(v.texto), listo = v.tipo && (v.tipo === 'encanta' || v.texto.trim().length > 2)
   if (p.enviada) return (<><p class="fuerte">Gracias. Te diremos qué pasa con ella, sea que sí o que no.</p>{!navigator.onLine && <p class="gris">Ahora no tienes cobertura: está guardada en tu móvil y sale sola en cuanto vuelva.</p>}
     <Boton tipo="borde" onClick={() => ir('/yo/propuestas')}>Ver mis propuestas</Boton><Boton tipo="texto" onClick={() => { propone.value = null }}>Seguir donde estaba</Boton></>)
   const envia = async (e) => { e.preventDefault(); if (!listo) return; await proponerMejora({ ...v, pantalla: v.seccion === p.seccion ? p.pantalla : v.seccion }); propone.value = { ...p, enviada: true } }

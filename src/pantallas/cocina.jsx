@@ -10,6 +10,8 @@ import { di, enLetra, hoy, lista, mayus, minus, num } from '../lib/fechas.js'
 import { laMesa } from '../lib/mesa.js'
 import { enFicha, laTanda, mananaVista, marcaTanda, olvidaManana, paraManana, tandaHecha, tieneBase, verManana } from '../lib/tanda.js'
 import { conArticulo, cuentas, limpio, marcaHecha, quePlato } from './comida.jsx'
+import { alEmpezar, despierta, duerme, programa, toca } from '../lib/sonido.js'
+import { Sonido } from '../piezas/sonido.jsx'
 
 // ---------- Lo que recuerda este móvil ----------
 // El sabor que te gustó para cada cosa y el aparato que prefieres. Nada de esto sube a la nube
@@ -73,19 +75,11 @@ export function momento(r, t) {
   const des = cortes.filter((x) => x <= t + 1e-9).at(-1) ?? 0, prox = cortes.find((x) => x > t + 1e-9) ?? r.total, ya = r.pasos.filter((p) => p.en <= t + 1e-9), ult = Math.max(...ya.map((p) => p.en))
   return { des, prox, fin: t >= r.total - 1e-9, entra: ya.filter((p) => p.en === ult), sale: r.pasos.filter((p) => p.ap && des > 0 && Math.abs(p.en + p.min - des) < 1e-9), sigue: r.pasos.find((p) => p.en > t + 1e-9), van: ya.filter((p) => p.ap && p.en < ult && p.en + p.min > t + 1e-9) }
 }
-// El iPhone solo deja abrir el sonido con un toque, y lo cierra si sales de la app: se abre y se despierta en cada toque.
-// En «playback» suena también con el móvil en silencio (iOS 17 o más). Solo mientras pita, para no parar tu música todo el rato
-let audio
-const suena = () => audio?.state === 'running', sesion = (t) => { try { if (navigator.audioSession) navigator.audioSession.type = t } catch { /* no lo tiene */ } }
-const abre = async () => { try { audio ??= new (window.AudioContext ?? window.webkitAudioContext)(); if (!suena()) await audio.resume() } catch { /* sin sonido */ } return suena() }
-const pita = async () => {
-  navigator.vibrate?.([200, 100, 200]); if (!audio || !(suena() || await Promise.race([abre(), new Promise((r) => setTimeout(r, 400, false))]))) return
-  sesion('playback'); setTimeout(sesion, 2000, 'auto')
-  ;[.1, .5, .9].forEach((d) => { const o = audio.createOscillator(), g = audio.createGain(), a = audio.currentTime + d; o.type = 'triangle'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(.9, a + .01); g.gain.setValueAtTime(.9, a + .22); g.gain.exponentialRampToValueAtTime(.0001, a + .3); o.connect(g).connect(audio.destination); o.start(a); o.stop(a + .31) })
-}
 function Fuegos({ c, r, x, pon }) {
   useReloj(500)
-  useEffect(() => { const f = () => abre(), v = () => { if (!document.hidden && audio) abre() }; document.addEventListener('click', f); document.addEventListener('visibilitychange', v); return () => { document.removeEventListener('click', f); document.removeEventListener('visibilitychange', v) } }, [])
+  // Cada paso, a su hora, también con el móvil bloqueado
+  useEffect(() => { if (!x.desde) return; programa('cocina', [...new Set(r.pasos.flatMap((p) => [p.en, p.en + p.min]).concat(r.total))].filter((k) => k <= r.total).map((k) => [x.desde + (k - x.t) * 6e4, 'paso']).filter(([en]) => en > Date.now() + 50).sort((a, b) => a[0] - b[0]), `Al fuego: ${minus(c.nombre)}`); return duerme }, [x.desde, x.t])
+  useEffect(() => { const f = () => { if (x.desde) despierta('cocina') }; document.addEventListener('click', f); return () => { document.removeEventListener('click', f) } }, [!!x.desde])
   const t = Math.min(r.total, x.t + (x.desde ? (Date.now() - x.desde) / 6e4 : 0)), m = momento(r, t), antes = useRef(m.des)
   // Que la pantalla no se apague con algo al fuego. Safari solo lo concede tras un toque: si la app se ha recargado, se pide otra vez al primero
   useEffect(() => {
@@ -95,14 +89,14 @@ function Fuegos({ c, r, x, pon }) {
     pide(); document.addEventListener('visibilitychange', pide); document.addEventListener('click', pide)
     return () => { vivo = false; document.removeEventListener('visibilitychange', pide); document.removeEventListener('click', pide); l?.release().catch(() => {}) }
   }, [!!x.desde, m.fin])
-  useEffect(() => { if (m.des > antes.current && x.desde) pita(); antes.current = m.des }, [m.des])
+  useEffect(() => { if (m.des > antes.current && x.desde) toca('paso'); antes.current = m.des }, [m.des])
   const sale = () => { pon(null); ir('/comida') }, hecha = async () => { const v = await marcaHecha(c); sale(); avisar(`${c.nombre}, hecha`, 'Deshacer', v) }
   if (m.fin) return (<main class="pantalla cocina"><Cabecera titulo="A la mesa" atras={() => pon(null)} />
     <EsferaDia n={<Icono n="bien" t={64} w={3} />} de="" reposo dice="Todo listo" talla={290} />
     <p class="titular centrado">{quePlato({ alimentos: c.al })}.</p>{r.postre && <p>{r.postre}</p>}
     {c.hecha ? <Boton tipo="tinta" onClick={sale}>Listo</Boton> : <><Boton icono="bien" onClick={hecha}>Hecha</Boton><Boton tipo="borde" onClick={sale}>Aún no me la he comido</Boton></>}</main>)
   const q = m.prox - t, corre = !!x.desde
-  const reloj = () => { if (corre) return pon({ t, desde: null }); abre(); pon({ t, desde: Date.now() }) }
+  const reloj = () => { if (corre) return pon({ t, desde: null }); alEmpezar('cocina'); pon({ t, desde: Date.now() }) }
   return (<main class="pantalla cocina">
     <Cabecera titulo={lista(m.entra.map((p, i) => i ? minus(p.t) : p.t))} atras={() => pon(null)} dato={`${Math.floor(t)} de ${r.total} min`} />
     <EsferaDia n={mmss(q)} de={corre ? 'en marcha' : t ? 'en pausa' : 'sin empezar'} ang={q / Math.max(.01, m.prox - m.des) * 150} reposo={!corre} dice={`Quedan ${Math.ceil(q)} minutos para el siguiente paso`} talla={270} />
@@ -111,8 +105,8 @@ function Fuegos({ c, r, x, pon }) {
     <p class="nota">{m.van.length > 0 && `Sigue al fuego: ${lista(m.van.map((p) => minus(p.t)))}. `}{m.sigue ? `Después: ${minus(m.sigue.t)}${m.sigue.ap ? `, en ${EN(m.sigue.ap)}` : ''}.` : 'Después, a la mesa.'}</p>
     <Boton tipo={corre ? 'borde' : 'lleno'} icono={corre ? undefined : 'reloj'} onClick={reloj}>{corre ? 'Parar el reloj' : t ? 'Seguir' : 'Poner el reloj'}</Boton>
     <Boton tipo={corre ? 'tinta' : 'borde'} onClick={() => pon({ t: m.prox, desde: corre ? Date.now() : null })}>Ya está, siguiente</Boton>
-    {corre && !suena() && <Boton tipo="borde" icono="voz" onClick={abre}>Que vuelva a pitar</Boton>}
-    <p class="nota">Pita en cada paso si la app está abierta. Con el móvil bloqueado no puede avisarte.</p></main>)
+    {corre && <Sonido donde="cocina" />}
+    <p class="nota">Pita en cada paso. No cierres la app del todo.</p></main>)
 }
 
 // ---------- La tanda de la semana ----------

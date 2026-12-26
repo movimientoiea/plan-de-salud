@@ -2,6 +2,7 @@
 // Va por marcas de hora y no contando segundos: si cambias de app o se bloquea el móvil, al volver marca lo que toca.
 import { signal } from '@preact/signals'
 import { mismo } from './calculo.js'
+import { alEmpezar, despierta, programa, toca } from './sonido.js'
 
 export const FORMAS = { emom: 'Cada minuto', rondas: 'Rondas', tiempo: 'Por tiempo', super: 'Superserie' }
 export const DE_SERIE = { emom: { tipo: 'emom', min: 10, cada: 60 }, rondas: { tipo: 'rondas', min: 12 }, tiempo: { tipo: 'tiempo', vueltas: 3, min: 15 }, super: { tipo: 'super', vueltas: 4, descanso: 90 } }
@@ -95,25 +96,24 @@ export function ultimaVez(hechos, b, c, id) {
 }
 
 // ---------- Que suene y que no se apague ----------
-// El iPhone solo deja abrir el sonido con un toque y lo cierra si recarga la app o te llaman: se despierta en cada toque.
-// Si no se puede, «callado» lo dice y sale un botón. No se pide sonar con el móvil en silencio: te pararía la música
-let ac = null, luz = null, mira = 0
-export const callado = signal(false)
+let luz = null
 export const mudo = signal(localStorage.getItem('plan-reloj-mudo') === '1')
 export const ponMudo = (si) => { mudo.value = si; if (si) localStorage.setItem('plan-reloj-mudo', '1'); else localStorage.removeItem('plan-reloj-mudo') }
-const suena = () => ac?.state === 'running'
-// Se espera un poco antes de decirlo: abrirlo tarda unas décimas
-const revisa = () => { clearTimeout(mira); if (suena()) callado.value = false; else mira = setTimeout(() => { callado.value = !!ac && !suena() }, 700) }
-export async function abreSonido() {
-  try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.addEventListener('statechange', revisa) } revisa(); if (!suena()) await ac.resume() } catch { /* sin sonido */ }
-  return suena()
+export const abreSonido = () => { if (!mudo.value) despierta('entreno') }
+// Cuándo tiene que sonar de aquí al final, para que suene también con el móvil bloqueado: el cambio, largo, y los tres segundos de antes, cortos
+export function avisosDe(x, ahora = Date.now()) {
+  if (!x || x.para || x.fin) return []
+  const { c } = x, l = [], cambio = (en) => { for (const s of [3, 2, 1]) l.push([en - s * 1000, 'corto']); l.push([en, 'largo']) }
+  if (c.tipo === 'super') { if (x.desc) cambio(x.desc + c.descanso * 1000) } else {
+    cambio(x.ini); const total = c.min ? c.min * 60 : 0
+    if (c.tipo === 'emom') for (let s = c.cada; s < total; s += c.cada) cambio(x.ini + s * 1000)
+    if (total) cambio(x.ini + total * 1000)
+  }
+  return l.filter(([en]) => en > ahora + 50)
 }
-export async function pita(largo) {
-  if (mudo.value || !ac || !(suena() || await Promise.race([abreSonido(), new Promise((r) => setTimeout(r, 400, false))]))) return
-  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime, d = largo ? .5 : .12
-  o.frequency.value = largo ? 988 : 659; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .01); g.gain.setValueAtTime(.5, t + d - .04); g.gain.exponentialRampToValueAtTime(.0001, t + d)
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d)
-}
+export const avisa = (x) => programa('entreno', mudo.value ? [] : avisosDe(x), x?.desc ? 'Descanso' : 'Reloj en marcha')
+export const estrena = () => { if (!mudo.value) alEmpezar('entreno') }
+export const pita = (largo) => mudo.value ? null : toca(largo ? 'largo' : 'corto')
 // La pantalla encendida también pide un toque: mientras corre, cada toque despierta las dos cosas
 export function alTocar() { const f = () => { abreSonido(); enciende() }; document.addEventListener('click', f); return () => document.removeEventListener('click', f) }
 export async function enciende() { if (luz || !navigator.wakeLock || document.hidden) return; luz = 'pide'; try { const l = await navigator.wakeLock.request('screen'); if (luz !== 'pide') { l.release(); return } luz = l; l.addEventListener('release', () => { if (luz === l) luz = null }) } catch { luz = null } }

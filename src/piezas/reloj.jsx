@@ -1,8 +1,10 @@
 // El reloj, a la vista: cuenta, suena a falta de tres segundos y deja la pantalla encendida mientras corre
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { Boton, Contador, Fichas, Hoja, Icono } from './basicas.jsx'
-import { DE_SERIE, FORMAS, abreSonido, acabar, alTocar, apaga, callado, comoSalio, deEste, empezar, enciende, explica, lectura, mudo, parar, pita, ponMudo, quitar, ronda, saltar, seguir, texto, vuelta } from '../lib/reloj.js'
+import { DE_SERIE, FORMAS, abreSonido, acabar, alTocar, apaga, avisa, comoSalio, deEste, empezar, enciende, estrena, explica, lectura, mudo, parar, pita, ponMudo, quitar, ronda, saltar, seguir, texto, vuelta } from '../lib/reloj.js'
 import { cuando } from '../lib/fechas.js'
+import { duerme } from '../lib/sonido.js'
+import { Sonido } from './sonido.jsx'
 
 const CADA = [[30, '0:30'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']], DESCANSO = [[30, '0:30'], [60, '1:00'], [90, '1:30'], [120, '2:00']]
 // Pinta cinco veces por segundo mientras corre, y suena en el cambio
@@ -10,22 +12,21 @@ function useMarcha(x) {
   const [, pinta] = useState(0), antes = useRef(null), corre = !!x && !x.para && !x.fin
   useEffect(() => {
     if (!corre) { apaga(); return }
-    abreSonido(); enciende(); const suelta = alTocar()
-    const vuelve = () => { if (!document.hidden) { antes.current = null; abreSonido(); enciende(); pinta((n) => n + 1) } }
+    antes.current = null; enciende(); avisa(x); const suelta = alTocar()
+    const vuelve = () => { if (!document.hidden) { antes.current = null; enciende(); pinta((n) => n + 1) } }
     const tic = () => {
       const l = lectura(x), s = l.quedan == null ? null : Math.ceil(l.quedan), a = antes.current; antes.current = { tramo: l.tramo, s }
       if (a && !document.hidden) { if (a.tramo !== l.tramo) { if (l.fase !== 'descansa') pita(true) } else if (s !== a.s && s >= 1 && s <= 3) pita(false) }
       pinta((n) => n + 1); if (l.fase === 'fin') acabar(x.ini + (x.c.min ?? 0) * 60000)
     }
     tic(); const i = setInterval(tic, 200); document.addEventListener('visibilitychange', vuelve)
-    return () => { clearInterval(i); suelta(); document.removeEventListener('visibilitychange', vuelve); apaga() }
-  }, [corre, x])
+    return () => { clearInterval(i); suelta(); document.removeEventListener('visibilitychange', vuelve); apaga(); duerme() }
+  }, [corre, x, mudo.value])
 }
-// Tras recargarse la app, el iPhone la deja muda hasta que la tocas
-export const Callado = () => callado.value && !mudo.value ? <Boton tipo="borde" icono="voz" onClick={abreSonido}>Que vuelva a sonar</Boton> : null
+export const Callado = () => mudo.value ? null : <Sonido donde="entreno" />
 export function Reloj({ id, c, ultima, titulo, alCambiar }) {
   const x = deEste(id), l = x && lectura(x), parado = !!x?.para && !x.fin; useMarcha(x)
-  const va = l?.fase === 'trabaja' || l?.fase === 'descansa', empieza = () => { abreSonido(); empezar(id, c) }
+  const va = l?.fase === 'trabaja' || l?.fase === 'descansa', empieza = () => { estrena(); empezar(id, c) }
   return (
     <section class={`banda reloj ${l?.fase ?? ''}`} aria-label={`Reloj: ${FORMAS[c.tipo]}`}>
       <header><h2>{titulo ?? texto(c)}</h2>{!x && alCambiar && <button type="button" class="redondo" aria-label="Cambiar el reloj" onClick={alCambiar}><Icono n="lapiz" /></button>}
@@ -38,8 +39,7 @@ export function Reloj({ id, c, ultima, titulo, alCambiar }) {
         {c.tipo === 'super' && l.fase === 'descansa' && !parado && <Boton tipo="tinta" onClick={saltar}>Sigo ya</Boton>}
         {c.tipo === 'tiempo' && l.fase === 'trabaja' && !parado && <Boton tipo="tinta" icono="bien" onClick={() => acabar()}>Acabado</Boton>}
         {!parado && l.fase !== 'fin' && <Callado />}
-        <div class="enlaces">{l.fase !== 'fin' && (va || l.fase === 'prepara') && !(c.tipo === 'super' && l.fase === 'trabaja' && !parado) && <button type="button" class="enlace" onClick={() => parado ? (abreSonido(), seguir()) : parar()}>{parado ? 'Seguir' : 'Parar'}</button>}<button type="button" class="enlace" onClick={() => quitar(id)}>Volver a cero</button></div>
-        {l.fase === 'prepara' && <p class="nota">Con el móvil bloqueado o en silencio puede no sonar. Déjalo a la vista.</p>}</>}
+        <div class="enlaces">{l.fase !== 'fin' && (va || l.fase === 'prepara') && !(c.tipo === 'super' && l.fase === 'trabaja' && !parado) && <button type="button" class="enlace" onClick={() => parado ? (abreSonido(), seguir()) : parar()}>{parado ? 'Seguir' : 'Parar'}</button>}<button type="button" class="enlace" onClick={() => quitar(id)}>Volver a cero</button></div></>}
     </section>)
 }
 // Elegir la forma y sus números. Vale para un bloque de una tabla y para el reloj suelto

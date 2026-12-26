@@ -4,7 +4,8 @@ import { signal } from '@preact/signals'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { mismo } from './calculo.js'
 import { lista, num } from './fechas.js'
-import { abreSonido, apaga, enciende, pita } from './reloj.js'
+import { abreSonido, apaga, enciende, mudo, pita } from './reloj.js'
+import { duerme, estrenaSolo, programa } from './sonido.js'
 import { llevaPeso } from './tabla.js'
 
 // ---------- Cuántas repeticiones tocan ----------
@@ -68,13 +69,14 @@ export function useDescanso(id) {
   useEffect(() => {
     if (!p) return
     antes.current = null; abreSonido()
+    const f = p.hasta, ya = Date.now(); programa('entreno', mudo.value ? [] : [[f - 3000, 'corto'], [f - 2000, 'corto'], [f - 1000, 'corto'], [f, 'largo']].filter(([en]) => en > ya + 50), 'Descanso'); if (!mudo.value) estrenaSolo('entreno')
     const tic = () => {
       const q = quedan(id), s = q ? Math.ceil(q.s) : 0, a = antes.current; antes.current = s
       if (a != null && !document.hidden && s !== a) { if (!s) pita(true); else if (s <= 3) pita(false) }
       pinta((n) => n + 1); if (!q) sigue()
     }
-    tic(); const i = setInterval(tic, 200); return () => clearInterval(i)
-  }, [p])
+    tic(); const i = setInterval(tic, 200); return () => { clearInterval(i); duerme() }
+  }, [p, mudo.value])
   return p ? quedan(id) : null
 }
 // La pantalla no se apaga mientras entrenas. En el iPhone el permiso lo da el toque entero (click), no el dedo al posarse. Si en un cuarto de hora no la tocas, se suelta: te la habrás dejado abierta

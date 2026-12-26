@@ -13,7 +13,7 @@ const r = await build({
   jsx: 'automatic', jsxImportSource: 'preact', external: ['letra/*'], legalComments: 'none', logLevel: 'warning', define: { __NUBE__: JSON.stringify(NUBE), __CLAVE__: JSON.stringify(CLAVE), __VERSION__: JSON.stringify(version) },
 })
 const sale = Object.keys(r.metafile.outputs).map((f) => relative(sal, f)), js = sale.find((f) => /^app-.*\.js$/.test(f)), css = sale.find((f) => f.endsWith('.css'))
-const csp = `default-src 'self'; connect-src 'self' ${NUBE}; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'`
+const csp = `default-src 'self'; connect-src 'self' ${NUBE}; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'`
 // La imagen de arranque de cada iPhone, de día y de noche: [ancho, alto, densidad]
 const arranque = [[375, 667, 2], [414, 896, 2], [375, 812, 3], [414, 896, 3], [390, 844, 3], [393, 852, 3], [402, 874, 3], [420, 912, 3], [428, 926, 3], [430, 932, 3], [440, 956, 3]].flatMap(([w, h, d]) => [['light', ''], ['dark', '-noche']].map(([t, x]) => `<link rel="apple-touch-startup-image" href="arranque/${w * d}x${h * d}${x}.png" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:${d}) and (orientation:portrait) and (prefers-color-scheme:${t})">`)).join('\n')
 writeFileSync(join(sal, 'index.html'), `<!doctype html>
