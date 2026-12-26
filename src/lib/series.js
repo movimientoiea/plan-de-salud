@@ -67,7 +67,7 @@ export function useDescanso(id) {
   const [, pinta] = useState(0), antes = useRef(null), p = pausa.value?.id === id ? pausa.value : null
   useEffect(() => {
     if (!p) return
-    antes.current = null
+    antes.current = null; abreSonido()
     const tic = () => {
       const q = quedan(id), s = q ? Math.ceil(q.s) : 0, a = antes.current; antes.current = s
       if (a != null && !document.hidden && s !== a) { if (!s) pita(true); else if (s <= 3) pita(false) }
@@ -77,12 +77,12 @@ export function useDescanso(id) {
   }, [p])
   return p ? quedan(id) : null
 }
-// La pantalla no se apaga mientras entrenas. Si en un cuarto de hora no la tocas, se suelta: te la habrás dejado abierta
+// La pantalla no se apaga mientras entrenas. En el iPhone el permiso lo da el toque entero (click), no el dedo al posarse. Si en un cuarto de hora no la tocas, se suelta: te la habrás dejado abierta
 export function useLuz(si) {
   useEffect(() => {
     if (!si) return
-    let toque = Date.now(); const ve = () => { if (Date.now() - toque < 900000) enciende(); else apaga() }, toca = () => { toque = Date.now(); abreSonido(); ve() }
-    ve(); const i = setInterval(ve, 5000); addEventListener('pointerdown', toca); document.addEventListener('visibilitychange', ve)
-    return () => { clearInterval(i); removeEventListener('pointerdown', toca); document.removeEventListener('visibilitychange', ve); apaga() }
+    let toque = Date.now(); const ve = () => { if (Date.now() - toque < 900000) enciende(); else apaga() }, toca = () => { toque = Date.now(); abreSonido(); ve() }, vuelve = () => { if (!document.hidden) abreSonido(); ve() }
+    ve(); const i = setInterval(ve, 5000); addEventListener('pointerdown', toca); addEventListener('click', toca); document.addEventListener('visibilitychange', vuelve)
+    return () => { clearInterval(i); removeEventListener('pointerdown', toca); removeEventListener('click', toca); document.removeEventListener('visibilitychange', vuelve); apaga() }
   }, [si])
 }

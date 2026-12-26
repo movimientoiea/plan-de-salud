@@ -2,6 +2,7 @@ import { signal } from '@preact/signals'
 import { useState } from 'preact/hooks'
 import { Boton, Campo, Fichas, Fila, Hoja, Icono } from './basicas.jsx'
 import { DibujoDeAhora, HojaDibujo } from './dibujo.jsx'
+import { Callado } from './reloj.jsx'
 import { Marca, Regla } from './marca.jsx'
 import { MUSCULOS, ejercicios, marcas, mismo, ultimoPeso } from '../lib/calculo.js'
 import { hechos, perfil } from '../lib/datos.js'
@@ -155,7 +156,7 @@ export function Descanso({ q, luego }) {
   return (<section class="descanso" aria-label="Descanso">
     <p><span>Descansa. Luego, {luego}</span><button type="button" class="redondo" aria-label={mudo.value ? 'Poner el sonido' : 'Quitar el sonido'} aria-pressed={!mudo.value} onClick={() => { ponMudo(!mudo.value); abreSonido() }}><Icono n={mudo.value ? 'mudo' : 'voz'} /></button></p>
     <b role="timer">{mm(Math.ceil(q.s))}</b><i aria-hidden="true"><u style={{ width: `${Math.min(1, q.parte) * 100}%` }} /></i>
-    <div class="dos"><Boton tipo="borde" onClick={() => mas(30)}>30 s más</Boton><Boton tipo="tinta" onClick={sigue}>Sigo ya</Boton></div></section>)
+    <div class="dos"><Boton tipo="borde" onClick={() => mas(30)}>30 s más</Boton><Boton tipo="tinta" onClick={sigue}>Sigo ya</Boton></div><Callado /></section>)
 }
 export const HojaDescanso = ({ abierta, alCerrar }) => <Hoja titulo="Descanso entre series" abierta={abierta} alCerrar={alCerrar}>{abierta && <div class="junto"><Fichas etiqueta="Cuánto descansas" opciones={CUANTO} valor={cuanto.value} alCambiar={ponCuanto} /><p class="gris">Vale para todas tus tablas desde la próxima serie. Suena al acabar si tienes la app a la vista: con el móvil bloqueado o en silencio, puede no sonar.</p><Boton onClick={alCerrar}>Listo</Boton></div>}</Hoja>
 export const HojaOtro = ({ abierta, l, alElegir, alCerrar }) => <Hoja titulo="Hacer otro antes" abierta={abierta} alCerrar={alCerrar}>{abierta && <><p>Si está ocupado, haz otro. Luego sigo por donde ibas.</p><ul class="filas">{l.map((x) => <Fila key={x.k} t={x.nombre} d={[cuenta(x), hechasDe(x).length > 0 && `llevas ${hechasDe(x).length}`].filter(Boolean).join(', ')} hacer={() => alElegir(x.k)} />)}</ul></>}</Hoja>

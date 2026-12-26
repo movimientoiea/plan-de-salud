@@ -71,6 +71,8 @@ Las pruebas arrancan las funciones de verdad con Deno, así que hacen falta en `
 
 `pruebas/cocina.py` recorre la cocina, la tanda y las explicaciones, y `pruebas/medir-cocina.py` las mide.
 
+`pruebas/quitar.py` y `pruebas/anade.py` quitan y añaden alimentos en una comida de un día, y `pruebas/medir-quitar.py` y `pruebas/medir-anade.py` miden sus pantallas. Lo añadido lleva `mas: true` y cuenta con sus números, no en la medida del nutricionista (`src/lib/anade.js`).
+
 `pruebas/fuera.py` recorre los días de comer fuera con dietas inventadas, `pruebas/eventos.mjs` hace sus cuentas y las de las medidas, y `pruebas/medir-fuera.py` lo mide.
 
 `pruebas/medidas-leidas.mjs` y `pruebas/medidas.py` prueban las medidas desde una foto y cómo salen las fotos, y `pruebas/medir-medidas.py` mide sus pantallas.

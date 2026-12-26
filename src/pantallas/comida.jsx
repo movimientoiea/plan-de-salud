@@ -21,6 +21,8 @@ import { tieneMios } from '../lib/suplementos.js'
 import { SuplementosDelDia } from './suplementos.jsx'
 import { Cierre } from './semana.jsx'
 import { ParaAfinar, invitaCamara } from './camara.jsx'
+import { AnadeAlgo, CuantoDe } from './anade.jsx'
+import { conLoTuyo } from '../lib/anade.js'
 import { BotonPlato, OtraCosa, Repetir, hayRepetidos, nombrePlatos, palabra, platosAMedias } from './plato.jsx'
 
 const SEMANA = [[1, 'L'], [2, 'M'], [3, 'X'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']]
@@ -59,10 +61,11 @@ export function cuentas(f = hoy()) {
 }
 // Si cambias o quitas alimentos, se cuenta la diferencia sobre las calorías que puso el nutricionista, y en su misma medida:
 // si él pone menos que mi tabla, cada alimento pesa también menos. Si en la captura falta algo, lo que falta no es de ninguno
-const propias = (al, o) => { const a = suma(...al.map(deAlimento)), b = suma(...o.alimentos.map(deAlimento)), n = nutre(o), m = n.falta || !b.kcal ? 1 : n.kcal / b.kcal, v = (k) => Math.max(0, n[k] + (a[k] - b[k]) * m); return { kcal: v('kcal'), p: v('p'), h: v('h'), g: v('g'), falta: n.falta } }
+// Lo añadido (mas) no es del nutricionista: cuenta con sus propios números, sin esa medida
+export const propias = (al, o) => { const a = suma(...al.filter((x) => !x.mas).map(deAlimento)), tuyo = suma(...al.filter((x) => x.mas).map(deAlimento)), b = suma(...o.alimentos.map(deAlimento)), n = nutre(o), m = n.falta || !b.kcal ? 1 : n.kcal / b.kcal, v = (k) => Math.max(0, n[k] + (a[k] - b[k]) * m) + tuyo[k]; return { kcal: v('kcal'), p: v('p'), h: v('h'), g: v('g'), falta: n.falta } }
 // Lo de la opción del plan, en su orden, con lo que has quitado (i: su sitio en lo que comes, o -1). Lo cambiado cuenta como lo que había
 const conQuitados = (al, o) => {
-  const libres = al.map((x, i) => ({ x, i })), l = o.alimentos.map((x) => { const j = libres.findIndex((y) => (y.x.por ?? y.x.n) === x.n); return j < 0 ? { x, i: -1 } : libres.splice(j, 1)[0] })
+  const libres = al.map((x, i) => ({ x, i })), l = o.alimentos.map((x) => { const j = libres.findIndex((y) => (y.x.por ?? (y.x.mas ? null : y.x.n)) === x.n); return j < 0 ? { x, i: -1 } : libres.splice(j, 1)[0] })
   return [...l, ...libres]
 }
 // Las cuentas de una comida se guardan al marcarla: así el histórico no cambia si cambia la dieta
@@ -76,18 +79,21 @@ export async function marcaHecha(c) {
   await guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [c.nombre]: { ...(dia.comidas?.[c.nombre] ?? {}), hecha: true, libre: false, op: c.op, n: foto(c.n) } } }); return () => guardarDia(f, antes)
 }
 export function Comida({ abre }) {
-  const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [repite, setRepite] = useState(false), [ve, setVe] = useState(abre ?? null), [atras, setAtras] = useState(0), [fue, setFue] = useState(false), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f), antojo = useAntojo()
+  const [cambia, setCambia] = useState(null), [extra, setExtra] = useState(false), [ganas, setGanas] = useState(false), [otra, setOtra] = useState(null), [repite, setRepite] = useState(false), [mas, setMas] = useState(null), [ult, setUlt] = useState(null), [ve, setVe] = useState(abre ?? null), [atras, setAtras] = useState(0), [fue, setFue] = useState(false), f = suma_(hoy(), -atras), { d, dia, menu, comidas, lleva, meta, falta, fi } = cuentas(f), antojo = useAntojo()
   if (!d || !menu) return <SinDieta />
   const quedan = comidas.filter((c) => !c.hecha && !c.fiesta), hechas = comidas.filter((c) => c.hecha), sig = quedan[0], pon = (n, c) => guardarDia(f, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }), abierta = ve && comidas.find((c) => c.nombre === ve)
   const titulo = fi ? fi.nombre : atras && quedan.length ? `${num(lleva.kcal)} de ${num(meta.kcal)} kcal` : !quedan.length ? 'Todo comido' : `Toca ${conArticulo(sig.nombre)}`
   // Los menús de víspera, de comer fuera y de después solo se ofrecen el día que tocan
   const elegibles = d.menus.filter((m) => m === menu || papelMenu(m) === 'normal' || papelMenu(m) === papelDel(f))
-  const elige = (c, op) => { if (op !== c.op || (c.r.op == null && c.opciones.length > 1)) pon(c.nombre, { op, alimentos: op === c.op ? c.r.alimentos ?? null : null, base: null }) }, quitaExtra = (i) => { const antes = dia.extras; guardarDia(f, { extras: antes.filter((_, j) => j !== i) }); avisar('Quitado', 'Deshacer', () => guardarDia(f, { extras: antes })) }
+  const elige = (c, op) => { if (op !== c.op || (c.r.op == null && c.opciones.length > 1)) pon(c.nombre, { op, alimentos: op === c.op ? c.r.alimentos ?? null : conLoTuyo(c.al, c.opciones[op]), base: null }) }, quitaExtra = (i) => { const antes = dia.extras; guardarDia(f, { extras: antes.filter((_, j) => j !== i) }); avisar('Quitado', 'Deshacer', () => guardarDia(f, { extras: antes })) }
   const marca = (c) => { const antes = { menu: dias.value[f]?.menu ?? null, comidas: dia.comidas ?? {} }; pon(c.nombre, { hecha: true, libre: false, op: c.op, n: foto(c.n) }); avisar(`${c.nombre}, hecha`, 'Deshacer', () => guardarDia(f, antes)) }
   // Cambiar o quitar un alimento, también en una comida ya hecha: ahí se vuelven a guardar sus cuentas
-  const ponAl = (c, al) => pon(c.nombre, { op: c.op, alimentos: al, ...(c.hecha ? { n: foto(al ? propias(al, c.o) : nutre(c.o)) } : {}) })
-  const quita = (c, i) => ponAl(c, c.al.filter((_, j) => j !== i))
-  const devuelve = (c, k) => { const l = conQuitados(c.al, c.o).map((y, j) => j === k ? { ...y, i: 0 } : y).filter((y) => y.i >= 0).map((y) => y.x); ponAl(c, l.length === c.o.alimentos.length && l.every((x, j) => x === c.o.alimentos[j] || (!x.por && x.n === c.o.alimentos[j].n && x.gr === c.o.alimentos[j].gr)) ? null : l) }
+  // «en»: el día en que abriste la hoja, por si dan las doce con ella abierta
+  const ponEn = (en, n, c) => { const { dia, menu } = cuentas(en); return guardarDia(en, { menu: menu.nombre, comidas: { ...dia.comidas, [n]: { ...(dia.comidas?.[n] ?? {}), ...c } } }) }
+  const ponAl = (c, al, en = f) => (setUlt(null), ponEn(en, c.nombre, { op: c.op, alimentos: al, ...(c.hecha ? { n: foto(al ? propias(al, c.o) : nutre(c.o)) } : {}) }))
+  const igual = (l, o) => l.length === o.alimentos.length && l.every((x, j) => !x.mas && (x === o.alimentos[j] || (!x.por && x.n === o.alimentos[j].n && x.gr === o.alimentos[j].gr)))
+  const quita = (c, i, en = f) => { const l = c.al.filter((_, j) => j !== i); ponAl(c, igual(l, c.o) ? null : l, en) }
+  const devuelve = (c, k) => { const l = conQuitados(c.al, c.o).map((y, j) => j === k ? { ...y, i: 0 } : y).filter((y) => y.i >= 0).map((y) => y.x); ponAl(c, igual(l, c.o) ? null : l) }
   const toca = sig && <LaQueToca c={sig} f={f} pon={pon} atras={atras} alMarcar={() => marca(sig)} alElegir={(op) => elige(sig, op)} alAbrir={() => setVe(sig.nombre)} />
   return (
     <main class="pantalla">
@@ -120,9 +126,11 @@ export function Comida({ abre }) {
         {!tieneMios() && <Fila icono="reloj" href="#/comida/suplementos" t="Mis suplementos" d="Los que tomas, a su hora" />}
         <Fila icono="carta" href="#/comida/dietas" t="Tu dieta" d={d.desde ? `Desde el ${di(d.desde, 'suelta')}` : d.nombre || 'La de ahora'} /></ul>
       <p class="nota">Las calorías de cada opción son las de tu nutricionista. La proteína, los hidratos y la grasa los estimo yo con tablas de alimentos.</p>
-      <Hoja titulo={abierta ? `${mayus(conArticulo(abierta.nombre))}${abierta.fuera ? ', fuera' : ''}` : ''} abierta={!!abierta} alCerrar={() => setVe(null)}>{abierta?.fuera ? <LaDeFuera c={abierta} f={f} pon={pon} alCerrar={() => setVe(null)} /> : abierta && <Plato c={abierta} pon={pon} alCerrar={() => setVe(null)} alCambiar={(i) => setCambia({ c: abierta, i })} alVolver={(k) => devuelve(abierta, k)} alOtra={() => { setOtra(abierta.nombre); setVe(null) }} afina={!atras} />}</Hoja>
+      <Hoja titulo={abierta ? `${mayus(conArticulo(abierta.nombre))}${abierta.fuera ? ', fuera' : ''}` : ''} abierta={!!abierta} alCerrar={() => { setVe(null); setUlt(null) }}>{abierta?.fuera ? <LaDeFuera c={abierta} f={f} pon={pon} alCerrar={() => setVe(null)} /> : abierta && <Plato c={abierta} pon={(...a) => { setUlt(null); return pon(...a) }} alCerrar={() => setVe(null)} alCambiar={(i) => setCambia({ c: abierta, i, f })} alVolver={(k) => devuelve(abierta, k)} alAnadir={() => setMas({ c: abierta, f })} deshace={ult?.f === f && ult.c === abierta.nombre ? ult : null} alOtra={() => { setOtra(abierta.nombre); setVe(null) }} afina={!atras} />}</Hoja>
       <Hoja titulo="¿Cómo fue ese día?" abierta={fue} alCerrar={() => setFue(false)}>{fue && <Cierre f={f} alAcabar={() => setFue(false)} />}</Hoja>
-      <Hoja titulo="Cambiar o quitar" abierta={!!cambia} alCerrar={() => setCambia(null)}>{cambia && <Cambio {...cambia} alAcabar={(al) => { ponAl(cambia.c, al); setCambia(null) }} alQuitar={() => { quita(cambia.c, cambia.i); setCambia(null) }} />}</Hoja>
+      <Hoja titulo="Cambiar o quitar" abierta={!!cambia} alCerrar={() => setCambia(null)}>{cambia && <Cambio {...cambia} alAcabar={(al) => { ponAl(cambia.c, al, cambia.f); setCambia(null) }} alQuitar={() => { quita(cambia.c, cambia.i, cambia.f); setCambia(null) }} />}</Hoja>
+      <Hoja titulo={mas ? `Añadir ${/^(snack|desayuno|almuerzo|postre|t[eé]ntempi)/i.test(mas.c.nombre) ? 'al' : 'a la'} ${minus(mas.c.nombre)}` : ''} abierta={!!mas} alCerrar={() => setMas(null)}>{mas && <AnadeAlgo c={mas.c} alFuera={() => { setMas(null); setVe(null); setExtra(true) }}
+        alPoner={(al, dice) => { const antes = mas.c.r.alimentos ?? null; ponAl(mas.c, al, mas.f); setUlt({ f: mas.f, c: mas.c.nombre, dice, vuelve: () => { ponAl(mas.c, antes, mas.f); setUlt(null) } }); setMas(null) }} />}</Hoja>
       <Hoja titulo="He comido otra cosa" abierta={!!otra} alCerrar={() => setOtra(null)}>{otra && <OtraCosa f={f} comida={otra} alAcabar={() => setOtra(null)} />}</Hoja>
       <Hoja titulo="Repetir un plato" abierta={repite} alCerrar={() => setRepite(false)}>{repite && <Repetir f={f} sinTitulo comida={sig?.nombre ?? null} alAcabar={() => setRepite(false)} />}</Hoja>
       <Hoja titulo="Me he salido del plan" abierta={extra} alCerrar={() => setExtra(false)}>{extra && <Extra f={f} pon={pon} alAcabar={() => setExtra(false)} />}</Hoja>
@@ -162,15 +170,17 @@ const LaDeFiesta = ({ c, fi }) => <section class="plato"><header><h2>{c.nombre}{
 // Cada plato, con su nombre: sus tres primeros alimentos
 export const quePlato = (o) => { const l = o.alimentos.filter((x) => !/^(aceite|agua|sal\b|especias)/i.test(x.n)).slice(0, 3).map((x) => limpio(x.n).toLowerCase()); return mayus(lista(l)) || 'Sin leer' }
 // Una comida abierta: sus opciones, sus gramos y lo que se puede hacer con ella
-function Plato({ c, pon, alCerrar, alCambiar, alVolver, alOtra, afina }) {
+function Plato({ c, pon, alCerrar, alCambiar, alVolver, alAnadir, deshace, alOtra, afina }) {
   const hecha = c.hecha, [num3, setNum3] = useState(null), [pesa, setPesa] = useState(null)
   return (<div class="junto plato-hoja">
     <p class="cifra-grande"><b style={{ fontSize: '64px' }}>{c.libre ? 'Libre' : num(c.n.kcal)}</b>{!c.libre && <span>kcal, con {num(c.n.p)} g<br />de proteína</span>}</p>
     {c.opcional && !hecha && <p class="nota">Hoy comes fuera: tómatela solo si tienes hambre.</p>}{c.nota && <p class="nota">{c.nota}</p>}
-    {!hecha && c.opciones.length > 1 && <Fichas clase="platos" etiqueta={`Opciones de ${c.nombre}`} opciones={c.opciones.map((o, i) => [i, `${quePlato(o)}, ${num(nutre(o).kcal)} kcal`])} valor={c.op} alCambiar={(op) => pon(c.nombre, { op, alimentos: null, base: null })} />}
+    {!hecha && c.opciones.length > 1 && <Fichas clase="platos" etiqueta={`Opciones de ${c.nombre}`} opciones={c.opciones.map((o, i) => [i, `${quePlato(o)}, ${num(nutre(o).kcal)} kcal`])} valor={c.op} alCambiar={(op) => pon(c.nombre, { op, alimentos: conLoTuyo(c.al, c.opciones[op]), base: null })} />}
     {!c.libre && <ul class="alimentos">{conQuitados(c.al, c.o).map(({ x, i }, k) => i < 0
       ? <li key={k} class="quitado"><span class="g">{num(x.gr)} g</span><span><s>{limpio(x.n)}</s><small> Quitado, no cuenta</small></span><button type="button" class="redondo" aria-label={`Volver a poner ${limpio(x.n)}`} onClick={() => alVolver(k)}><Icono n="mas" t={22} /></button></li>
-      : <li key={k}><span class="g">{num(x.gr)} g</span><span>{limpio(x.n)}{x.por && <small> en vez de {limpio(x.por).toLowerCase()}</small>}<EnCasero x={x} alCorregir={setPesa} /></span>{!c.deFuera && (c.al.length > 1 || equivalentes(x).length > 0) && <button type="button" class="redondo" aria-label={`Cambiar o quitar ${limpio(x.n)}`} onClick={() => alCambiar(i)}><Icono n="cambio" t={22} /></button>}</li>)}</ul>}
+      : <li key={k}><span class="g">{num(x.gr)} g</span><span>{limpio(x.n)}{x.por && <small> en vez de {limpio(x.por).toLowerCase()}</small>}{x.mas && !x.por && <small> añadido</small>}<EnCasero x={x} alCorregir={setPesa} /></span>{!c.deFuera && (c.al.length > 1 || equivalentes(x).length > 0) && <button type="button" class="redondo" aria-label={`Cambiar o quitar ${limpio(x.n)}`} onClick={() => alCambiar(i)}><Icono n="cambio" t={22} /></button>}</li>)}</ul>}
+    {!c.libre && !c.deFuera && <Boton tipo="borde" icono="mas" onClick={alAnadir}>Añadir algo</Boton>}
+    {deshace && <p class="nota con-deshacer" role="status">{deshace.dice} <button type="button" class="enlace" onClick={deshace.vuelve}>Deshacer</button></p>}
     {!c.libre && c.n.falta > 0 && <p class="nota">Aquí faltan unas {num(Math.round(c.n.falta / 10) * 10)} kcal: en la captura había algún alimento más.</p>}
     {!c.libre && <div class="tercios">{LADOS.map(([k, t]) => <button type="button" key={k} aria-label={`${t}: ${num(c.n[k])} g. Qué quiere decir`} onClick={() => setNum3(k)}><b>{num(c.n[k])} g</b><small>{t}</small></button>)}</div>}
     <Hoja titulo={pesa ? `¿Cuánto pesa ${pesa.genero === 'f' ? 'una' : 'un'} ${pesa.uno}?` : ''} abierta={!!pesa} alCerrar={() => setPesa(null)}>{pesa && <Pesa m={pesa} alAcabar={() => setPesa(null)} />}</Hoja>
@@ -197,9 +207,9 @@ function Pesa({ m, alAcabar }) {
 }
 function Cambio({ c, i, alAcabar, alQuitar }) {
   const x = c.al[i], [t, set] = useState(''), eq = useMemo(() => equivalentes(x), [x]), q = t.trim() ? new Set(encuentra(t, 40).map((a) => a.n)) : null, l = q ? eq.filter((e) => q.has(e.n)) : eq.slice(0, 8)
-  const pon = (e) => alAcabar(c.al.map((y, j) => j === i ? { n: e.n, gr: e.gr, por: x.por ?? x.n } : y))
+  const pon = (e) => alAcabar(c.al.map((y, j) => j === i ? { n: e.n, gr: e.gr, ...(x.mas && !x.por ? { mas: true } : { por: x.por ?? x.n }) } : y))
   const k = Math.round(propias(c.al, c.o).kcal - propias(c.al.filter((_, j) => j !== i), c.o).kcal), conoce = x.kcal100 != null || !!busca(x.n)
-  return (<>{c.al.length > 1 && <><Boton tipo="borde" icono="cerrar" onClick={alQuitar}>Quitarlo de esta comida</Boton>
+  return (<>{x.mas && <CuantoDe x={x} alGuardar={(gr) => alAcabar(c.al.map((y, j) => j === i ? { ...y, gr } : y))} />}{c.al.length > 1 && <><Boton tipo="borde" icono="cerrar" onClick={alQuitar}>Quitarlo de esta comida</Boton>
     <p class="nota">{num(x.gr)} g de {limpio(x.n).toLowerCase()}{conoce ? `: unas ${num(k)} kcal, que dejan de contar.` : ': no lo tengo en mi tabla. Lo quito, pero la cuenta no baja.'} Solo {c.hecha ? 'en esta comida' : 'por esta vez'}: tu dieta no cambia.</p></>}
     {eq.length > 0 && <><p>En vez de {num(x.gr)} g de {limpio(x.n).toLowerCase()}, lo mismo es:</p>
     <Campo t="Buscar otro"><input value={t} onInput={(e) => set(e.currentTarget.value)} autocomplete="off" /></Campo>
@@ -211,7 +221,7 @@ function Cambio({ c, i, alAcabar, alQuitar }) {
 // Como mucho se reparte un 15 % del día, solo de hidratos y grasas de lo que queda hoy. Nunca proteína ni saltarse una comida.
 export function reparto(kcal, comidas, meta) {
   const tope = Math.min(kcal, meta.kcal * 0.15), pend = comidas.filter((c) => !c.hecha && !c.fuera), quita = []
-  const partes = pend.flatMap((c) => c.al.map((x, i) => ({ c, i, x, a: busca(x.n), k: deAlimento(x).kcal })).filter((y) => y.a && (y.a.c === 'hidrato' || y.a.c === 'grasa') && y.k > 40)), total = partes.reduce((s, y) => s + y.k, 0)
+  const partes = pend.flatMap((c) => c.al.map((x, i) => ({ c, i, x, a: busca(x.n), k: deAlimento(x).kcal })).filter((y) => y.a && !y.x.mas && (y.a.c === 'hidrato' || y.a.c === 'grasa') && y.k > 40)), total = partes.reduce((s, y) => s + y.k, 0)
   if (!total) return { quita, ahorra: 0 }
   const f = Math.min(0.5, tope / total)
   for (const y of partes) { const paso = y.x.gr < 20 ? 1 : 5, gr = Math.max(paso, Math.round(y.x.gr * (1 - f) / paso) * paso); if (gr < y.x.gr) quita.push({ comida: y.c.nombre, i: y.i, n: y.x.n, de: y.x.gr, a: gr, k: y.k * (1 - gr / y.x.gr) }) }

@@ -63,6 +63,7 @@ lacteo|Skyr natural|62|11|4|.2|skyr
 lacteo|Yogur griego 0 %|55|10|3.6|0|yogur griego 0%
 lacteo|Yogur griego|125|4|5|10|
 lacteo|Yogur natural desnatado|40|4.5|5.3|.1|yogur natural,yogur desnatado
+lacteo|Yogur de coco|70|3.2|10.3|1.8|yogur sabor coco,yogur sabor a coco,yogur con coco,yogur coco
 lacteo|Leche desnatada|35|3.4|4.8|.1|
 lacteo|Leche semidesnatada|46|3.3|4.8|1.6|leche
 lacteo|Bebida de almendra sin azúcar|14|.5|.2|1.1|leche de almendras
@@ -153,11 +154,14 @@ export function nutre(op) {
 // ---------- Cambiar un alimento por otro que haga lo mismo ----------
 const MANDA = { hidrato: 'h', proteina: 'p', grasa: 'g', lacteo: 'p', fruta: 'k', verdura: null, otro: null }
 const GRUPO = [/^(Pan |Tortas|Copos|Muesli|Cereales|Tortilla de trigo)/, /^(Fiambre|Jamón|Atún al natural|Huevo|Claras|Tortilla francesa)/, /^(Merluza|Bacalao|Lubina|Dorada|Salmón|Pez|Atún fresco|Sardinas|Calamar|Sepia|Gambas|Mejillones)/, /^Proteína en polvo/, /^(Leche|Bebida)/, /^Queso (fresco$|curado)/]
+// Está en la tabla para poder añadirlo, pero no hace lo mismo que uno de proteína: no se propone como cambio.
+// Yogur de coco: media de dos etiquetas de marca blanca, 71 y 69 kcal (Open Food Facts, 3560070920327 y 5601227019582)
+const CAPRICHO = /^Yogur de coco$/
 const grupo = (n) => GRUPO.findIndex((r) => r.test(n))
 export function equivalentes(x) {
   const a = busca(x.n); if (!a || !x.gr || MANDA[a.c] === undefined || a.c === 'otro') return []
   const m = MANDA[a.c], cocido = /cocid|guiso/i.test(a.n)
-  return ALIMENTOS.filter((b) => b.c === a.c && b !== a && (!m || b[m] > 0)).map((b) => { const gr = m ? x.gr * a[m] / b[m] : x.gr, r = b.c === 'grasa' && gr < 40 ? (gr < 12 ? Math.max(1, Math.round(gr)) : Math.round(gr / 5) * 5) : Math.max(5, Math.round(gr / 5) * 5); return { n: b.n, gr: r, dk: Math.round(b.k * r / 100 - a.k * x.gr / 100), afin: Math.abs(b.k * r / 100 - a.k * x.gr / 100) + (/cocid|guiso/i.test(b.n) !== cocido ? 15 : 0) + (r > 450 ? 200 : 0) + (grupo(b.n) !== grupo(a.n) ? 60 : 0) } }).sort((p, q) => p.afin - q.afin)
+  return ALIMENTOS.filter((b) => b.c === a.c && b !== a && !CAPRICHO.test(b.n) && (!m || b[m] > 0)).map((b) => { const gr = m ? x.gr * a[m] / b[m] : x.gr, r = b.c === 'grasa' && gr < 40 ? (gr < 12 ? Math.max(1, Math.round(gr)) : Math.round(gr / 5) * 5) : Math.max(5, Math.round(gr / 5) * 5); return { n: b.n, gr: r, dk: Math.round(b.k * r / 100 - a.k * x.gr / 100), afin: Math.abs(b.k * r / 100 - a.k * x.gr / 100) + (/cocid|guiso/i.test(b.n) !== cocido ? 15 : 0) + (r > 450 ? 200 : 0) + (grupo(b.n) !== grupo(a.n) ? 60 : 0) } }).sort((p, q) => p.afin - q.afin)
 }
 export const CLASES = { proteina: 'Carne, pescado y huevos', lacteo: 'Lácteos', hidrato: 'Pan, arroz, pasta y legumbres', verdura: 'Verdura', fruta: 'Fruta', grasa: 'Aceite y frutos secos', otro: 'Lo demás' }
 

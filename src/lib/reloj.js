@@ -95,16 +95,26 @@ export function ultimaVez(hechos, b, c, id) {
 }
 
 // ---------- Que suene y que no se apague ----------
-// El sonido solo se puede abrir con un toque: por eso se abre al darle a «Empezar»
-let ac = null, luz = null
+// El iPhone solo deja abrir el sonido con un toque y lo cierra si recarga la app o te llaman: se despierta en cada toque.
+// Si no se puede, «callado» lo dice y sale un botón. No se pide sonar con el móvil en silencio: te pararía la música
+let ac = null, luz = null, mira = 0
+export const callado = signal(false)
 export const mudo = signal(localStorage.getItem('plan-reloj-mudo') === '1')
 export const ponMudo = (si) => { mudo.value = si; if (si) localStorage.setItem('plan-reloj-mudo', '1'); else localStorage.removeItem('plan-reloj-mudo') }
-export function abreSonido() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume()?.catch?.(() => {}) } catch { ac = null } }
-export function pita(largo) {
-  if (mudo.value || !ac || ac.state !== 'running') return
+const suena = () => ac?.state === 'running'
+// Se espera un poco antes de decirlo: abrirlo tarda unas décimas
+const revisa = () => { clearTimeout(mira); if (suena()) callado.value = false; else mira = setTimeout(() => { callado.value = !!ac && !suena() }, 700) }
+export async function abreSonido() {
+  try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.addEventListener('statechange', revisa) } revisa(); if (!suena()) await ac.resume() } catch { /* sin sonido */ }
+  return suena()
+}
+export async function pita(largo) {
+  if (mudo.value || !ac || !(suena() || await Promise.race([abreSonido(), new Promise((r) => setTimeout(r, 400, false))]))) return
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime, d = largo ? .5 : .12
   o.frequency.value = largo ? 988 : 659; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .01); g.gain.setValueAtTime(.5, t + d - .04); g.gain.exponentialRampToValueAtTime(.0001, t + d)
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d)
 }
+// La pantalla encendida también pide un toque: mientras corre, cada toque despierta las dos cosas
+export function alTocar() { const f = () => { abreSonido(); enciende() }; document.addEventListener('click', f); return () => document.removeEventListener('click', f) }
 export async function enciende() { if (luz || !navigator.wakeLock || document.hidden) return; luz = 'pide'; try { const l = await navigator.wakeLock.request('screen'); if (luz !== 'pide') { l.release(); return } luz = l; l.addEventListener('release', () => { if (luz === l) luz = null }) } catch { luz = null } }
 export function apaga() { const l = luz; luz = null; l?.release?.().catch?.(() => {}) }

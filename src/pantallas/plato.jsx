@@ -104,7 +104,7 @@ export function cuadrar(f = hoy()) {
   let mejor = { v: valor(es, 0), ops: pend.map(() => null), t: es }
   const prueba = (i, ops, l) => {
     if (i === pend.length) { const t = total(l), v = valor(t, ops.filter((o) => o != null).length); if (v < mejor.v - 0.3) mejor = { v, ops, t }; return }
-    prueba(i + 1, [...ops, null], [...l, pend[i].n]); if (!pend[i].fuera) pend[i].opciones.forEach((o, k) => { if (k !== pend[i].op) prueba(i + 1, [...ops, k], [...l, nutre(o)]) })
+    prueba(i + 1, [...ops, null], [...l, pend[i].n]); if (!pend[i].fuera && !pend[i].al.some((x) => x.mas)) pend[i].opciones.forEach((o, k) => { if (k !== pend[i].op) prueba(i + 1, [...ops, k], [...l, nutre(o)]) })
   }
   prueba(0, [], [])
   const con = comidas.map((c) => { const k = mejor.ops[pend.indexOf(c)]; return k == null ? c : { ...c, op: k, o: c.opciones[k], al: c.opciones[k].alimentos, n: nutre(c.opciones[k]) } }), resto = mejor.t.kcal - meta.kcal, r = resto > 60 ? reparto(resto, con, meta) : { quita: [], ahorra: 0 }
