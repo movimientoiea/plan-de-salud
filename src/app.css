@@ -330,7 +330,7 @@ form.dime.dime,.dentro form.dime{display:flex;flex-direction:row;align-items:cen
 .cuando-va{display:grid;gap:14px}.cuando-va li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-weight:600;line-height:1.25}.cuando-va li>i{grid-column:1/-1;position:relative;height:14px;border-radius:7px;background:var(--acero)}.cuando-va li>i b{position:absolute;top:0;bottom:0;min-width:10px;border-radius:7px;background:var(--tinta)}.cuando-va li>i .frio{background:var(--fondo);border:3px solid var(--tinta)}.de-a{display:flex;justify-content:space-between;font-size:var(--t16);color:var(--gris)}
 .receta li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;border-top:1px solid var(--acero);padding:12px 0}.receta time{font-weight:700}.receta b,.receta small{display:block}.receta p{margin-top:4px}.receta .enlace{display:block}
 .ahora-va{display:grid;gap:10px;font-size:var(--t20);line-height:1.35}.ahora-va .fuerte{border-top:3px solid var(--tinta);padding-top:10px}.tanda small b{color:var(--tinta)}
-.cocina .esfera .centro b{font-size:42px!important;letter-spacing:-.02em}.cocina .esfera .centro b .ico{width:64px;height:64px}
+.cocina .esfera .centro b{font-size:38px!important;letter-spacing:-.02em}.cocina .esfera .centro b .ico{width:64px;height:64px}
 .fuente .enlace{display:flex;align-items:center;min-height:44px}
 
 :root[data-letra=grande] .tiras li{grid-template-columns:116px 1fr 36px}:root[data-letra=grande] .series li{grid-template-columns:120px 1fr 32px}
