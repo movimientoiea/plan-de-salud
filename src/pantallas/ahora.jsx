@@ -17,13 +17,15 @@ export function LoDeAhora({ luego, alElegir, children }) {
     {ve && <ul class="filas">{luego.map((x) => <Fila key={x.k} t={x.t} d={`A las ${enHora(x.h)}`} hacer={() => { setVe(false); alElegir(x.k) }} />)}</ul>}</section>)
 }
 // Lo decidido se recoge en pastillas: cada una lleva a su sitio, que es donde se cambia
-export function Decidido({ l, sin }) {
+// Lo que se quedó sin marcar va aparte: las comidas, a Comida; el entreno sube aquí mismo, que es donde se hace o se descarta
+export function Decidido({ l, sin, alElegir }) {
   if (!l.length && !sin.length) return null
-  const nombres = sin.map((x) => minus(x.t))
-  return (<div class="decidido">{sin.length > 0 && <a class="falta" href={sin.some((x) => x.tipo === 'comida') ? '#/comida' : '#/hoy/semana'} aria-label={`Sin marcar: ${lista(nombres)}. Decidirlo en ${sin.some((x) => x.tipo === 'comida') ? 'Comida' : 'tu semana'}`}><span>Sin marcar: <b>{lista(nombres)}</b></span><Icono n="sigue" t={18} /></a>}
-    {l.map(({ t, d, href, hacer }) => { const p = <><Icono n="bien" t={18} w={3} /><span>{t}: <b>{d}</b></span></>, di = `${t}: ${d}. Cambiarlo`; return href ? <a key={t} href={href} aria-label={di}>{p}</a> : <button type="button" key={t} aria-label={di} onClick={hacer}>{p}</button> })}</div>)
+  const comidas = sin.filter((x) => x.tipo === 'comida'), nombres = lista(comidas.map((x) => minus(x.t))), otros = sin.filter((x) => x.tipo !== 'comida')
+  return (<div class="decidido">{comidas.length > 0 && <a class="falta" href="#/comida" aria-label={`Sin marcar: ${nombres}. Decidirlo en Comida`}><span>Sin marcar: <b>{nombres}</b></span><Icono n="sigue" t={18} /></a>}
+    {otros.map((x) => <button type="button" class="falta" key={x.k} aria-label={`Sin marcar: ${minus(x.t)}. Decidirlo ahora`} onClick={() => alElegir(x.k)}><span>Sin marcar: <b>{minus(x.t)}</b></span><Icono n="sigue" t={18} /></button>)}
+    {l.map(({ t, d, href, hacer, libre }) => { const p = <><Icono n={libre ? 'repetir' : 'bien'} t={18} w={libre ? 2 : 3} /><span>{t}: <b>{d}</b></span></>, di = `${t}: ${d}. Cambiarlo`; return href ? <a key={t} href={href} aria-label={di}>{p}</a> : <button type="button" key={t} aria-label={di} onClick={hacer}>{p}</button> })}</div>)
 }
-export const TodoDecidido = ({ manana }) => <section class="limpio"><Plomada alto={120} ancho={34} roja={false} /><p>No te falta nada. {manana}</p></section>
+export const TodoDecidido = ({ manana, falta }) => <section class="limpio"><Plomada alto={120} ancho={34} roja={false} /><p>{falta ? 'Por hoy ya está.' : 'No te falta nada.'} {manana}</p></section>
 // La comida que toca: su plato, y un toque para marcarla
 export function TocaComer({ c, comidas, x, luego, alSalir }) {
   const f = hoy(), fuera = [...salidasDe(f), ...(apuntada()?.que ?? [])].filter((k) => k === 'comida' || k === 'cena').some((k) => comidasDe(k, comidas.map((y) => y.nombre)).includes(c.nombre))

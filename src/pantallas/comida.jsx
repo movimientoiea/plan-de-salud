@@ -110,7 +110,7 @@ export function Comida({ abre }) {
   const recupera = async (una) => { const v = await vuelveAlPlan(f, una); avisar(una ? `${una}, otra vez en tu plan` : 'Otra vez con tu plan', 'Deshacer', v) }
   const deLibres = libres.length > 0 && <section><h2>{soloLibre ? atras ? 'Ese día soltaste tu plan' : 'No te queda plan que seguir hoy' : libres.length === 1 ? 'Libre' : 'Libres'}</h2><p>Lo libre no cuenta como hecho ni como fallo.{!atras && ' Mañana vuelve tu plan, sin recortar nada.'}</p>
     <ul class="filas">{libres.map((c) => <Fila key={c.nombre} icono="repetir" signo={null} t={c.nombre} d="Libre. Toca para recuperarla" hacer={() => recupera(c.nombre)} />)}</ul>
-    {libres.length > 1 && <Boton tipo="borde" onClick={() => recupera()}>Volver a mi plan</Boton>}</section>
+    {(libres.length > 1 || soloLibre) && <Boton tipo="borde" onClick={() => recupera()}>Volver a mi plan</Boton>}</section>
   const toca = sig && <LaQueToca c={sig} f={f} pon={pon} atras={atras} alMarcar={() => marca(sig)} alElegir={(op) => elige(sig, op)} alAbrir={() => setVe(sig.nombre)} />
   return (
     <main class="pantalla">
@@ -122,7 +122,7 @@ export function Comida({ abre }) {
           dice={quedan.length && !atras ? `Te quedan ${num(falta.kcal)} kcal y llevas ${num(lleva.kcal)} de ${num(meta.kcal)}. Falta: ${lista(quedan.map((c) => c.nombre.toLowerCase()))}` : `Has comido ${num(lleva.kcal)} kcal de ${num(meta.kcal)}`} />
         <Macros lleva={lleva} meta={meta} al={comidas.flatMap((c) => c.fiesta || c.libre ? [] : c.al)} /></>}
       <div class="dos ancha-2"><BotonPlato f={f} tipo={(fi && !atras && (!fi.listo || !sig)) || soloLibre ? 'borde' : 'lleno'}>Foto</BotonPlato>{atras ? <Boton tipo="borde igual" onClick={() => setExtra(true)}>Me salí del plan</Boton> : <BotonQueComo tipo="borde igual" icono="carta" />}</div></>}
-      <Avisos l={[!atras && antojo, ...platosAMedias(f), !atras && !fi && invitaCamara()].filter(Boolean)} />
+      <Avisos l={[!atras && antojo, ...platosAMedias(f), !atras && !fi && !soloLibre && invitaCamara()].filter(Boolean)} />
       {elegibles.length > 1 && <Fichas etiqueta={atras ? 'Qué menú tocaba' : 'Qué menú toca hoy'} opciones={elegibles.map((m) => [m.nombre, m.nombre])} valor={menu.nombre} alCambiar={(m) => guardarDia(f, { menu: m })} />}
       {comidas.filter((c) => !c.hecha && c.fiesta && !c.suelta).map((c) => <LaDeFiesta key={c.nombre} c={c} fi={fi} />)}
       {(atras || fi) && toca}

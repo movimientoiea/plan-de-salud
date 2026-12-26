@@ -29,7 +29,7 @@ export function HojaDeCambios({ alCerrar, alSalir }) {
         : ve === 'no' ? <HoyNo f={f} alAcabar={alCerrar} /> : ve === 'si' ? <HoySi f={f} d={d} alAcabar={alCerrar} /> : ve === 'dicta' ? <Dicta alEntender={setCambios} />
           : <><ul class="filas">
             {libres.length > 0 && <Fila icono="repetir" hacer={vuelvo} t="Vuelvo a mi plan de comida" d="Lo que soltaste vuelve a tu plan" />}
-            {quedan.length > 0 && <Fila icono="bien" hacer={libro} t="Hoy libro de comida" d={quedan.length < c.comidas.length ? 'Lo que falta se va de Hoy, sin contar' : 'Las comidas se van de Hoy, sin contar'} />}
+            {quedan.length > 0 && <Fila icono="repetir" hacer={libro} t="Hoy libro de comida" d="Lo que falta se va de Hoy y no cuenta como fallo" />}
             <Fila icono="barra" hacer={() => setVe('entreno')} t="El entreno" d="Más corto, otro día o ninguno" />
             <Fila icono="reloj" hacer={() => setVe('turno')} t="El turno" d="Doblo, me lo cambian o libro" />
             <Fila icono="plato" hacer={() => setVe('comida')} t="La comida" d="Como o ceno fuera, o no llego a mi hora" />

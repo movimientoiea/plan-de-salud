@@ -108,12 +108,15 @@ export function PonerIcono() {
     <Boton onClick={() => { localStorage.setItem('plan-sin-icono', '1'); ir('/hoy') }}>Ya está</Boton><Boton tipo="texto" onClick={() => set(!iphone)}>{iphone ? 'No tengo un iPhone' : 'Tengo un iPhone'}</Boton></main>)
 }
 const PRIMEROS = 'plan-primeros'
-export function PrimeraSemana({ alQuitar }) {
+export function PrimeraSemana({ alQuitar, corta }) {
+  const [abre, setAbre] = useState(false), toda = !corta || abre
   const h = hechos.value.some(entrena), d = Object.values(dias.value)
   const l = [['Haz tu primer entreno', h, 'foto'], dieta.value ? ['Marca una comida', d.some((x) => Object.values(x.comidas ?? {}).some((c) => c.hecha)), 'comi'] : ['Mete tu dieta, si tienes', false, 'dieta'], ['Cuenta cómo has dormido', d.some((x) => x.sueno != null), 'dormir'], ['Elige tus avisos', !!perfil.value?.avisos?.si, 'avisos'], ['Cierra un día', d.some((x) => cerrado(x.fecha)), 'cierre']], n = l.filter((x) => x[1]).length, sig = l.find((x) => !x[1])
   if (localStorage.getItem(PRIMEROS) !== '1' && (h || localStorage.getItem(PRIMEROS))) return null
   const fuera = () => { localStorage.setItem(PRIMEROS, 'no'); alQuitar() }
   if (!sig) return <section class="primeros"><h2>Ya la conoces</h2><p>Has usado todo lo importante. Esta lista no vuelve a salir.</p><Boton tipo="borde" onClick={fuera}>Entendido</Boton></section>
+  // En Hoy, solo el paso siguiente; al tocarlo sale la lista entera
+  if (!toda) return <section class="primeros"><button type="button" class="una-linea" aria-expanded="false" onClick={() => setAbre(true)}><span><b>Tu primera semana, {n} de 5</b><small>{sig[0]}</small></span><Icono n="mas" t={20} /></button></section>
   return (<section class="primeros"><h2>Tu primera semana</h2><div class="barra-i" role="img" aria-label={`${n} de 5`}><i style={{ width: `${n * 20}%` }} /></div>
     <ul>{l.map((x) => <li key={x[0]} class={x[1] ? 'si' : x === sig ? 'ya' : ''}><i aria-hidden="true">{x[1] && <Icono n="bien" t={16} w={3} />}</i><span>{x[0]}{x[1] && <span class="solo-voz">, hecho</span>}</span>{!x[1] && GUIAS[x[2]] && <button type="button" class="enlace" aria-label={`Cómo: ${x[0]}`} onClick={() => ir(`/yo/guia/${x[2]}`)}>Cómo</button>}</li>)}</ul>
     <Boton tipo="texto" onClick={() => { fuera(); avisar('Quitada. Las guías siguen en «Ayuda»') }}>Ya me apaño, quítala</Boton></section>)

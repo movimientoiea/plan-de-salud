@@ -68,7 +68,7 @@ async def main():
         await B('Enséñamelo').click(); await pausa(900); ve('y se lo enseña', NUEVO[1] in await pg.locator('.senalado').evaluate("e=>e.innerText+' '+(e.getAttribute('aria-label')??'')")); await B('Entendido').click(); await pg.goto(U+'?v=90#/hoy'); await pausa(900); ve('una sola vez', NUEVO[0] not in await M())
         await pg.goto(U+'?v=0#/yo/novedades'); await pausa(); await S('ay11-novedades'); ve('todo lo nuevo', await pg.locator('.nuevo li').count()>=5)
         # 6. La primera semana se marca sola y se quita
-        await pg.evaluate("localStorage.setItem('plan-primeros','1')"); t=await con([ent(1,[ej('Prensa',100,['cuádriceps'])])],'#/hoy'); ve('se marca sola', await pg.locator('.primeros .si').count()==1 and 'Tu primera semana' in t, t); await S('ay12-semana')
+        await pg.evaluate("localStorage.setItem('plan-primeros','1')"); t=await con([ent(1,[ej('Prensa',100,['cuádriceps'])])],'#/hoy'); ve('en Hoy, solo el paso siguiente', 'Tu primera semana, 1 de 5' in t and 'Ya me apaño' not in t, t); await pg.locator('.una-linea').click(); await pausa(); t=await M(); ve('se marca sola', await pg.locator('.primeros .si').count()==1 and 'Tu primera semana' in t, t); await S('ay12-semana')
         await B('Ya me apaño, quítala').click(); await pausa(); ve('se quita', await pg.locator('.primeros').count()==0); await pg.goto(U+'?v=91#/hoy'); await pausa(900); ve('y no vuelve', await pg.locator('.primeros').count()==0)
         # 7. Vacías
         await con([],'#/entrenos'); await S('ay13-vacia'); ve('lo vacío enseña', await pg.locator('.ejemplo').count()==1)

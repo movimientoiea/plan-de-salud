@@ -6,7 +6,7 @@ import { RITMOS as NIVELES, nivelDe } from '../lib/deportes.js'
 import { esMovil, instalada } from '../lib/avisos.js'
 import { aMedias, avisar, dias, dieta, guardar, hechos, ia, medidas, nuevoEntreno, primeraBajada, retratos, semanas, sinc, cola, tablas } from '../lib/datos.js'
 import { cuando, di, enLetra, hace, hoy, lista, lunes, mayus, minus, num, suma } from '../lib/fechas.js'
-import { cerrado, semanaDe } from '../lib/semana.js'
+import { acabado, cerrado, semanaDe } from '../lib/semana.js'
 import { diaDe, prepararFoto } from '../lib/foto.js'
 import { Dia, deDia } from '../piezas/dia.jsx'
 import { Medirse } from './cuerpo.jsx'
@@ -71,8 +71,10 @@ export function Hoy({ abre, todo: entero }) {
   // Con algún entreno y un día corriente, Hoy es una sola cosa. En la sala y en una fiesta mandan ellas, y «Todo lo de hoy» lo enseña entero
   const { comidas, falta } = dieta.value ? cuentas() : { comidas: [] }, m = hora * 60 + new Date().getMinutes()
   const una = !entero && h.length > 0 && !fi && !enSala, sinDecir = una && plan && !malo && !medio && !!sinContar(dia), encaja = una && plan && !malo && !medio && porEncajar(dia)
-  const hilo = una && elHilo({ comidas: comidas.filter((c) => !c.fiesta), m, entreno: malo ? null : medio?.fecha === dia ? { h: m } : deHoy ? { h: horaDeHecho(deHoy), hecha: true } : toca ? { h: horaDeEntrenar() } : null, cierre: cenando || cierraMañana(turnoDe(dia)) ? null : { hecha: cerrado(dia) } })
-  const ya = !una ? null : medio ? { k: 'entreno', tipo: 'entreno' } : faltanToques() ? { k: 'toques', tipo: 'toques' } : sinDecir ? { k: 'ayer', tipo: 'ayer' } : encaja ? { k: 'encaja', tipo: 'encaja' } : hilo.l.find((y) => y.k === elegido && !y.hecha) ?? hilo.ya ?? (hilo.luego && x?.pasos.length ? { k: 'paso', tipo: 'paso' } : hilo.luego)
+  const hilo = una && elHilo({ comidas: comidas.filter((c) => !c.fiesta), m, entreno: malo ? null : medio?.fecha === dia ? { h: m } : deHoy ? { h: horaDeHecho(deHoy), hecha: true } : toca ? { h: horaDeEntrenar() } : null, cierre: cenando || cierraMañana(turnoDe(dia)) ? null : { hecha: acabado(dia) } })
+  // La opción ligera no se propone desde aquí: está dentro, para quien la busque
+  const sinLigera = (x?.pasos ?? []).filter((p) => p.que !== 'ligera')
+  const ya = !una ? null : medio ? { k: 'entreno', tipo: 'entreno' } : faltanToques() ? { k: 'toques', tipo: 'toques' } : sinDecir ? { k: 'ayer', tipo: 'ayer' } : encaja ? { k: 'encaja', tipo: 'encaja' } : hilo.l.find((y) => y.k === elegido && !y.hecha) ?? (acabado(dia) ? null : hilo.ya ?? (hilo.luego && sinLigera.length ? { k: 'paso', tipo: 'paso' } : hilo.luego))
   // Un solo botón rojo: el entreno a medias, elegir los caprichos, cerrar el día por la noche o la foto de la tabla. En una fiesta con los caprichos ya elegidos no queda nada pendiente
   const quedaEntreno = !!plan && !malo && (medio?.fecha === dia || (toca && !deHoy)), primero = !entero && !h.length && !fi && !enSala && !dieta.value && !elFrente(), rojo = primero ? 'foto' : una ? { entreno: medio ? 'medio' : 'foto', cierre: 'noche', paso: 'paso' }[ya?.tipo] : medio ? 'medio' : fi && !fi.listo ? 'fiesta' : deNoche ? 'noche' : fi ? null : x?.pasos.length ? 'paso' : malo ? null : 'foto', antojo = useAntojo(), debe = peso && diasDesde(peso.fecha) >= 7
   const acciones = medio
@@ -116,20 +118,21 @@ export function Hoy({ abre, todo: entero }) {
   </>
   if (una) {
     // Con todo decidido se queda limpia: ese día ya no salen novedades, solo lo que falle
-    const nada = !ya, fallo = avisos.find((y) => FALLA.includes(y.k)), uno = fallo ?? (nada ? null : avisos.filter((y) => y.k !== 'cerrar').sort((p, q) => orden(p) - orden(q))[0])
+    const nada = !ya, fallo = avisos.find((y) => FALLA.includes(y.k)), uno = fallo ?? (nada || malo ? null : avisos.filter((y) => y.k !== 'cerrar').sort((p, q) => orden(p) - orden(q))[0])
+    // Con el día cerrado, lo que quedaba por delante ya no se pide
     const pend = hilo.l.filter((y) => !y.hecha && y.k !== ya?.k), sin = pend.filter((y) => y.h < m), luego = pend.filter((y) => y.h >= m)
     const tarjeta = nada ? null
       : ya.tipo === 'toques' ? <TresToques alDejar={() => otraVez((n) => n + 1)} />
         : ya.tipo === 'ayer' ? <PlanDeHoy solo="ayer" /> : !plan && ya.tipo === 'entreno' ? acciones : ya.tipo === 'encaja' || ya.tipo === 'entreno' ? <PlanDeHoy solo="hoy" medio={!!medio} foto={acciones} otras={otras} />
           : ya.tipo === 'cierre' ? cerrar : ya.tipo === 'comida' ? <TocaComer c={ya.c} comidas={comidas} x={ya} luego={ya.h > m + 45} alSalir={() => setSale(true)} />
-            : <div class="tarj"><div class="cuando"><span>Cuando puedas</span></div><h2>{tituloDeDia(x)}</h2><p>{queda(x)}. Suma, y si hoy no te viene bien, no pasa nada.</p><Boton onClick={() => setPaso(true)}>Ver qué puedo hacer</Boton></div>
+            : <div class="tarj"><div class="cuando"><span>Cuando puedas</span></div><h2>{tituloDeDia({ ...x, pasos: sinLigera })}</h2><p>{queda({ pasos: sinLigera })}. Suma, y si hoy no te viene bien, no pasa nada.</p><Boton onClick={() => setPaso(true)}>Ver qué puedo hacer</Boton></div>
     const dice = nada ? 'Todo decidido' : ya.tipo === 'toques' ? 'Buenos días' : ya.tipo === 'paso' ? 'Un rato para ti' : ya.tipo === 'ayer' ? 'Una cosa de ayer' : ya.tipo === 'comida' || ya.tipo === 'cierre' ? nombreAhora(ya, m) : ya.tipo === 'encaja' ? 'Hoy, entreno hecho' : medio && medio.fecha !== dia ? 'Quedó un entreno a medias' : medio ? 'Entreno en marcha' : 'Hoy entrenas'
     const hechas = comidas.filter((c) => c.hecha).length, sueltas = comidas.filter((c) => c.suelta).length, manana = nada && dieta.value ? cuentas(suma(dia, 1)).comidas[0] : null
     const decidido = [
-      hechas + sueltas > 0 && { t: 'Comida', d: sueltas ? pendientes(comidas) ? `${sueltas === 1 ? 'una libre' : `${enLetra(sueltas, true)} libres`}` : hechas ? 'el resto, libre' : 'día libre' : hechas === comidas.length ? 'todo hecho' : hechas === 1 ? 'una hecha' : `${enLetra(hechas, true)} hechas`, href: '#/comida' },
-      deHoy ? { t: 'Entreno', d: 'hecho', href: `#/entreno/${deHoy.id}` } : !malo && plan?.e === 'no' && { t: 'Entreno', d: 'hoy no', href: '#/hoy/semana' },
+      hechas + sueltas > 0 && { t: 'Comida', libre: sueltas > 0, d: sueltas ? pendientes(comidas) ? `${sueltas === 1 ? 'una libre' : `${enLetra(sueltas, true)} libres`}` : hechas ? `${hechas === 1 ? 'una hecha' : `${enLetra(hechas, true)} hechas`}, el resto libre` : 'día libre' : hechas === comidas.length ? 'todo hecho' : hechas === 1 ? 'una hecha' : `${enLetra(hechas, true)} hechas`, href: '#/comida' },
+      deHoy ? { t: 'Entreno', d: 'hecho', href: `#/entreno/${deHoy.id}` } : malo ? { t: 'Entreno', d: 'a descansar', href: '#/hoy/semana' } : plan?.e === 'no' && { t: 'Entreno', d: 'hoy no', href: '#/hoy/semana' },
       salidasDe(dia).length > 0 && { t: 'Hoy sales', d: minus(nombreSalida() || nombreDeSalidas(salidasDe(dia))), hacer: () => setSale(true) },
-      cerrado(dia) && { t: 'El día', d: 'cerrado', hacer: () => setCierra(dia) },
+      acabado(dia) && { t: 'El día', d: 'cerrado', hacer: () => setCierra(dia) },
     ].filter(Boolean)
     return (<main class="pantalla una">
       <Cabecera titulo="Hoy" dato={di(dia, 'dia')} />
@@ -137,15 +140,15 @@ export function Hoy({ abre, todo: entero }) {
       <Nube />
       {puestos() && !turnoFijo(tn?.f ?? dia) && <MarcaTurno f={tn?.f ?? dia} />}
       <PaseoEnMarcha />
-      {nada ? <TodoDecidido manana={manana?.hora ? `Mañana, ${minus(manana.nombre)} a las ${manana.hora}.` : 'Mañana, más.'} />
+      {nada ? <TodoDecidido falta={sin.length > 0} manana={manana?.hora ? `Mañana, ${minus(manana.nombre)} a las ${manana.hora}.` : 'Mañana, más.'} />
         : <LoDeAhora luego={luego} alElegir={(k) => { setElegido(k); scrollTo({ top: 0, behavior: 'smooth' }) }}>{tarjeta}</LoDeAhora>}
-      <Decidido l={decidido} sin={sin} />
+      <Decidido l={decidido} sin={sin} alElegir={(k) => { setElegido(k); scrollTo({ top: 0, behavior: 'smooth' }) }} />
       {malo && plan && <PlanDeHoy solo="hoy" />}
       <SuplementosDeAhora />
       {fase() === 'mes' && <FrenteDeHoy alTenerGanas={() => setHoja('ganas')} alFumar={setFume} sueno={deSalud(dia).sueno ?? dias.value[dia]?.sueno} comida={null} entreno={false} />}
-      {uno?.v ?? (!nada && <PrimeraSemana alQuitar={() => otraVez((n) => n + 1)} />)}
-      {new Date().getDay() === 0 && !nada && <><Tira /><ul class="filas"><FilaDeCarta /></ul></>}
+      {uno?.v ?? (!nada && !malo && <PrimeraSemana corta alQuitar={() => otraVez((n) => n + 1)} />)}
       <div class="pie-hoy"><Boton tipo="borde" onClick={() => setCambia(true)}>Ha cambiado algo hoy</Boton><button type="button" class="apunta" aria-label="Apuntar algo" onClick={() => setApunta(true)}><Icono n="mas" t={26} /></button></div>
+      {new Date().getDay() === 0 && !nada && <><Tira /><ul class="filas"><FilaDeCarta /></ul></>}
       <ul class="filas"><Fila href="#/hoy/dia" t="Todo lo de hoy" d="Cómo vas, tu entrenador y lo apuntado" /></ul>
       {apuntar}
       {hojas}

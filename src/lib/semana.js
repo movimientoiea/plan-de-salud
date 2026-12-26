@@ -15,7 +15,10 @@ const HABITOS = ['sueno', 'agua', 'pasos', 'hambre', 'energia', 'animo']
 // Lo que entra solo de Apple Salud no cierra el día: lo cierras tú. El repaso de tu frente vale por el cierre de ese día
 // Los tres toques de la mañana tampoco: con ellos, el sueño y la energía ya están dichos y no cuentan como cierre
 export const DE_LA_MANANA = ['sueno', 'energia']
-export const cerrado = (f) => { const s = deSalud(f), d = dias.value[f]; return !!d?.frente?.repaso || HABITOS.some((k) => d?.[k] != null && s[k] == null && !(d.estres != null && DE_LA_MANANA.includes(k))) }
+const dicho = (f, l) => { const s = deSalud(f), d = dias.value[f]; return !!d?.frente?.repaso || l.some((k) => d?.[k] != null && s[k] == null && !(d.estres != null && DE_LA_MANANA.includes(k))) }
+export const cerrado = (f) => dicho(f, HABITOS)
+// Apuntar los pasos o el agua a media tarde no es dar el día por acabado: para dejar Hoy limpia hace falta algo más
+export const acabado = (f) => dicho(f, HABITOS.filter((k) => k !== 'pasos' && k !== 'agua'))
 
 // Un día de comida. Entero: todas las comidas marcadas. Si una fue libre, sus calorías no se saben.
 // La comida de una fiesta no se marca ni se cuenta: el día es entero si lo es el resto
