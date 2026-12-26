@@ -14,7 +14,13 @@ export const horaDeHecho = (e) => { const d = new Date(e.creado ?? Date.now()); 
 // Manda la hora: lo que lleva mucho pasado deja sitio a lo de ahora o a lo siguiente, y se queda sin marcar
 const ANTES = 90, PRONTO = 45, DE_SERIE = [480, 840, 1080, 1260, 1290]
 export function elHilo({ comidas = [], entreno, cierre, m }) {
-  const l = comidas.map((c, i) => ({ k: `c${i}`, tipo: 'comida', t: c.nombre, h: min(c.hora) ?? DE_SERIE[Math.min(i, 4)], hecha: c.hecha, c }))
+  // Sin hora puesta, una comida va siempre detrás de la anterior: la merienda nunca toca antes de comer
+  const horas = []
+  comidas.forEach((c, i) => {
+    const tras = comidas.slice(i + 1).map((x) => min(x.hora)).find((h) => h != null)
+    horas.push(min(c.hora) ?? Math.min(Math.max(DE_SERIE[Math.min(i, 4)], i ? horas[i - 1] + 180 : 0), tras ? Math.max(tras - 60, 0) : 1380))
+  })
+  const l = comidas.map((c, i) => ({ k: `c${i}`, tipo: 'comida', t: c.nombre, h: horas[i], hecha: c.hecha, c }))
   if (entreno) l.push({ k: 'entreno', tipo: 'entreno', t: 'Entreno', ...entreno })
   // Cerrar el día va tras la última comida, y nunca más tarde de las 22:30
   const ultima = Math.max(0, ...l.filter((x) => x.tipo === 'comida').map((x) => x.h))
